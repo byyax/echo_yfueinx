@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261128o">
+    <link rel="stylesheet" href="style.css?v=20261129g">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -274,9 +274,10 @@
           <div class="manager-card" id="menuSettings"><div class="icon">⚙️</div><span>聊天设置</span></div>
           <div class="manager-card" id="menuHistory"><div class="icon">💬</div><span>聊天记录</span></div>
           <div class="manager-card" id="menuCards"><div class="icon">📇</div><span>自定义回复</span></div>
-          <div class="manager-card" id="menuFavorites"><div class="icon">⭐</div><span>收藏与歌词</span></div>
-          <div class="manager-card" id="menuLetters"><div class="icon">✉️</div><span>信箱</span></div>
-          <div class="manager-card" id="menuData"><div class="icon">🗄️</div><span>数据管理</span></div>
+          <div class="manager-card" id="menuFavorites"><div class="icon">⭐</div><span>书签整理</span></div>
+          <div class="manager-card" id="menuLetters"><div class="icon">✉️</div><span>收信存笺</span></div>
+          <div class="manager-card" id="menuCalendar"><div class="icon">📅</div><span>心情日历</span></div>
+          <div class="manager-card wide" id="menuData"><div class="icon">🗄️</div><span>数据管理</span></div>
           <div class="manager-card wide" id="menuMusic"><div class="icon">🎵</div><span>音乐管理</span></div>
           <div class="manager-card wide" id="menuManual"><div class="icon">📖</div><span>使用手册</span></div>
         </div>
@@ -330,6 +331,7 @@
               <a href="#manual-cards">自定义回复</a>
               <a href="#manual-music">音乐</a>
               <a href="#manual-data">数据管理</a>
+              <a href="#manual-collections">书签 / 信件 / 日历</a>
               <a href="#manual-prob">概率说明</a>
               <a href="#manual-faq">常见问题</a>
             </div>
@@ -342,7 +344,7 @@
               <ul>
                 <li>左侧显示对方昵称，昵称下方是状态气泡、网络和电量信息。网络可能变成 2G，2G 会轻微拖慢回复，并弹出网络提示。</li>
                 <li>🌙 / ☀️ 用于切换夜间模式和白天模式。夜间模式的按钮和气泡会跟随当前配色，其余界面使用统一的深色方案。</li>
-                <li>🖥️ 用于切换电脑宽屏布局；在手机上通常不需要开启。</li>
+                <li>🖥️ 用于切换电脑宽屏布局；在手机上通常不需要开启。打开后加号面板会排成 6 列，日历、信件、小游戏和今日心情弹窗也会随屏幕变宽。</li>
                 <li>⋯ 进入后台管理，聊天设置、字卡库、音乐管理、数据管理等都在这里。</li>
               </ul>
 
@@ -359,7 +361,7 @@
               </ul>
 
               <h3>手机端加载</h3>
-              <p>首屏要建立字体、配色和最近约 200 条消息的布局；图片、语音和音乐是滚动到附近或点开时才读取，不会一次全部下载。手机浏览器在后台或省电模式下会限制计时器和网络请求，所以同样的内容可能比电脑多等一会儿。音乐第一次播放要先读取 mp3 文件，文件较大或网络较慢时会显示「加载中…」；打开播放器会先预载当前歌曲，只要还有数据持续到达就不会被判定超时，完全没有新数据超过约 45 秒才提示「加载超时」。历史记录、图片和语音越多，滚动和切换越慢，可以导出备份后清理旧记录，或只清理图片/语音；常用歌曲可以导入本地。</p>
+              <p>首屏要建立字体、配色和最近约 200 条消息的布局；图片、语音和音乐是滚动到附近或点开时才读取，不会一次全部下载。手机浏览器在后台或省电模式下会限制计时器和网络请求，所以同样的内容可能比电脑多等一会儿。音乐第一次播放要先读取 mp3 文件，文件较大或网络较慢时会显示「加载中…」；打开播放器会先预载当前歌曲，只要还有数据持续到达就不会被判定超时，完全没有新数据超过约 45 秒才提示「加载超时」。历史记录、图片和语音越多，滚动和切换越慢，可以导出备份后清理旧记录，或清理图片/语音；常用歌曲可以导入本地。</p>
 
               <h3>4. 输入栏</h3>
               <ul>
@@ -411,6 +413,9 @@
                 <li><b>聊天设置：</b>昵称、头像、壁纸、回复节奏、时间格式、主题与配色等。</li>
                 <li><b>聊天记录：</b>查看历史消息、按条件筛选和清理。</li>
                 <li><b>自定义回复：</b>管理文字字卡、Emoji、表情图片和标签。</li>
+                <li><b>书签整理：</b>查看收藏的文字、图片和歌词，写备注或按类型筛选。</li>
+                <li><b>收信存笺：</b>写信、收信、回信，查看收件箱和寄件箱。</li>
+                <li><b>心情日历：</b>按月记录双方心情、随记和单日日程。</li>
                 <li><b>数据管理：</b>查看占用空间、导出、导入和清理数据。</li>
                 <li><b>音乐管理：</b>排序、隐藏、删除曲目，导入音频和歌词。</li>
                 <li><b>使用手册：</b>即当前页面。</li>
@@ -500,20 +505,48 @@
             <section class="manual-section" id="manual-data">
               <h2>七、数据管理</h2>
               <ul>
-                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.28 - 15.3</code>。</li>
+                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.29 - 15.8</code>。</li>
                 <li><b>占用空间：</b>显示当前浏览器中聊天数据、字卡和图片/语音的大致体积。</li>
-                <li><b>收藏与歌词：</b>长按聊天气泡可以收藏；后台「收藏与歌词」里可以写备注、按类型筛选。</li>
-                <li><b>信箱：</b>后台「信箱」可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信。</li>
-                <li><b>导出：</b>可以导出全部数据、字卡与表情库、聊天记录、聊天设置、收藏或信件。导出前可选择是否包含图片和语音。</li>
-                <li><b>导入：</b>选择之前导出的 JSON 文件，或粘贴导出的文本内容。导入会覆盖对应类别的现有数据，操作前建议先备份。</li>
-                <li><b>清理图片/语音：</b>只移除图片和语音，文字消息保留。</li>
-                <li><b>清空聊天记录：</b>删除全部聊天消息，字卡和设置不受影响。</li>
+                <li><b>书签整理 / 歌词：</b>长按聊天气泡可以收藏；后台「书签整理」里可以写备注、按类型筛选，文字和歌词卡带双引号装饰。</li>
+                <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；来信时聊天页会浮出黑色提示。</li>
+                <li><b>心情日历：</b>后台可以按月查看和编辑双方心情、随记和单日日程；每天第一次打开会弹一次他的今日心情卡。</li>
+                <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、字卡与表情库、聊天记录、聊天设置、书签、信件或日历。导出前可选择是否包含图片和语音；导入会覆盖对应类别的现有数据，操作前建议先备份。</li>
+                <li><b>清理：</b>「清理图片/语音」下面依次是清空收藏、清空信箱、清空日历 / 心情，再下面是清空聊天记录和清空全部数据。清理图片/语音只移除图片和语音，文字消息保留。</li>
               </ul>
               <p>如果超过 7 天没有导出，或从未导出过，进入数据管理时会收到一次备份提醒；同一天最多提醒一次。</p>
             </section>
 
+            <section class="manual-section" id="manual-collections">
+              <h2>八、书签整理、收信存笺与心情日历</h2>
+
+              <h3>1. 书签整理</h3>
+              <ul>
+                <li>长按聊天里的文字、图片或歌词卡，点「收藏」；后台入口叫「书签整理」。</li>
+                <li>可以按全部 / 文字 / 图片 / 歌词筛选，标签后面会显示数量。</li>
+                <li>每条左边显示发送者头像，下面可以写备注；文字和歌词正文前后会带主题色双引号。</li>
+                <li>收藏图片会连同配文或紧挨着的一句字卡一起保存；收藏文字时，如果上一条是图片，也会把图片一起绑定。</li>
+                <li>收藏本身不显示红点；只有信件未读会在后台入口显示一个小角标。</li>
+              </ul>
+
+              <h3>2. 收信存笺</h3>
+              <ul>
+                <li>后台「收信存笺」→ 右下角「＋ 写信」；寄出后随机 12～17 小时收到回信。</li>
+                <li>他每 3～7 天会自动寄一封，即使有未读信也可以继续收到。</li>
+                <li>正文从「自定义回复 → 字卡」的文字字卡里抽取 15～25 张；回复上一封时会显示「上一封信」的引用。</li>
+                <li>来信时聊天页顶部会出现黑色渐隐提示，约 9 秒后消失；点提示会直接进信箱并打开那封信。</li>
+              </ul>
+
+              <h3>3. 心情日历</h3>
+              <ul>
+                <li>后台「心情日历」按月查看；每天可以记录我的心情、对方的心情、随记和当天日程。</li>
+                <li>详情顶部会显示大字日期、天气胶囊和「今天 / 心情记录」标签，下面分「我的心情 / 对方的心情 / 当天日程」三页。</li>
+                <li>他的心情和随记每天自动生成一次；天气按季节模拟，不需要联网。</li>
+                <li>每天第一次打开网站会弹一次今日心情卡，随记带前后双引号；调试时可以用 <code>echoDebug.calendarPopup()</code> 强制预览。</li>
+              </ul>
+            </section>
+
             <section class="manual-section" id="manual-prob">
-              <h2>八、概率说明</h2>
+              <h2>九、概率说明</h2>
               <p>以下比例用于让对话更接近日常聊天，不是固定流程。每次触发都会重新随机。</p>
 
               <h3>情绪气泡的三个阶段</h3>
@@ -545,7 +578,7 @@
             </section>
 
             <section class="manual-section" id="manual-faq">
-              <h2>九、常见问题</h2>
+              <h2>十、常见问题</h2>
 
               <h3>1. 聊天记录在哪里？</h3>
               <p>全部保存在当前浏览器中。清理浏览器缓存、更换浏览器或使用无痕模式都可能导致记录消失。建议定期导出备份。</p>
@@ -580,30 +613,12 @@
         <div class="navbar"><button class="back" id="backFromData">‹</button><div class="title">数据管理</div></div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group">
-            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.28 - 15.3</span></div>
+            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.29 - 15.8</span></div>
             <div class="setting-row"><label>占用空间</label><span id="dataSize">0 KB</span></div>
             <div class="setting-row"><label>聊天记录存储</label><span id="dataStorageMode">IndexedDB</span></div>
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
             <div class="setting-row"><label>字卡总数</label><span id="dataCardCount">0 项</span></div>
             <div class="setting-row"><label>图片/语音占用</label><span id="dataMediaSize">0 KB</span></div>
-          </div>
-          <div class="setting-group">
-            <div class="setting-row">
-              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">⭐</span><label>收藏与歌词</label></div>
-              <div style="display:flex; gap: 8px;">
-                <button class="btn-small-outline primary" data-action="export" data-type="favorites">导出</button>
-                <button class="btn-small-outline" data-action="import" data-type="favorites">导入</button>
-              </div>
-            </div>
-            <div class="setting-row">
-              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">✉️</span><label>信件</label></div>
-              <div style="display:flex; gap: 8px;">
-                <button class="btn-small-outline primary" data-action="export" data-type="letters">导出</button>
-                <button class="btn-small-outline" data-action="import" data-type="letters">导入</button>
-              </div>
-            </div>
-            <div class="setting-row clickable" id="clearFavoritesBtn" style="color:#fa5151;"><label>🧹 清空收藏</label><span>›</span></div>
-            <div class="setting-row clickable" id="clearLettersBtn" style="color:#fa5151; border-bottom:none;"><label>🧹 清空信箱</label><span>›</span></div>
           </div>
           <div class="setting-group">
             <div class="setting-row" style="padding: 16px; align-items: center; justify-content: center; gap: 10px;">
@@ -640,10 +655,34 @@
                 <button class="btn-small-outline" data-action="import" data-type="settings">导入</button>
               </div>
             </div>
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">⭐</span><label>收藏与歌词</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="favorites">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="favorites">导入</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">✉️</span><label>信件</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="letters">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="letters">导入</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">📅</span><label>日历 / 心情</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="calendar">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="calendar">导入</button>
+              </div>
+            </div>
           </div>
           <div class="setting-group">
             <div class="setting-row"><label>导出时带图片数据</label><label class='switch'><input type='checkbox' id='setExportMedia'><span class='knob'></span></label></div>
-            <div class="setting-row clickable" id="clearMediaBtn" style="color:#e08a00; border-bottom: none;"><label>🧹 只清理图片/语音</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearMediaBtn" style="color:#e08a00;"><label>🧹 清理图片/语音</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearFavoritesBtn" style="color:#fa5151;"><label>🧹 清空收藏</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearLettersBtn" style="color:#fa5151;"><label>🧹 清空信箱</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearCalendarBtn" style="color:#fa5151; border-bottom:none;"><label>🧹 清空日历 / 心情</label><span>›</span></div>
           </div>
           <div class="setting-group">
             <div class="setting-row clickable" id="clearHistoryBtn" style="color:#fa5151; border-bottom: none;"><label>🗑️ 清空聊天记录</label><span>›</span></div>
@@ -722,7 +761,7 @@
       <div class="page" id="pageFavorites">
         <div class="navbar">
           <button class="back" id="backFromFavorites">‹</button>
-          <div class="title">收藏与歌词</div>
+          <div class="title">书签整理</div>
         </div>
         <div class="main-lib-nav" id="favoritesTabs">
           <button class="main-lib-btn active" data-favtab="all">全部</button>
@@ -737,7 +776,7 @@
       <div class="page" id="pageLetters">
         <div class="navbar">
           <button class="back" id="backFromLetters">‹</button>
-          <div class="title">信箱</div>
+          <div class="title">收信存笺</div>
         </div>
         <div class="main-lib-nav" id="letterTabs">
           <button class="main-lib-btn active" data-lettertab="inbox">收件箱</button>
@@ -745,6 +784,32 @@
         </div>
         <div class="card-list" id="lettersList" style="padding: 15px; background: var(--bg-color); padding-bottom: 90px;"></div>
         <button id="writeLetterBtn" class="fab-btn">＋ 写信</button>
+      </div>
+
+      <!-- 日历 / 心情 -->
+      <div class="page" id="pageCalendar">
+        <div class="navbar">
+          <button class="back" id="backFromCalendar">‹</button>
+          <div class="title">心情日历</div>
+          <button class="text-btn" id="calendarTodayBtn">今天</button>
+        </div>
+        <div class="calendar-toolbar">
+          <button id="calendarPrevBtn">‹</button>
+          <span id="calendarMonthTitle"></span>
+          <button id="calendarNextBtn">›</button>
+        </div>
+        <div class="calendar-today-card" id="calendarTodayCard">
+          <div class="calendar-today-emoji" id="calendarTodayEmoji">💭</div>
+          <div class="calendar-today-copy">
+            <div class="calendar-today-mood" id="calendarTodayMood">今天</div>
+            <div class="calendar-today-meta" id="calendarTodayMeta"></div>
+          </div>
+          <span class="calendar-today-arrow">›</span>
+        </div>
+        <div class="calendar-weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div class="calendar-grid" id="calendarGrid"></div>
       </div>
 
       <!-- 聊天设置 -->
@@ -948,6 +1013,80 @@
               <div class="game-log" id="gameRpsLog"></div>
               <button class="btn-small-outline" id="gameRpsReset">重新开始</button>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 日历详情 -->
+      <div class="modal" id="calendarDayModal">
+        <div class="panel calendar-panel">
+          <div class="calendar-modal-hero">
+            <div class="calendar-hero-head">
+              <div>
+                <div class="calendar-hero-kicker">心情手帐</div>
+                <h3 id="calendarDayTitle">今天</h3>
+              </div>
+              <button class="close-btn" id="closeCalendarDayBtn">✕</button>
+            </div>
+            <div class="calendar-hero-meta" id="calendarDaySub"></div>
+            <div class="calendar-day-tabs" id="calendarDayTabs">
+              <button class="active" data-caltab="me">我的心情</button>
+              <button data-caltab="him">对方的心情</button>
+              <button data-caltab="events">当天日程</button>
+            </div>
+          </div>
+          <div class="calendar-day-scroll">
+            <div class="calendar-section" id="calendarSectionMe">
+              <h4>我的心情</h4>
+              <div class="mood-picker" id="myMoodPicker"></div>
+              <textarea id="calendarMyNote" rows="2" placeholder="今天想写点什么..."></textarea>
+            </div>
+            <div class="calendar-section" id="calendarSectionHim" style="display:none;">
+              <h4>对方的心情</h4>
+              <div class="mood-picker" id="hisMoodPicker"></div>
+              <textarea id="calendarHisNote" rows="2" placeholder="他今天的心情..."></textarea>
+            </div>
+            <div class="calendar-section" id="calendarSectionEvents" style="display:none;">
+              <h4>当天日程</h4>
+              <div class="calendar-events" id="calendarEvents"></div>
+              <div class="calendar-event-add">
+                <input type="time" id="calendarEventTime">
+                <input type="text" id="calendarEventText" placeholder="要做什么？">
+                <button class="btn-small-outline primary" id="calendarAddEvent">添加</button>
+              </div>
+            </div>
+          </div>
+          <div class="btns calendar-actions">
+            <button class="btn-cancel" id="calendarDayCancel">取消</button>
+            <button class="btn-save" id="calendarDaySave">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="calendarPopupModal">
+        <div class="panel calendar-popup">
+          <div class="calendar-popup-hero">
+            <div class="calendar-popup-top">
+              <span class="calendar-popup-kicker">他今天的心情</span>
+              <span class="calendar-popup-date" id="calendarPopupDate"></span>
+            </div>
+            <div class="calendar-popup-main">
+              <div class="calendar-popup-emoji" id="calendarPopupEmoji">💭</div>
+              <div class="calendar-popup-copy">
+                <div class="calendar-popup-mood" id="calendarPopupMood"></div>
+                <div class="calendar-popup-weather" id="calendarPopupWeather"></div>
+              </div>
+            </div>
+          </div>
+          <div class="calendar-popup-note-wrap">
+            <span class="calendar-popup-quote">“</span>
+            <div class="calendar-popup-note" id="calendarPopupNote"></div>
+            <span class="calendar-popup-quote-close">”</span>
+          </div>
+          <div class="calendar-popup-events" id="calendarPopupEvents"></div>
+          <div class="btns calendar-popup-actions">
+            <button class="btn-cancel" id="calendarPopupClose">知道了</button>
+            <button class="btn-save" id="calendarPopupGo">去看看</button>
           </div>
         </div>
       </div>
@@ -1263,35 +1402,44 @@
     </div>
     
     <div id="toast" class="toast"></div>
+    <div class="letter-notice" id="letterNotice">
+      <div class="letter-notice-icon">✉️</div>
+      <div class="letter-notice-copy">
+        <strong id="letterNoticeTitle">对方寄来一封信</strong>
+        <span>点击查看信箱</span>
+      </div>
+      <button id="letterNoticeView">查看</button>
+    </div>
 
-    <script src="data.js?v=20261128o"></script>
-    <script src="version.js?v=20261128o"></script>
-    <script src="favorites.js?v=20261128o"></script>
-    <script src="letters.js?v=20261128o"></script>
+    <script src="data.js?v=20261129g"></script>
+    <script src="version.js?v=20261129g"></script>
+    <script src="favorites.js?v=20261129g"></script>
+    <script src="letters.js?v=20261129g"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261128o"></script>
-    <script src="game_result_replies.js?v=20261128o"></script>
-    <script src="chat_games.js?v=20261128o"></script>
+    <script src="chat_core.js?v=20261129g"></script>
+    <script src="game_result_replies.js?v=20261129g"></script>
+    <script src="chat_games.js?v=20261129g"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
     <script src="chat_call.js"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261128o"></script>
-    <script src="manage_settings.js?v=20261128o"></script>
+    <script src="manage_cards.js?v=20261129g"></script>
+    <script src="manage_settings.js?v=20261129g"></script>
     <script src="manage_history.js?v=20261128a"></script>
-    <script src="manage_data.js?v=20261128o"></script>
+    <script src="manage_data.js?v=20261129g"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261128o"></script>
+    <script src="chat_music.js?v=20261129g"></script>
     <script src="manage_music.js"></script>
     <script src="mood_pools.js"></script>
     <script src="chat_mood.js?v=20261128a"></script>
-    <script src="router.js?v=20261128o"></script>
-    <script src="debug_tools.js?v=20261128o"></script>
+    <script src="calendar.js?v=20261129g"></script>
+    <script src="router.js?v=20261129g"></script>
+    <script src="debug_tools.js?v=20261129g"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

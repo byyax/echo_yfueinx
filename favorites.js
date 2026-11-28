@@ -172,8 +172,10 @@ function resolveFavoriteMedia(f) {
 }
 
 function favoritePreview(f) {
+  const quoteOpen = '<span class="fav-qmark">“</span>';
+  const quoteClose = '<span class="fav-qmark close">”</span>';
   if (f.kind === 'lyric') {
-    return `<div class="fav-quote">“${favEscape(f.lyric || f.text)}”</div>
+    return `<div class="fav-quote">${quoteOpen}${favEscape(f.lyric || f.text)}${quoteClose}</div>
       <div class="fav-sub">${favEscape(f.name || '')}${f.artist ? ' · ' + favEscape(f.artist) : ''}</div>`;
   }
   if (f.kind === 'image') {
@@ -184,7 +186,7 @@ function favoritePreview(f) {
       : '<div class="fav-missing">原图已删除</div>';
     return img + (caption ? `<div class="fav-caption">${favEscape(caption)}</div>` : '');
   }
-  return `<div class="fav-quote">${favEscape(f.text || '')}</div>
+  return `<div class="fav-quote">${quoteOpen}${favEscape(f.text || '')}${quoteClose}</div>
     ${f.sub ? `<div class="fav-sub">${favEscape(f.sub)}</div>` : ''}`;
 }
 
@@ -237,10 +239,10 @@ function renderFavoritesPage() {
   list.innerHTML = rows.map(f => {
     const date = new Date(f.createdAt || f.time);
     const dateStr = `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
-    return `<div class="fav-card" data-fav-id="${favEscape(f.id)}">
+    return `<div class="fav-card fav-kind-${favEscape(f.kind || 'text')}" data-fav-id="${favEscape(f.id)}">
       <div class="fav-avatar">${favoriteAvatar(f)}</div>
       <div class="fav-main">
-        <div class="fav-head"><span>${favoriteSourceLabel(f)}</span><span>${dateStr}</span></div>
+        <div class="fav-head"><span class="fav-source">${favoriteSourceLabel(f)}</span><span class="fav-date">${dateStr}</span></div>
         <div class="fav-body">${favoritePreview(f)}</div>
         <textarea class="fav-note" data-fav-note="${favEscape(f.id)}" rows="2" placeholder="写一句备注...">${favEscape(f.note || '')}</textarea>
         <div class="fav-actions"><button class="btn-small-outline danger" data-fav-del="${favEscape(f.id)}">取消收藏</button></div>

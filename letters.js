@@ -116,6 +116,27 @@ function letterPreview(l) {
   return text.length > 44 ? text.slice(0, 44) + '…' : text;
 }
 
+let letterNoticeTimer = null;
+
+function hideLetterNotice() {
+  if (letterNoticeTimer) { clearTimeout(letterNoticeTimer); letterNoticeTimer = null; }
+  const el = document.getElementById('letterNotice');
+  if (el) el.classList.remove('show');
+}
+
+function showLetterNotice(letterId) {
+  if (document.getElementById('pageLetters') && document.getElementById('pageLetters').classList.contains('active')) return;
+  const el = document.getElementById('letterNotice');
+  if (!el) return;
+  const title = document.getElementById('letterNoticeTitle');
+  const unread = letters.filter(l => l.from === 'him' && !l.read).length;
+  if (title) title.textContent = unread > 1 ? `对方寄来了 ${unread} 封信` : '对方寄来一封信';
+  el.dataset.letterId = letterId || '';
+  el.classList.add('show');
+  if (letterNoticeTimer) clearTimeout(letterNoticeTimer);
+  letterNoticeTimer = setTimeout(hideLetterNotice, 9000);
+}
+
 function updateLetterBadge() {
   const unread = letters.filter(l => l.from === 'him' && !l.read).length;
   const card = document.getElementById('menuLetters');
@@ -141,7 +162,7 @@ function checkLetters() {
     if (incoming) {
       l.replyReady = true;
       changed = true;
-      showToast('你收到了一封回信');
+      showLetterNotice(incoming.id);
     }
   });
 
@@ -153,7 +174,7 @@ function checkLetters() {
     const incoming = createIncomingLetter({ auto: true });
     if (incoming) {
       changed = true;
-      showToast('他给你寄来了一封信');
+      showLetterNotice(incoming.id);
     }
     letterMeta.nextAutoAt = nextAutoLetterAt();
     changed = true;
@@ -369,6 +390,7 @@ function deleteCurrentLetter() {
 }
 
 function openLettersPage() {
+  hideLetterNotice();
   if (typeof switchPage === 'function') switchPage('pageLetters');
   currentLetterTab = 'inbox';
   startLetterTicker();
@@ -385,6 +407,13 @@ function bindLettersPage() {
   });
   const back = document.getElementById('backFromLetters');
   if (back) back.onclick = () => switchPage('pageManager');
+  const notice = document.getElementById('letterNotice');
+  if (notice) notice.onclick = () => {
+    const id = notice.dataset.letterId || '';
+    hideLetterNotice();
+    openLettersPage();
+    if (id) openLetter(id);
+  };
   const write = document.getElementById('writeLetterBtn');
   if (write) write.onclick = () => openCompose(null);
   const closeDetail = document.getElementById('closeLetterDetailBtn');
@@ -436,6 +465,7 @@ function forceLetterReply() {
   target.replyReady = true;
   saveLetters();
   renderLettersPage();
+  showLetterNotice(incoming.id);
   return '已生成回信：' + incoming.salutation;
 }
 function forceAutoLetter() {
@@ -444,6 +474,7 @@ function forceAutoLetter() {
   letterMeta.nextAutoAt = nextAutoLetterAt();
   saveLetters();
   renderLettersPage();
+  showLetterNotice(incoming.id);
   return '已收到自动来信：' + incoming.signature;
 }
 function listLetters() {

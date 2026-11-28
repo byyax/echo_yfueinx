@@ -106,7 +106,7 @@ if (clearMediaBtn) {
     const count = (chatHistory || []).filter(m => m && (m.type === 'image' || m.type === 'audio') && isMediaData((m.content || {}).val)).length;
     if (!count) return showToast('没有需要清理的图片或语音');
     const saved = mediaBytesOf(chatHistory);
-    showConfirm('只清理图片/语音', `会移除 ${count} 条图片或语音（约 ${formatSize(saved)}），文字消息都保留。确定吗？`, () => {
+    showConfirm('清理图片/语音', `会移除 ${count} 条图片或语音（约 ${formatSize(saved)}），文字消息都保留。确定吗？`, () => {
       chatHistory = stripMedia(chatHistory);
       saveAllData();
       if (typeof renderChatHistoryWindow === 'function') renderChatHistoryWindow(CHAT_RENDER_INITIAL);
@@ -139,6 +139,17 @@ if (clearLettersBtn) {
     showConfirm('清空信箱', `确定删除全部 ${count} 封信吗？此操作不可逆。`, () => {
       if (typeof clearLetters === 'function') clearLetters();
       showToast('信箱已清空');
+    });
+  };
+}
+const clearCalendarBtn = document.getElementById('clearCalendarBtn');
+if (clearCalendarBtn) {
+  clearCalendarBtn.onclick = () => {
+    const count = (typeof calendarData !== 'undefined' && calendarData) ? Object.keys(calendarData).length : 0;
+    if (!count) return showToast('日历是空的');
+    showConfirm('清空日历', `确定删除全部 ${count} 天的天气、心情和日程吗？此操作不可逆。`, () => {
+      if (typeof clearCalendar === 'function') clearCalendar();
+      showToast('日历已清空');
     });
   };
 }
@@ -245,6 +256,7 @@ function refreshAfterImport() {
   if (typeof applyChatSettings === 'function') applyChatSettings();
   if (typeof renderFavoritesPage === 'function') renderFavoritesPage();
   if (typeof renderLettersPage === 'function') renderLettersPage();
+  if (typeof renderCalendarGrid === 'function') renderCalendarGrid();
   if (typeof MUSIC_PLAYLIST !== 'undefined') {
     MUSIC_PLAYLIST.forEach(s => { s._lyr = null; s._lyrRaw = null; });
   }
@@ -255,11 +267,12 @@ function performExport(type) {
   const historyForExport = exportWithMedia() ? chatHistory : stripMedia(chatHistory);
   const favoritesForExport = (typeof exportFavorites === 'function') ? exportFavorites() : [];
   const lettersForExport = (typeof exportLetters === 'function') ? exportLetters() : [];
+  const calendarForExport = (typeof exportCalendar === 'function') ? exportCalendar() : {};
   if (type === 'all') {
     data = {
       tags, contents, myEmojis, chatSettings, chatHistory: historyForExport,
       locLibrary, pokeLibrary, signatureLibrary, interactLibrary,
-      favorites: favoritesForExport, letters: lettersForExport,
+      favorites: favoritesForExport, letters: lettersForExport, calendar: calendarForExport,
       theme: currentThemeName(), lyrics: collectCustomLyrics()
     };
     filename = exportWithMedia() ? '全部数据.json' : '全部数据(无图).json';
@@ -278,6 +291,9 @@ function performExport(type) {
   } else if (type === 'letters') {
     data = { letters: lettersForExport };
     filename = '信件.json';
+  } else if (type === 'calendar') {
+    data = { calendar: calendarForExport };
+    filename = '日历与心情.json';
   }
 
   if (currentDataMode === 'file') {
@@ -316,6 +332,7 @@ function processImportedData(data) {
   if (data.chatHistory) parsedItems.push('聊天记录');
   if (data.favorites) parsedItems.push('收藏');
   if (data.letters) parsedItems.push('信件');
+  if (data.calendar) parsedItems.push('日历');
   if (data.theme) parsedItems.push('主题');
   if (data.lyrics && Object.keys(data.lyrics).length) parsedItems.push('歌词');
   
@@ -331,6 +348,7 @@ function processImportedData(data) {
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
     if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
+    if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
     if (data.theme) applyImportedTheme(data.theme);
     if (data.lyrics) {
       Object.keys(data.lyrics).forEach(t => {
@@ -350,6 +368,8 @@ function processImportedData(data) {
     if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
   } else if (currentImportType === 'letters') {
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
+  } else if (currentImportType === 'calendar') {
+    if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
   }
 
   // 只有真正导入了聊天记录时才替换 IndexedDB 里的历史；

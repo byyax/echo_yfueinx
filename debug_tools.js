@@ -32,6 +32,9 @@
       ['echoDebug.game("guess")', '直接打开小游戏（guess / rps）'],
       ['echoDebug.gameReply("accept", "guess")', '直接发一条游戏接受/拒绝后续'],
       ['echoDebug.favorites()', '查看收藏列表'],
+      ['echoDebug.calendar()', '打开日历 / 心情页'],
+      ['echoDebug.calendarDay("2026-11-29")', '打开某一天的详情'],
+      ['echoDebug.calendarPopup()', '立即显示今天的心情弹窗'],
       ['echoDebug.online()', '切成在线'],
       ['echoDebug.offlineAuto()', '立即发一条离线自动回复'],
       ['echoDebug.offlineReturn()', '立即模拟离线回来'],
@@ -102,6 +105,28 @@
     console.table(rows);
     return rows;
   };
+  E.calendar = function () {
+    if (typeof openCalendarPage === 'function') { openCalendarPage(); return '已打开日历'; }
+    return 'calendar.js 没有加载';
+  };
+  E.calendarDay = function (key) {
+    if (typeof calendarOpenDay === 'function') {
+      const k = key || (typeof calendarTodayKey === 'function' ? calendarTodayKey() : new Date().toISOString().slice(0, 10));
+      calendarOpenDay(k);
+      return '已打开日期';
+    }
+    return 'calendar.js 没有加载';
+  };
+  E.calendarPopup = function () {
+    if (typeof maybeShowCalendarPopup === 'function') { maybeShowCalendarPopup(true); return '已强制显示今日心情弹窗'; }
+    return 'calendar.js 没有加载';
+  };
+  E.calendarToday = function () {
+    const day = (typeof calendarToday === 'function') ? calendarToday() : null;
+    if (day) console.log(day);
+    return day;
+  };
+
   E.favorites = function () {
     const rows = (typeof favorites !== 'undefined' && Array.isArray(favorites)) ? favorites : [];
     console.table(rows.map(f => ({

@@ -174,7 +174,7 @@
 </ol>
 <hr>
 <h2>三、文件结构</h2>
-<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、35 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>收藏、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>信箱、12～17 小时延迟回信、自动来信</td></tr><tr><td><code>game_result_replies.js</code></td><td>游戏邀请的接受/拒绝后续</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>16 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、35 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>书签整理、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>收信存笺、12～17 小时延迟回信、自动来信</td></tr><tr><td><code>game_result_replies.js</code></td><td>游戏邀请的接受/拒绝后续</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>calendar.js</code></td><td>心情日历、单日日程、每日弹窗</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>16 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
 <hr>
 <h2>四、数据模型</h2>
 <h3>1. localStorage 键</h3>
@@ -412,6 +412,7 @@ location.reload();</code></pre>
 <h3>6.13 数据导出导入</h3>
 <p><strong>原理</strong>：<code>manage_data.js</code> 的 <code>performExport(type)</code> 组装 JSON；<code>processImportedData()</code> 还原并调 <code>refreshAfterImport()</code>。</p>
 <p><strong>改导出内容</strong>：在 <code>performExport</code> 的 <code>type === 'all'</code> 里加字段； <strong>改导入还原</strong>：在 <code>processImportedData</code> 对应分支加回写。</p>
+<p><strong>界面分组</strong>：文件模式/文本模式、全部数据类型（含收藏、信件、日历）共用同一组导入导出按钮；清理按钮统一排在「清理图片/语音」下面，依次是清空收藏、清空信箱、清空日历 / 心情，再下面是清空聊天记录和清空全部数据。新增类型时把按钮放回这组，不要再单独开一组。</p>
 <p><strong>注意</strong>：新增的数据键如果没加进导出/导入，换设备会丢。</p>
 <h3>6.14 桌面图标与 PWA</h3>
 <p><strong>原理</strong>：<code>manifest.webmanifest</code> 登记名称、图标、颜色；<code>sw.js</code> 提供 Service Worker；<code>pwa.js</code> 注册。</p>
@@ -428,7 +429,8 @@ location.reload();</code></pre>
 <li>横向滚动带 <code>scroll-snap-type: x mandatory</code>，触摸滑动有惯性，点圆点/滚轮用平滑动画；</li>
 <li>底部两个圆点 <code>#toolDots</code>，激活颜色用 <code>var(--primary)</code>；</li>
 <li>翻页逻辑在 <code>chat_tools.js</code> 顶部的 <code>initToolPager()</code>；</li>
-<li>打开面板后会重新对齐当前页。</li>
+<li>打开面板后会重新对齐当前页；</li>
+<li><code>.app.pc-mode</code> 下工具面板会变宽、<code>.tool-grid</code> 改为 6 列，日历/信箱/小游戏/今日心情弹窗也通过 <code>@media (min-width:900px)</code> 和各自的 <code>max-width</code> 覆盖放大；注意 <code>.panel</code> 默认 <code>max-width:400px</code>，新弹窗必须写自己的 <code>max-width</code>，否则会被卡回手机尺寸。</li>
 </ul>
 <p>加新工具：放到对应 <code>.tool-page</code> 的 <code>.tool-grid</code> 里，再在 js 里绑点击；超过 8 个就放到第二页。</p>
 <h3>6.16 内置图片卡</h3>
@@ -1134,18 +1136,19 @@ debugMoodWeights()</code></pre>
     toc.appendChild(a);
   }
 </script>
-<h2>十九、收藏与信箱（v15.2）</h2>
-<h3>1. 收藏与歌词本</h3>
+<h2>十九、书签整理与收信存笺（v15.2）</h2>
+<h3>1. 书签整理</h3>
 <ul>
 <li><code>favorites.js</code> 管理收藏，localStorage 键是 <code>echo_favorites</code>；</li>
 <li>长按气泡菜单里的「收藏」会保存一条快照：文字/歌词/礼物/图片引用，不会复制上传图片的 base64；</li>
-<li>每条收藏有 <code>note</code> 字段，后台「收藏与歌词」里可以写备注；卡片左侧显示发送者头像；</li>
+<li>每条收藏有 <code>note</code> 字段，后台「书签整理」里可以写备注；卡片左侧显示发送者头像；</li>
 <li>图片收藏会带上 <code>caption</code>；如果图片没有 caption，会找紧挨着下一条文字；收藏文字时如果上一条是图片，会绑定为图片收藏；</li>
 <li>歌词卡收藏 <code>kind: 'lyric'</code>，歌词本就是这个类型的筛选视图，不另建第二份歌词库；</li>
 <li>分类标签会显示数量；收藏不再显示红点；</li>
+<li><code>favoritePreview()</code> 给文字和歌词正文加上 <code>.fav-qmark</code> 前后双引号；卡片用 <code>.fav-kind-text</code> / <code>.fav-kind-lyric</code> 区分类别，样式在 <code>style.css</code> 的 <code>.fav-card</code> / <code>.fav-qmark</code>；</li>
 <li>导出/导入类型增加 <code>favorites</code>，全部数据也包含。</li>
 </ul>
-<h3>2. 信箱</h3>
+<h3>2. 收信存笺</h3>
 <ul>
 <li><code>letters.js</code> 管理信件，localStorage 键是 <code>echo_letters</code> / <code>echo_letter_meta</code>；</li>
 <li>寄出信后随机 12～17 小时生成回信；用 <code>replyAt</code> 时间戳，不依赖页面一直开着；</li>
@@ -1153,6 +1156,7 @@ debugMoodWeights()</code></pre>
 <li>正文只从 <code>contents</code> 里的文字字卡抽取 15～25 条（不足时用全部），每条后面补一个空格；称呼、开头、落款、日期是格式；</li>
 <li><code>letterBodyHtml()</code> 按换行把正文拆成 <code>.letter-paragraph</code>，每段 <code>text-indent: 2em</code>，所以每段开头都会空两格；</li>
 <li>回信使用 <code>replyTo</code> 关联上一封，写信界面和信件详情都会显示「上一封信」引用块；</li>
+<li><code>showLetterNotice(letterId)</code> 在聊天页浮出黑色提示条 <code>#letterNotice</code>，9 秒后由 <code>hideLetterNotice()</code> 淡出；点提示会 <code>openLettersPage()</code> 并打开对应信件；已在收信存笺页时不弹；</li>
 <li>导出/导入类型增加 <code>letters</code>，全部数据也包含；</li>
 <li>调试：<code>echoDebug.letterAuto()</code>、<code>letterToMe()</code>、<code>letterReply()</code>、<code>letterList()</code>。</li>
 </ul>
@@ -1165,6 +1169,19 @@ debugMoodWeights()</code></pre>
 <li>拒绝走 <code>rejectGameInvite()</code>，只 <code>boostMood('sad', ...)</code>，不 <code>pushMoodEvent</code>，所以不会强制显示失落；</li>
 <li>接受后 <code>finishOpenCard()</code> 打开 <code>openGameModal()</code>；</li>
 <li>调试：<code>echoDebug.gameInvite()</code>、<code>echoDebug.game('guess')</code>。</li>
+</ul>
+<h2>二十一、心情日历（v15.4）</h2>
+<ul>
+<li><code>calendar.js</code> 管理 <code>echo_calendar</code>，按 <code>YYYY-MM-DD</code> 存每天记录；</li>
+<li>每天记录包含 <code>weather</code>、<code>me</code>、<code>him</code>、<code>events</code>；</li>
+<li>详情弹窗用 <code>data-caltab</code> 分成我的 / 对方 / 当天日程三页，<code>setCalendarDayTab()</code> 控制显隐；</li>
+<li>他的每日心情用 <code>pickMoodTier(moodWeights())</code>，随记从 <code>contents</code> 的文字字卡抽 1～2 句；</li>
+<li>天气按月份分季节，用 <code>CALENDAR_SEASON_WEATHER</code> 加权模拟；</li>
+<li>第一次打开当天会通过 <code>maybeShowCalendarPopup()</code> 显示一次弹窗，键是 <code>echo_calendar_popup_date</code>；传 <code>true</code> 会强制显示，跳过“一天一次”和页面隐藏检查，调试命令 <code>echoDebug.calendarPopup()</code> 走的就是这个入口；</li>
+<li>详情弹窗顶部是 <code>.calendar-modal-hero</code>（渐变 + 装饰圆环 + 天气胶囊），今日弹窗是 <code>.calendar-popup-hero</code> 和 <code>.calendar-popup-note-wrap</code>，配色全部用 <code>--primary</code> / <code>--primary-rgb</code> / <code>--primary-light</code>，深浅色都适配；</li>
+<li>日程只做单日事项，<code>events[]</code> 里有 <code>time</code> / <code>text</code> / <code>done</code>；</li>
+<li>导出/导入类型增加 <code>calendar</code>，全部数据也包含；</li>
+<li>调试：<code>echoDebug.calendar()</code>、<code>calendarDay('YYYY-MM-DD')</code>、<code>calendarPopup()</code>。</li>
 </ul>
 </body>
 </html>
