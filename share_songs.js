@@ -17,6 +17,45 @@ const SHARE_ONLY_SONGS = [
   { title: 'Fiction (小说)', artist: 'Beast', lyric: '사랑해 사랑해 사랑해 사랑해 사랑해 이 세 글자만/我爱你 我爱你 我爱你 我爱你 我爱你 我依然写着。'},
   { title:'52hz(Alice version', artist: 'KnowKnow', lyric: '唉 你能不能不要再叹气，都答应会对你更偏心，不想看你浪费时间，就呆在房间自言自语一天。'},
   { title:'52hz(Alice version', artist: 'KnowKnow', lyric: '你以为你懂我的心情，已经好久没看到你，我家WiFi用你的名字，一联网我就想到你。'},
+  { title: '形容', artist: '沈以诚', lyric: '可能不经意看你一眼，百米冲刺都会停下，只恨科技不够发达，逆着时光回去陪你从小长大。'},
+  { title: '亲密爱人', artist: '梅艳芳', lyric: '亲爱的人，亲密的爱人，谢谢你这么长的时间陪着我。'},
+  { title: 'Perfect', artist: 'Ed Sheeran', lyric: 'Darling, you look perfect tonight/亲爱的，今晚的你完美无比。'},
+  { title: 'Just the Way You Are', artist: 'Bruno Mars', lyric: "When I see your face/当我凝望你的脸，There's not a thing that I would change/没有任何一处我想改变。"},
+  { title: "I'm Yours", artist: 'Jason Mraz', lyric: "I won't hesitate no more  no more/我不会再犹豫了。It cannot wait/不能再等了，I'm yours/我属于你。"},
+  { title: 'First Love', artist: '宇多田ヒカル', lyric: "You are always gonna be my love/你永远都会是我的爱。I'll remember to love/我会记得如何去爱。"},
+  { title: '115万キロのフィルム', artist: 'Official髭男dism', lyric: 'ほら ここで君が笑うシーンが見どころなんだからさ/看，这里你笑起来的场景才是重点啊。'},
+  { title: '11:11', artist: '태연 (太妍)', lyric: '내 맘은 시계 속의 두 바늘처럼 같은 곳을 두고 맴돌기만 해/我的心就像时钟里的两根指针，只在同一个地方流连徘徊。'},
+  { title: '宝贝', artist: '张悬', lyric: '我的宝贝宝贝 给你一点甜甜，让你今夜都好眠。我的小鬼小鬼 逗逗你的眉眼，让你喜欢这世界。'},
+  { title: '天下无双', artist: '陈奕迅', lyric: '若问世界谁无双，会令昨天明天也闪亮。定是答 你从无双。'},
+  { title: '唯一', artist: '告五人', lyric: '我真的爱你，句句不轻易。眼神中飘移，总是在关键时刻清楚洞悉。'},
+  { title: 'All of Me', artist: 'John Legend', lyric: "Cause all of me loves all of you/因为我的全部都爱着全部的你。Love your curves and all your edges/爱你的曲线与棱角。All your perfect imperfections/爱你所有完美的不完美。"},
+  { title: 'Lover', artist: 'Taylor Swift', lyric: 'Can I go where you go/我能追随你的脚步去任何地方吗。Can we always be this close forever and ever/我们能永远这样亲密吗。'},
+  { title: 'I LOVE...', artist: 'Official髭男dism', lyric: 'I love その続きを贈らせて/请让我把“我爱你”的后续送给你。'},
+  { title: '给你宇宙', artist: '脸红的思春期', lyric: '줄게 내 galaxy/把我的宇宙都给你。'},
+  { title: '从头', artist: '陈粒', lyric: '拼什么图案，听谁的判断，我有我答案。我要我勇敢，自己才是彼岸。'},
+  { title: '烂泥', artist: '草东没有派对', lyric: '我想要说的，前人们都说过了。我想要做的，有钱人都做过了。'},
+  { title: 'Creep', artist: 'Radiohead', lyric: "But I'm a creep/但我只是一个怪人，I'm a weirdo/一个不合时宜的人。What the hell am I doing here/我到底在这里做什么？I don't belong here/我不属于这里。"},
+  { title: '曾经我也想过一了百了', artist: '中岛美嘉', lyric: '因为有像你这样的人出生，我对世界稍微有了好感。'}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
