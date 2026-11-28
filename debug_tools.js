@@ -30,6 +30,7 @@
       ['echoDebug.letterList()', '查看信件状态'],
       ['echoDebug.gameInvite()', '让他发一张小游戏邀请'],
       ['echoDebug.game("guess")', '直接打开小游戏（guess / rps）'],
+      ['echoDebug.gameReply("accept", "guess")', '直接发一条游戏接受/拒绝后续'],
       ['echoDebug.favorites()', '查看收藏列表'],
       ['echoDebug.online()', '切成在线'],
       ['echoDebug.offlineAuto()', '立即发一条离线自动回复'],
@@ -87,6 +88,14 @@
       return '已打开小游戏';
     }
     return 'chat_games.js 没有加载';
+  };
+  E.gameReply = function (kind, game) {
+    if (typeof sendGameInviteReplyNow !== 'function') return 'chat_games.js 没有加载';
+    const k = String(kind || 'accept').toLowerCase() === 'reject' ? 'reject' : 'accept';
+    const g = game === 'rps' ? 'rps' : (game === 'guess' ? 'guess' : 'default');
+    const line = sendGameInviteReplyNow(k, g);
+    say(line || '没有可用后续');
+    return line;
   };
   E.letterList = function () {
     const rows = (typeof listLetters === 'function') ? listLetters() : [];

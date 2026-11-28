@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261128n">
+    <link rel="stylesheet" href="style.css?v=20261128o">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -398,7 +398,7 @@
               <h3>第二页</h3>
               <ul>
                 <li><b>选择：</b>创建一张选择卡。默认两个选项，可以继续添加；设置「从中选几个」后发送。对方会先显示「思考中」，再回复「我选……」。</li>
-                <li><b>小游戏：</b>先选游戏卡片，再玩猜数字或猜拳。猜数字是 1～100、七次机会；猜拳三局两胜；界面有大号弹跳 emoji 和随机出拳动画。他偶尔也会主动发游戏邀请，拒绝只会提高一点失落权重，不会强制进入失落情绪。</li>
+                <li><b>小游戏：</b>先选游戏卡片，再玩猜数字或猜拳。猜数字是 1～100、七次机会；猜拳三局两胜；界面有大号弹跳 emoji 和随机出拳动画。他偶尔也会主动发游戏邀请，接受和拒绝都会回一句内置后续；拒绝同时只会提高一点失落权重，不会强制进入失落情绪。</li>
                 <li><b>音乐：</b>打开播放器，不会自动播放。点击播放按钮播放上一次听的歌曲，点击播放器上的歌名进入歌单。播放条顶部中间的小拉条可以收起/展开播放器，收起后歌曲继续播放，不占聊天空间。</li>
                 <li><b>录音：</b>仅在浏览器支持麦克风时显示。按住录音、松开发送；首次使用需要允许麦克风权限。</li>
               </ul>
@@ -1264,33 +1264,34 @@
     
     <div id="toast" class="toast"></div>
 
-    <script src="data.js?v=20261128n"></script>
-    <script src="version.js?v=20261128n"></script>
-    <script src="favorites.js?v=20261128n"></script>
-    <script src="letters.js?v=20261128n"></script>
+    <script src="data.js?v=20261128o"></script>
+    <script src="version.js?v=20261128o"></script>
+    <script src="favorites.js?v=20261128o"></script>
+    <script src="letters.js?v=20261128o"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261128n"></script>
-    <script src="chat_games.js?v=20261128n"></script>
+    <script src="chat_core.js?v=20261128o"></script>
+    <script src="game_result_replies.js?v=20261128o"></script>
+    <script src="chat_games.js?v=20261128o"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
     <script src="chat_call.js"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261128n"></script>
-    <script src="manage_settings.js?v=20261128n"></script>
+    <script src="manage_cards.js?v=20261128o"></script>
+    <script src="manage_settings.js?v=20261128o"></script>
     <script src="manage_history.js?v=20261128a"></script>
-    <script src="manage_data.js?v=20261128n"></script>
+    <script src="manage_data.js?v=20261128o"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261128n"></script>
+    <script src="chat_music.js?v=20261128o"></script>
     <script src="manage_music.js"></script>
     <script src="mood_pools.js"></script>
     <script src="chat_mood.js?v=20261128a"></script>
-    <script src="router.js?v=20261128n"></script>
-    <script src="debug_tools.js?v=20261128n"></script>
+    <script src="router.js?v=20261128o"></script>
+    <script src="debug_tools.js?v=20261128o"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

@@ -91,6 +91,8 @@ echoDebug.letterReply()
 echoDebug.letterList()
 echoDebug.gameInvite()
 echoDebug.game('guess')
+echoDebug.gameReply('accept', 'guess')
+echoDebug.gameReply('reject', 'rps')
 echoDebug.favorites()
 </code></pre>
 <p>礼物价格、红包金额和位置文字可以自己改。选择卡至少两个选项。</p>
@@ -235,6 +237,7 @@ debugLateNightMood()
 <tr><td><code>echoDebug.letterList()</code></td><td>查看信件状态</td></tr>
 <tr><td><code>echoDebug.gameInvite()</code></td><td>让他发一张小游戏邀请</td></tr>
 <tr><td><code>echoDebug.game('guess')</code></td><td>直接打开小游戏：<code>guess</code> / <code>rps</code></td></tr>
+<tr><td><code>echoDebug.gameReply('accept','guess')</code></td><td>直接发一条游戏接受后续；第一个参数可为 <code>reject</code></td></tr>
 <tr><td><code>echoDebug.favorites()</code></td><td>查看收藏列表</td></tr>
 <tr><td><code>echoDebug.network('2G')</code></td><td>切换网络：WiFi / 5G / 2G</td></tr>
 <tr><td><code>echoDebug.status('offline', 'sleep')</code></td><td>直接切换对方主状态</td></tr>
@@ -267,6 +270,8 @@ debugLateNightMood()
 <pre><code class="language-js">echoDebug.gameInvite()
 echoDebug.game('guess')
 echoDebug.game('rps')
+echoDebug.gameReply('accept', 'guess')
+echoDebug.gameReply('reject', 'rps')
 </code></pre>
 <p><code>gameInvite()</code> 会清掉邀请冷却并让他发一张游戏邀请；<code>game('guess')</code> / <code>game('rps')</code> 直接打开对应小游戏。拒绝邀请只会提高失落权重，不会强制多一条消息。</p>
 <h3>收藏与信件</h3>

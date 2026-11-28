@@ -55,6 +55,27 @@ function sendRandomGameInvite() {
   return true;
 }
 
+function gameInviteReplyLine(kind, game) {
+  const table = kind === 'reject' ? GAME_REJECT_REPLIES : GAME_ACCEPT_REPLIES;
+  const key = (game === 'guess' || game === 'rps') ? game : 'default';
+  const pool = (table && table[key] && table[key].length) ? table[key] : (table && table.default) || [];
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : '';
+}
+
+function scheduleGameInviteReply(kind, game) {
+  if (typeof sendMessage !== 'function') return;
+  const line = gameInviteReplyLine(kind, game);
+  if (!line) return;
+  const delay = 900 + Math.random() * 900;
+  setTimeout(() => sendMessage(line, 'text', false), delay);
+}
+
+function sendGameInviteReplyNow(kind, game) {
+  const line = gameInviteReplyLine(kind, game);
+  if (line && typeof sendMessage === 'function') sendMessage(line, 'text', false);
+  return line;
+}
+
 function gameLog(id, text, mine) {
   const box = document.getElementById(id);
   if (!box) return;

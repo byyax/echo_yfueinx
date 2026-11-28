@@ -386,6 +386,7 @@ function openOtherCard(time, type) {
     btn.onclick = () => {
       const game = msg.content.game || 'guess';
       finishOpenCard(time, type);
+      if (typeof scheduleGameInviteReply === 'function') scheduleGameInviteReply('accept', game);
       if (typeof openGameModal === 'function') openGameModal(game);
     };
     closeBtn.onclick = () => {
@@ -470,6 +471,7 @@ function rejectGameInvite(msg) {
   saveAllData();
   if (typeof boostMoodQuiet === 'function') boostMoodQuiet('sad', 1.25, 4 * 60000);
   else if (typeof boostMood === 'function') boostMood('sad', 1.25, 4 * 60000);
+  if (typeof scheduleGameInviteReply === 'function') scheduleGameInviteReply('reject', msg.content.game);
   const bubble = document.querySelector(`.bubble[data-msg-time="${msg.time}"]`);
   if (bubble) {
     bubble.classList.add('opened');
