@@ -42,6 +42,94 @@ if (setPatActionInput) setPatActionInput.addEventListener('input', updatePatPrev
 const setPatSuffixInput = document.getElementById('setMyPatSuffix');
 if (setPatSuffixInput) setPatSuffixInput.addEventListener('input', updatePatPreview);
 
+// ===== 个人资料：昵称库 / 设置分页 =====
+let myNicknameDraft = [];
+let otherNicknameDraft = [];
+
+function loadNicknameDrafts() {
+  myNicknameDraft = Array.isArray(chatSettings.myNicknames) ? chatSettings.myNicknames.slice() : [];
+  otherNicknameDraft = Array.isArray(chatSettings.otherNicknames) ? chatSettings.otherNicknames.slice() : [];
+}
+
+function renderNicknameChips() {
+  const render = (id, list, which) => {
+    const box = document.getElementById(id);
+    if (!box) return;
+    box.innerHTML = '';
+    if (!list.length) {
+      const empty = document.createElement('span');
+      empty.className = 'nickname-empty';
+      empty.textContent = '还没有添加昵称';
+      box.appendChild(empty);
+      return;
+    }
+    list.forEach((name, idx) => {
+      const chip = document.createElement('span');
+      chip.className = 'nickname-chip';
+      chip.appendChild(document.createTextNode(name));
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = '删除昵称';
+      del.onclick = () => {
+        list.splice(idx, 1);
+        renderNicknameChips();
+        markSettingsDirty();
+      };
+      chip.appendChild(del);
+      box.appendChild(chip);
+    });
+  };
+  render('myNicknameChips', myNicknameDraft, 'my');
+  render('otherNicknameChips', otherNicknameDraft, 'other');
+}
+
+function addNickname(which) {
+  const input = document.getElementById(which === 'my' ? 'newMyNickname' : 'newOtherNickname');
+  if (!input) return;
+  const name = input.value.trim();
+  if (!name) return;
+  const list = which === 'my' ? myNicknameDraft : otherNicknameDraft;
+  if (!list.includes(name)) list.push(name);
+  input.value = '';
+  renderNicknameChips();
+  markSettingsDirty();
+}
+
+function activateSettingsTab(tab) {
+  const name = tab || 'profile';
+  document.querySelectorAll('[data-settings-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.settingsTab === name);
+  });
+  document.querySelectorAll('#pageSettings [data-settings-pane]').forEach(group => {
+    group.classList.toggle('settings-pane-hidden', group.dataset.settingsPane !== name);
+  });
+}
+
+function prepareSettingsUI() {
+  loadNicknameDrafts();
+  renderNicknameChips();
+  activateSettingsTab('profile');
+}
+
+document.querySelectorAll('[data-settings-tab]').forEach(btn => {
+  btn.onclick = () => activateSettingsTab(btn.dataset.settingsTab);
+});
+const addMyNicknameBtn = document.getElementById('addMyNicknameBtn');
+if (addMyNicknameBtn) addMyNicknameBtn.onclick = () => addNickname('my');
+const addOtherNicknameBtn = document.getElementById('addOtherNicknameBtn');
+if (addOtherNicknameBtn) addOtherNicknameBtn.onclick = () => addNickname('other');
+['newMyNickname', 'newOtherNickname'].forEach(id => {
+  const input = document.getElementById(id);
+  if (!input) return;
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      addNickname(id === 'newMyNickname' ? 'my' : 'other');
+    }
+  });
+});
+
 // ===== 界面配色：点一下即时预览，保存后记住 =====
 let paletteFilter = 'all';
 
@@ -301,6 +389,8 @@ if (saveSettingsBtn) {
   saveSettingsBtn.onclick = () => {
     chatSettings.otherName = (document.getElementById('setOtherName').value.trim()) || '对方';
     chatSettings.myName = (document.getElementById('setMyName').value.trim()) || '你';
+    chatSettings.myNicknames = myNicknameDraft.slice();
+    chatSettings.otherNicknames = otherNicknameDraft.slice();
     chatSettings.myPatAction = (document.getElementById('setMyPatAction').value.trim()) || '拍了拍';
     chatSettings.myPatSuffix = (document.getElementById('setMyPatSuffix').value.trim()) || '';
     chatSettings.replyDelay = parseFloat(document.getElementById('setReplyDelay').value) || 0.5;

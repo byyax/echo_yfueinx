@@ -91,9 +91,9 @@ document.getElementById('saveTagBtn').onclick = () => {
   saveAllData(); document.getElementById('tagModal').classList.remove('show'); renderTagManager(); refreshCardsUI();
 };
 
-document.querySelectorAll('.main-lib-btn').forEach(btn => {
+document.querySelectorAll('#pageCards .main-lib-btn[data-mainlib]').forEach(btn => {
   btn.onclick = (e) => {
-    document.querySelectorAll('.main-lib-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#pageCards .main-lib-btn[data-mainlib]').forEach(b => b.classList.remove('active'));
     e.target.classList.add('active'); currentMainLib = e.target.dataset.mainlib;
     const subLibNav = document.getElementById('subLibNav');
     if (currentMainLib === 'cards') {

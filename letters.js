@@ -1,0 +1,468 @@
+// ===== 信箱 =====
+// 信件只存文字；正文由文字字卡库抽取，称呼/开头/落款使用固定格式。
+const LETTERS_KEY = 'echo_letters';
+const LETTER_META_KEY = 'echo_letter_meta';
+const LETTER_REPLY_MIN_H = 12;
+const LETTER_REPLY_MAX_H = 17;
+const LETTER_AUTO_MIN_DAYS = 3;
+const LETTER_AUTO_MAX_DAYS = 7;
+
+let letters = [];
+let letterMeta = { nextAutoAt: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem(LETTERS_KEY));
+  if (Array.isArray(saved)) letters = saved;
+  const meta = JSON.parse(localStorage.getItem(LETTER_META_KEY));
+  if (meta && typeof meta === 'object') letterMeta = Object.assign(letterMeta, meta);
+} catch (e) {}
+
+let currentLetterTab = 'inbox';
+let currentLetterId = null;
+let composeReplyTo = null;
+let letterTicker = null;
+
+const LETTER_OPENINGS = [
+  '见字如面。',
+  '最近好吗？',
+  '写这封信的时候，忽然很想和你说说话。',
+  '不知道你那边天气怎么样。',
+  '有些话在聊天里说不完，就写下来了。'
+];
+
+function letterEscape(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function saveLetters() {
+  try { localStorage.setItem(LETTERS_KEY, JSON.stringify(letters)); } catch (e) {}
+  try { localStorage.setItem(LETTER_META_KEY, JSON.stringify(letterMeta)); } catch (e) {}
+  updateLetterBadge();
+}
+
+function randomLetterName(list, fallback) {
+  const names = (list || []).map(x => String(x == null ? '' : x).trim()).filter(Boolean);
+  if (!names.length) return fallback || '你';
+  return names[Math.floor(Math.random() * names.length)];
+}
+
+function myLetterNames() {
+  return [chatSettings.myName].concat(Array.isArray(chatSettings.myNicknames) ? chatSettings.myNicknames : []).filter(Boolean);
+}
+function hisLetterNames() {
+  return [chatSettings.otherName].concat(Array.isArray(chatSettings.otherNicknames) ? chatSettings.otherNicknames : []).filter(Boolean);
+}
+
+function formatLetterDate(ts) {
+  const d = new Date(ts || Date.now());
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function letterBodyFromCards() {
+  const cards = (Array.isArray(contents) ? contents : [])
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim())
+    .map(c => String(c.val).trim());
+  if (!cards.length) return '';
+  // 打乱后取 15～25 条；每条后面补一个空格，避免字卡没有标点时粘在一起。
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [cards[i], cards[j]] = [cards[j], cards[i]];
+  }
+  const picked = cards.slice(0, Math.min(cards.length, 15 + Math.floor(Math.random() * 11)));
+  // 每张字卡后面都补一个空格，哪怕它本身已经有标点，避免两张卡粘成一句。
+  const sentences = picked.map(v => v + ' ');
+  const paragraphs = [];
+  for (let i = 0; i < sentences.length; i += 2) {
+    paragraphs.push(sentences.slice(i, i + 2).join('').trim());
+  }
+  return paragraphs.join('\n\n');
+}
+
+function nextLetterReplyAt() {
+  const min = LETTER_REPLY_MIN_H * 60 * 60 * 1000;
+  const max = LETTER_REPLY_MAX_H * 60 * 60 * 1000;
+  return Date.now() + min + Math.random() * (max - min);
+}
+
+function nextAutoLetterAt() {
+  const day = 24 * 60 * 60 * 1000;
+  return Date.now() + (LETTER_AUTO_MIN_DAYS + Math.random() * (LETTER_AUTO_MAX_DAYS - LETTER_AUTO_MIN_DAYS)) * day;
+}
+
+function createIncomingLetter(opts = {}) {
+  const body = opts.body || letterBodyFromCards();
+  if (!body) return null;
+  const now = Date.now();
+  const letter = {
+    id: 'letter_' + now + '_' + Math.random().toString(36).slice(2, 7),
+    from: 'him',
+    salutation: opts.salutation || randomLetterName(myLetterNames(), '你'),
+    opening: opts.opening || LETTER_OPENINGS[Math.floor(Math.random() * LETTER_OPENINGS.length)],
+    body,
+    signature: opts.signature || randomLetterName(hisLetterNames(), '我'),
+    dateText: formatLetterDate(now),
+    createdAt: now,
+    read: false,
+    auto: !!opts.auto,
+    replyTo: opts.replyTo || null
+  };
+  letters.unshift(letter);
+  return letter;
+}
+
+function letterPreview(l) {
+  const text = String(l.body || '').replace(/\s+/g, ' ').trim();
+  return text.length > 44 ? text.slice(0, 44) + '…' : text;
+}
+
+function updateLetterBadge() {
+  const unread = letters.filter(l => l.from === 'him' && !l.read).length;
+  const card = document.getElementById('menuLetters');
+  if (!card) return;
+  let badge = card.querySelector('.manager-badge');
+  if (!badge) {
+    badge = document.createElement('span');
+    badge.className = 'manager-badge';
+    card.appendChild(badge);
+  }
+  badge.textContent = unread > 99 ? '99+' : String(unread);
+  badge.style.display = unread ? 'inline-flex' : 'none';
+}
+
+function checkLetters() {
+  const now = Date.now();
+  let changed = false;
+
+  // 我寄出的信，到时间后生成他的回信。
+  letters.forEach(l => {
+    if (l.from !== 'me' || l.replyReady || !l.replyAt || l.replyAt > now) return;
+    const incoming = createIncomingLetter({ replyTo: l.id });
+    if (incoming) {
+      l.replyReady = true;
+      changed = true;
+      showToast('你收到了一封回信');
+    }
+  });
+
+  // 他自动寄信；即使有未读信也可以继续收到。
+  if (!letterMeta.nextAutoAt) {
+    letterMeta.nextAutoAt = nextAutoLetterAt();
+    changed = true;
+  } else if (now >= letterMeta.nextAutoAt) {
+    const incoming = createIncomingLetter({ auto: true });
+    if (incoming) {
+      changed = true;
+      showToast('他给你寄来了一封信');
+    }
+    letterMeta.nextAutoAt = nextAutoLetterAt();
+    changed = true;
+  }
+
+  if (changed) {
+    saveLetters();
+    if (document.getElementById('pageLetters') && document.getElementById('pageLetters').classList.contains('active')) {
+      renderLettersPage();
+    }
+  }
+  updateLetterBadge();
+}
+
+function startLetterTicker() {
+  if (letterTicker) return;
+  letterTicker = setInterval(checkLetters, 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkLetters();
+  });
+}
+
+function quotedLetter(l) {
+  if (!l || !l.replyTo) return null;
+  return letters.find(x => x.id === l.replyTo) || null;
+}
+
+function renderLetterQuote(l) {
+  const prev = quotedLetter(l);
+  if (!prev) return '';
+  const text = String(prev.body || '').replace(/\s+/g, ' ').trim();
+  const excerpt = text.length > 90 ? text.slice(0, 90) + '…' : text;
+  return `<div class="letter-quote">
+    <div class="letter-quote-head">上一封信 · ${letterEscape(prev.signature || '')}</div>
+    <div class="letter-quote-text">${letterEscape(prev.salutation || '')}：${letterEscape(excerpt)}</div>
+  </div>`;
+}
+
+function letterBodyHtml(text) {
+  const paragraphs = String(text || '')
+    .split(/\n+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+  if (!paragraphs.length) return '';
+  return paragraphs.map(p => `<p class="letter-paragraph">${letterEscape(p)}</p>`).join('');
+}
+
+function renderLetterPaper(l) {
+  return `<div class="letter-paper">
+    <div class="letter-paper-top"><span>LETTER</span><span>${l.from === 'me' ? '寄出' : '来信'}</span></div>
+    ${renderLetterQuote(l)}
+    <div class="letter-salutation">${letterEscape(l.salutation || '你')}：</div>
+    <div class="letter-opening">${letterEscape(l.opening || '见字如面。')}</div>
+    <div class="letter-body">${letterBodyHtml(l.body)}</div>
+    <div class="letter-sign">${letterEscape(l.signature || '')}<br>${letterEscape(l.dateText || formatLetterDate(l.createdAt))}</div>
+  </div>`;
+}
+
+function renderLettersPage() {
+  const list = document.getElementById('lettersList');
+  if (!list) return;
+  document.querySelectorAll('[data-lettertab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.lettertab === currentLetterTab);
+  });
+  const rows = letters
+    .filter(l => currentLetterTab === 'sent' ? l.from === 'me' : l.from === 'him')
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  if (!rows.length) {
+    list.innerHTML = currentLetterTab === 'sent'
+      ? '<div class="letter-empty">还没有寄出的信。<br>点右下角「＋ 写信」给他写一封。</div>'
+      : '<div class="letter-empty">还没有收到信。<br>他过几天会主动寄来一封。</div>';
+    return;
+  }
+
+  list.innerHTML = rows.map(l => {
+    const unread = l.from === 'him' && !l.read;
+    const status = l.from === 'me'
+      ? (l.replyReady ? '已回信' : `等待回信 · ${formatLetterDate(l.replyAt)}`)
+      : (l.replied ? '已回信' : (unread ? '未读' : '已读'));
+    const dateText = String(l.dateText || '');
+    return `<div class="letter-item ${unread ? 'unread' : ''}" data-letter-id="${letterEscape(l.id)}">
+      <div class="letter-item-top">
+        <span class="letter-item-title">${l.from === 'me' ? '寄给 ' + letterEscape(l.salutation || '') : letterEscape(l.signature || '他') + ' 的来信'}</span>
+        <span class="letter-item-date">${letterEscape(dateText.replace(/^\d+年/, ''))}</span>
+      </div>
+      <div class="letter-item-preview">${letterEscape(letterPreview(l))}</div>
+      <div class="letter-item-status">${letterEscape(status)}</div>
+    </div>`;
+  }).join('');
+
+  list.querySelectorAll('[data-letter-id]').forEach(el => {
+    el.onclick = () => openLetter(el.dataset.letterId);
+  });
+}
+
+function openLetter(id) {
+  const l = letters.find(x => x.id === id);
+  if (!l) return;
+  currentLetterId = id;
+  if (l.from === 'him' && !l.read) {
+    l.read = true;
+    saveLetters();
+    renderLettersPage();
+  }
+  const title = document.getElementById('letterDetailTitle');
+  if (title) title.textContent = l.from === 'me' ? '我寄出的信' : '他寄来的信';
+  const body = document.getElementById('letterDetailBody');
+  if (body) body.innerHTML = renderLetterPaper(l);
+  const replyBtn = document.getElementById('replyLetterBtn');
+  if (replyBtn) replyBtn.style.display = l.from === 'him' ? 'inline-flex' : 'none';
+  const modal = document.getElementById('letterDetailModal');
+  if (modal) modal.classList.add('show');
+}
+
+function closeLetterDetail() {
+  const modal = document.getElementById('letterDetailModal');
+  if (modal) modal.classList.remove('show');
+  currentLetterId = null;
+}
+
+function updateComposeFrame() {
+  const nowText = formatLetterDate(Date.now());
+  const dateEl = document.getElementById('letterComposeDate');
+  if (dateEl) dateEl.textContent = nowText;
+  const signEl = document.getElementById('letterComposeSign');
+  if (signEl) signEl.innerHTML = letterEscape(chatSettings.myName || '我') + '<br>' + letterEscape(nowText);
+  const quoteBox = document.getElementById('letterComposeQuote');
+  if (quoteBox) {
+    const prev = composeReplyTo ? letters.find(x => x.id === composeReplyTo) : null;
+    if (prev) {
+      quoteBox.innerHTML = renderLetterQuote({ replyTo: prev.id });
+      quoteBox.style.display = 'block';
+    } else {
+      quoteBox.innerHTML = '';
+      quoteBox.style.display = 'none';
+    }
+  }
+}
+
+function openCompose(replyTo) {
+  composeReplyTo = replyTo || null;
+  const select = document.getElementById('letterToName');
+  if (select) {
+    const names = hisLetterNames();
+    select.innerHTML = names.map(n => `<option value="${letterEscape(n)}">${letterEscape(n)}</option>`).join('');
+    const prev = composeReplyTo ? letters.find(x => x.id === composeReplyTo) : null;
+    if (prev && names.includes(prev.signature)) select.value = prev.signature;
+  }
+  const opening = document.getElementById('letterOpening');
+  if (opening) opening.value = '见字如面。';
+  const body = document.getElementById('letterBodyInput');
+  if (body) body.value = '';
+  const title = document.getElementById('letterComposeTitle');
+  if (title) title.textContent = replyTo ? '回信' : '写信';
+  updateComposeFrame();
+  const modal = document.getElementById('letterComposeModal');
+  if (modal) modal.classList.add('show');
+  setTimeout(() => { if (body) body.focus(); }, 80);
+}
+
+function closeCompose() {
+  const modal = document.getElementById('letterComposeModal');
+  if (modal) modal.classList.remove('show');
+  composeReplyTo = null;
+}
+
+function sendLetter() {
+  const salutation = (document.getElementById('letterToName') || {}).value || chatSettings.otherName;
+  const opening = (document.getElementById('letterOpening') || {}).value.trim() || '见字如面。';
+  const body = (document.getElementById('letterBodyInput') || {}).value.trim();
+  if (!body) return showToast('先写一点正文吧');
+  const letter = {
+    id: 'letter_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    from: 'me',
+    salutation,
+    opening,
+    body,
+    signature: chatSettings.myName || '我',
+    dateText: formatLetterDate(Date.now()),
+    createdAt: Date.now(),
+    read: true,
+    auto: false,
+    replyTo: composeReplyTo || null,
+    replyAt: nextLetterReplyAt(),
+    replyReady: false
+  };
+  letters.unshift(letter);
+  if (composeReplyTo) {
+    const src = letters.find(x => x.id === composeReplyTo);
+    if (src) src.replied = true;
+  }
+  saveLetters();
+  closeCompose();
+  currentLetterTab = 'sent';
+  renderLettersPage();
+  const info = document.getElementById('letterInfoText');
+  if (info) info.textContent = `信已经寄出。对方大约会在 ${formatLetterDate(letter.replyAt)} 回信。`;
+  const modal = document.getElementById('letterInfoModal');
+  if (modal) modal.classList.add('show');
+}
+
+function deleteCurrentLetter() {
+  if (!currentLetterId) return;
+  const id = currentLetterId;
+  showConfirm('删除信件', '确定删除这封信吗？删除后不能恢复。', () => {
+    letters = letters.filter(l => l.id !== id);
+    saveLetters();
+    closeLetterDetail();
+    renderLettersPage();
+    showToast('已删除信件');
+  });
+}
+
+function openLettersPage() {
+  if (typeof switchPage === 'function') switchPage('pageLetters');
+  currentLetterTab = 'inbox';
+  startLetterTicker();
+  checkLetters();
+  renderLettersPage();
+}
+
+function bindLettersPage() {
+  document.querySelectorAll('[data-lettertab]').forEach(btn => {
+    btn.onclick = () => {
+      currentLetterTab = btn.dataset.lettertab || 'inbox';
+      renderLettersPage();
+    };
+  });
+  const back = document.getElementById('backFromLetters');
+  if (back) back.onclick = () => switchPage('pageManager');
+  const write = document.getElementById('writeLetterBtn');
+  if (write) write.onclick = () => openCompose(null);
+  const closeDetail = document.getElementById('closeLetterDetailBtn');
+  if (closeDetail) closeDetail.onclick = closeLetterDetail;
+  const reply = document.getElementById('replyLetterBtn');
+  if (reply) reply.onclick = () => {
+    const l = letters.find(x => x.id === currentLetterId);
+    if (!l) return;
+    closeLetterDetail();
+    openCompose(l.id);
+  };
+  const del = document.getElementById('deleteLetterBtn');
+  if (del) del.onclick = deleteCurrentLetter;
+  const closeComposeBtn = document.getElementById('closeLetterComposeBtn');
+  if (closeComposeBtn) closeComposeBtn.onclick = closeCompose;
+  const cancelComposeBtn = document.getElementById('cancelLetterComposeBtn');
+  if (cancelComposeBtn) cancelComposeBtn.onclick = closeCompose;
+  const send = document.getElementById('sendLetterBtn');
+  if (send) send.onclick = sendLetter;
+  const infoOk = document.getElementById('letterInfoOk');
+  if (infoOk) infoOk.onclick = () => document.getElementById('letterInfoModal').classList.remove('show');
+  updateLetterBadge();
+  startLetterTicker();
+  checkLetters();
+}
+bindLettersPage();
+
+// 数据管理用
+function exportLetters() { return letters.slice(); }
+function importLetters(arr) {
+  if (!Array.isArray(arr)) return;
+  letters = arr.filter(Boolean);
+  saveLetters();
+  renderLettersPage();
+}
+function clearLetters() {
+  letters = [];
+  letterMeta.nextAutoAt = nextAutoLetterAt();
+  saveLetters();
+  renderLettersPage();
+}
+
+// 调试：强制生成回信 / 自动来信
+function forceLetterReply() {
+  const target = letters.find(l => l.from === 'me' && !l.replyReady);
+  if (!target) return '没有等待回信的信';
+  const incoming = createIncomingLetter({ replyTo: target.id });
+  if (!incoming) return '字卡库为空，生成不了回信';
+  target.replyReady = true;
+  saveLetters();
+  renderLettersPage();
+  return '已生成回信：' + incoming.salutation;
+}
+function forceAutoLetter() {
+  const incoming = createIncomingLetter({ auto: true });
+  if (!incoming) return '字卡库为空，生成不了信';
+  letterMeta.nextAutoAt = nextAutoLetterAt();
+  saveLetters();
+  renderLettersPage();
+  return '已收到自动来信：' + incoming.signature;
+}
+function listLetters() {
+  return letters.map(l => ({
+    id: l.id,
+    from: l.from,
+    salutation: l.salutation,
+    signature: l.signature,
+    createdAt: formatLetterDate(l.createdAt),
+    read: l.read,
+    replyReady: l.replyReady,
+    replyAt: l.replyAt ? formatLetterDate(l.replyAt) : ''
+  }));
+}
+
+window.exportLetters = exportLetters;
+window.importLetters = importLetters;
+window.clearLetters = clearLetters;
+window.checkLetters = checkLetters;
+window.forceLetterReply = forceLetterReply;
+window.forceAutoLetter = forceAutoLetter;
+window.listLetters = listLetters;

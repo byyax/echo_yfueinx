@@ -1905,3 +1905,464 @@ html.icon-soft .music-controls button.play-main .icon-glyph { filter: none; }
 @media (max-height: 740px) {
   .call-card .call-body { padding-top: 24px; }
 }
+/* ===== 收藏 / 歌词本 ===== */
+.manager-card { position: relative; }
+.manager-badge {
+  position: absolute; top: 8px; right: 10px;
+  min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px; background: var(--primary); color: #fff;
+  font-size: 11px; line-height: 1; box-sizing: border-box;
+  box-shadow: 0 2px 7px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+.fav-empty, .letter-empty {
+  padding: 42px 18px; text-align: center; color: #9aa3ad;
+  font-size: 13px; line-height: 1.8;
+}
+.fav-card {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--card-bg, #fff); border: 1px solid var(--border-color);
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.fav-avatar {
+  width: 36px; height: 36px; flex: 0 0 auto; border-radius: 11px;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+  background: #ccc; color: #fff; font-size: 14px; font-weight: 600;
+}
+.fav-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.fav-avatar .default-heart-avatar { width: 84%; height: 84%; object-fit: contain; }
+.fav-main { flex: 1; min-width: 0; }
+.fav-head {
+  display: flex; justify-content: space-between; gap: 8px;
+  color: #9aa3ad; font-size: 11px; margin-bottom: 8px;
+}
+.fav-quote { font-size: 15px; line-height: 1.65; color: var(--text-main); word-break: break-word; }
+.fav-sub { margin-top: 5px; color: #8b949e; font-size: 12px; }
+.fav-image { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; object-fit: contain; }
+.fav-caption { margin-top: 7px; color: var(--text-main); font-size: 13px; line-height: 1.55; }
+.fav-missing { color: #9aa3ad; font-size: 13px; padding: 12px; background: var(--border-color); border-radius: 10px; text-align: center; }
+.fav-note {
+  width: 100%; box-sizing: border-box; margin-top: 10px; padding: 8px 10px;
+  border: 1px solid var(--border-color); border-radius: 10px;
+  background: var(--bg-color); color: var(--text-main);
+  font-size: 13px; line-height: 1.5; resize: vertical;
+}
+.fav-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.btn-small-outline.danger { color: #fa5151; border-color: rgba(250,81,81,.35); }
+
+/* ===== 设置分页 / 昵称 ===== */
+.settings-tabs {
+  display: flex; gap: 8px; padding: 8px 15px 0;
+  overflow-x: auto; background: var(--bg-color);
+}
+.settings-tab {
+  flex: 0 0 auto; border: 0; border-radius: 18px; padding: 8px 16px;
+  background: var(--border-color); color: var(--text-main);
+  font-size: 13px; cursor: pointer;
+}
+.settings-tab.active { background: var(--primary); color: #fff; }
+.settings-pane-hidden { display: none !important; }
+.nickname-chips { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0; }
+.nickname-empty { color: #9aa3ad; font-size: 12px; padding: 4px 0; }
+.nickname-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 7px 5px 10px; border-radius: 14px;
+  background: var(--primary-light); color: var(--primary-dark);
+  font-size: 12px;
+}
+.nickname-chip button {
+  border: 0; background: transparent; color: inherit;
+  font-size: 15px; line-height: 1; padding: 0 2px; cursor: pointer;
+}
+.nickname-add { display: flex; gap: 8px; align-items: center; }
+.nickname-add input {
+  flex: 1; min-width: 0; padding: 8px 10px;
+  border: 1px solid var(--border-color); border-radius: 10px;
+  background: var(--bg-color); color: var(--text-main); font-size: 13px;
+}
+
+/* ===== 信箱 ===== */
+.letter-item {
+  background: var(--card-bg, #fff); border: 1px solid var(--border-color);
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 11px;
+  box-shadow: var(--shadow-sm); cursor: pointer;
+}
+.letter-item.unread { border-color: var(--primary); }
+.letter-item-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.letter-item-title { font-size: 14px; color: var(--text-main); font-weight: 600; }
+.letter-item-date { color: #9aa3ad; font-size: 11px; flex-shrink: 0; }
+.letter-item-preview { margin-top: 7px; color: #6b7280; font-size: 13px; line-height: 1.55; }
+.letter-item-status { margin-top: 7px; color: #9aa3ad; font-size: 11px; }
+.letter-item.unread .letter-item-status { color: var(--primary-dark); }
+.letter-panel { width: min(92vw, 560px); padding: 0; display: flex; flex-direction: column; max-height: 88vh; }
+.letter-modal-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 15px 18px; border-bottom: 1px solid var(--border-color);
+}
+.letter-modal-head h3 { margin: 0; }
+.letter-detail-body { overflow-y: auto; padding: 15px 18px 5px; }
+.letter-paper {
+  background: #fffdf7; border: 1px solid #eadfc9; border-radius: 8px;
+  padding: 22px 20px 18px; color: #3d352a;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  line-height: 1.95; font-size: 15px;
+  box-shadow: 0 8px 22px rgba(90, 70, 40, .08);
+  background-image: linear-gradient(rgba(255,253,247,.94), rgba(255,253,247,.94)),
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(160,130,90,.08) 27px 28px);
+}
+.letter-salutation { font-size: 16px; margin-bottom: 8px; }
+.letter-opening { margin-bottom: 12px; text-indent: 2em; }
+.letter-body { min-height: 80px; white-space: normal; text-indent: 2em; }
+.letter-sign { margin-top: 22px; text-align: right; line-height: 1.7; }
+.letter-actions { display: flex; gap: 8px; justify-content: flex-end; padding: 12px 18px 16px; flex-shrink: 0; }
+.letter-compose { padding: 15px 18px 4px; overflow-y: auto; }
+.letter-field { display: block; margin-bottom: 12px; }
+.letter-field > span { display: block; margin-bottom: 6px; font-size: 12px; color: #8b949e; }
+.letter-field select, .letter-field input, .letter-field textarea {
+  width: 100%; box-sizing: border-box; border: 1px solid var(--border-color);
+  border-radius: 10px; padding: 9px 10px; background: var(--bg-color);
+  color: var(--text-main); font-size: 14px; font-family: inherit;
+}
+.letter-field textarea { line-height: 1.65; resize: vertical; }
+.letter-info-text { color: var(--text-main); line-height: 1.7; }
+[data-theme="dark"] .letter-paper {
+  background: #2b2924; border-color: #4a4337; color: #e9e1d2;
+  background-image: linear-gradient(rgba(43,41,36,.96), rgba(43,41,36,.96)),
+    repeating-linear-gradient(0deg, transparent 0 27px, rgba(220,200,160,.06) 27px 28px);
+  box-shadow: none;
+}
+
+/* ===== 信纸 / 写信界面（v15.2 细化） ===== */
+.letter-panel {
+  width: min(94vw, 620px);
+  max-height: 90vh;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--bg-color);
+}
+.letter-modal-head {
+  padding: 16px 20px;
+  background: var(--bg-color);
+  border-bottom: 1px solid var(--border-color);
+}
+.letter-modal-head h3 { font-size: 17px; letter-spacing: .02em; }
+.letter-detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  background: var(--bg-color);
+}
+.letter-paper,
+.letter-compose-sheet {
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-top: 3px solid var(--primary);
+  border-radius: 14px;
+  padding: 22px 22px 20px;
+  color: var(--text-main);
+  font-family: inherit;
+  line-height: 2;
+  font-size: 15px;
+  box-shadow: 0 10px 28px rgba(0,0,0,.07);
+  overflow: hidden;
+}
+.letter-paper-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  color: var(--primary-dark);
+  font-size: 10px;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+.letter-paper-top span:last-child {
+  color: #9aa3ad;
+  letter-spacing: 0;
+  font-size: 11px;
+}
+.letter-quote {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--primary);
+  border-radius: 0 10px 10px 0;
+  background: var(--primary-light);
+  color: var(--text-main);
+}
+.letter-quote-head {
+  color: var(--primary-dark);
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.letter-quote-text {
+  color: #6b7280;
+  font-size: 12px;
+  line-height: 1.65;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.letter-salutation { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
+.letter-opening { margin-bottom: 12px; text-indent: 2em; }
+.letter-body { min-height: 80px; white-space: normal; text-indent: 0; }
+.letter-paragraph {
+  margin: 0 0 12px;
+  text-indent: 2em;
+  line-height: 2;
+}
+.letter-paragraph:last-child { margin-bottom: 0; }
+.letter-sign { margin-top: 24px; text-align: right; line-height: 1.7; color: var(--text-main); }
+.letter-compose { flex: 1; min-height: 0; padding: 14px; overflow-y: auto; }
+.letter-compose-sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 42vh;
+  padding: 18px 18px 14px;
+  box-shadow: none;
+}
+.letter-sheet-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+.letter-inline-select {
+  min-width: 0;
+  max-width: 70%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 0;
+}
+.letter-sheet-date { color: #9aa3ad; font-size: 11px; flex-shrink: 0; }
+.letter-opening-input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.9;
+  padding: 4px 0;
+  margin-bottom: 6px;
+}
+.letter-memo {
+  flex: 1;
+  width: 100%;
+  min-height: 28vh;
+  border: 0 !important;
+  border-radius: 0 !important;
+  outline: none;
+  resize: vertical;
+  background-color: transparent !important;
+  background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(150,150,150,.13) 27px 28px);
+  background-attachment: local;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.9;
+  padding: 0;
+  box-shadow: none;
+}
+.letter-compose-sign {
+  margin-top: 10px;
+  text-align: right;
+  color: #8b949e;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.letter-info-text { color: var(--text-main); line-height: 1.7; }
+[data-theme="dark"] .letter-paper,
+[data-theme="dark"] .letter-compose-sheet {
+  background: var(--card-bg);
+  border-color: var(--border-color);
+  color: var(--text-main);
+  box-shadow: none;
+}
+[data-theme="dark"] .letter-quote { background: var(--primary-light); }
+[data-theme="dark"] .letter-quote-text { color: #b7bcc4; }
+[data-theme="dark"] .letter-memo {
+  background-image: repeating-linear-gradient(0deg, transparent 0 27px, rgba(255,255,255,.06) 27px 28px);
+}
+
+/* 信纸的细线和左侧装订线，让详情页更像纸，而不是普通卡片 */
+.letter-paper {
+  background-image: repeating-linear-gradient(0deg, transparent 0 29px, rgba(150,150,150,.065) 29px 30px);
+}
+.letter-paper::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 16px;
+  width: 1px;
+  background: rgba(205, 120, 120, .18);
+}
+[data-theme="dark"] .letter-paper {
+  background-image: repeating-linear-gradient(0deg, transparent 0 29px, rgba(255,255,255,.055) 29px 30px);
+}
+[data-theme="dark"] .letter-paper::before {
+  background: rgba(220, 170, 170, .14);
+}
+
+/* ===== 小游戏 ===== */
+.game-panel {
+  width: min(92vw, 460px);
+  max-height: 82vh;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.game-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 10px;
+}
+.game-head h3 { margin: 0; font-size: 17px; }
+.game-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 0 18px 12px;
+}
+.game-tab {
+  border: 0;
+  border-radius: 18px;
+  padding: 7px 16px;
+  background: var(--border-color);
+  color: var(--text-main);
+  font-size: 13px;
+}
+.game-tab.active { background: var(--primary); color: #fff; }
+.game-view { padding: 0 18px 18px; overflow-y: auto; }
+.game-hint { color: #8b949e; font-size: 13px; line-height: 1.6; margin: 0 0 10px; }
+.game-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.game-row input {
+  flex: 1; min-width: 0; box-sizing: border-box;
+  border: 1px solid var(--border-color); border-radius: 10px;
+  padding: 9px 10px; background: var(--bg-color); color: var(--text-main);
+  font-size: 15px;
+}
+.game-log {
+  min-height: 110px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-color);
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.game-log .game-line { margin: 3px 0; }
+.game-log .game-line.me { color: var(--primary-dark); }
+.game-rps-btns { display: flex; gap: 8px; margin-bottom: 10px; }
+.game-rps-btns button {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--border-color); border-radius: 12px;
+  padding: 10px 4px; background: var(--card-bg); color: var(--text-main);
+  font-size: 13px;
+}
+.game-rps-btns button:active { background: var(--primary-light); }
+
+/* ===== 小游戏：选择卡片 / 动画舞台 ===== */
+.game-lobby { padding: 2px 18px 18px; }
+.game-lobby-lead { margin: 0 0 12px; color: #8b949e; font-size: 13px; }
+.game-choice-card {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--card-bg), var(--primary-light));
+  color: var(--text-main);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.game-choice-card:hover { transform: translateY(-2px); border-color: var(--primary); box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+.game-choice-card:active { transform: scale(.985); }
+.game-choice-icon {
+  width: 46px; height: 46px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 14px; background: var(--card-bg);
+  font-size: 24px; box-shadow: var(--shadow-sm);
+  animation: gameIconBob 2.4s ease-in-out infinite;
+}
+.game-choice-card:nth-child(3) .game-choice-icon { animation-delay: .25s; }
+.game-choice-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.game-choice-copy strong { font-size: 15px; }
+.game-choice-copy small { color: #8b949e; font-size: 11px; }
+.game-choice-arrow { color: var(--primary-dark); font-size: 24px; line-height: 1; }
+.game-play { animation: gameFadeIn .24s ease both; }
+.game-play-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 18px 8px;
+}
+.game-play-head span { font-size: 14px; font-weight: 600; color: var(--text-main); }
+.game-back {
+  border: 0; background: var(--border-color); color: var(--text-main);
+  width: 30px; height: 30px; border-radius: 50%; font-size: 20px; line-height: 1;
+  cursor: pointer;
+}
+.game-stage {
+  margin: 0 18px 10px;
+  min-height: 126px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px;
+  border-radius: 18px;
+  background: radial-gradient(circle at 50% 20%, var(--primary-light), var(--card-bg) 70%);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+}
+.game-stage-emoji {
+  font-size: 64px;
+  line-height: 1.15;
+  filter: drop-shadow(0 5px 8px rgba(0,0,0,.12));
+}
+.game-stage-emoji.game-bounce { animation: gameBounce 1s ease-in-out infinite; }
+.game-stage-emoji.game-pop { animation: gamePop .55s cubic-bezier(.2,1.7,.4,1) both; }
+.game-stage-emoji.game-shake { animation: gameShake .28s ease-in-out infinite; }
+.game-stage-text { min-height: 18px; font-size: 12px; color: #8b949e; }
+@keyframes gameBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes gamePop {
+  0% { transform: scale(.55); opacity: .2; }
+  60% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes gameShake {
+  0%, 100% { transform: rotate(0) scale(1); }
+  25% { transform: rotate(-9deg) scale(1.05); }
+  75% { transform: rotate(9deg) scale(1.05); }
+}
+@keyframes gameIconBob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-4px) rotate(2deg); }
+}
+@keyframes gameFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}

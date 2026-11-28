@@ -126,8 +126,10 @@
 <p><code>randomReply()</code> 依次抽：</p>
 <ol start="1">
 <li>6% 拍一拍；</li>
+<li>3% 小游戏邀请（30 分钟冷却，有未处理邀请时跳过）；</li>
 <li>3% 分享/邀请听歌（分享约 1.95%、邀请约 1.05%；8 分钟内有音乐事件时跳过）；</li>
 <li>5% 礼物/红包/转账；</li>
+<li>5% 肢体互动邀请；</li>
 <li>20% 引用你的话；</li>
 <li>12% 回图片（有上传图库或内置 SVG 可用时；内置 SVG 再占其中约 25%）；</li>
 <li>否则从字卡随机抽一条文字；</li>
@@ -142,6 +144,7 @@
 <li>页面隐藏/离开时，<code>history_store.js</code> 会把最近约 40 条普通消息同步写入 <code>localStorage.echo_history_tail</code>，下次启动合并后清除；图片/语音不会进入这个小缓存；</li>
 <li>本地导入的 mp3：存在 IndexedDB（<code>echo_music</code>），不在 localStorage；</li>
 <li>导出/导入：<code>manage_data.js</code>，把上面这些打包成 JSON；导入聊天记录时直接替换 <code>echo_history</code>，不再尝试塞进 5MB 的 localStorage。</li>
+<li>版本信息：<code>version.js</code> 的 <code>APP_UPDATE_DATE</code> / <code>APP_VERSION</code>，数据管理页和 <code>echoDebug.version()</code> 读取；改版本只改这一处。</li>
 </ul>
 <h3>7. 情绪引擎</h3>
 <p><code>chat_mood.js</code> 分三层：</p>
@@ -171,11 +174,11 @@
 </ol>
 <hr>
 <h2>三、文件结构</h2>
-<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、35 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>16 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、35 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>收藏、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>信箱、12～17 小时延迟回信、自动来信</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>16 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
 <hr>
 <h2>四、数据模型</h2>
 <h3>1. localStorage 键</h3>
-<table><thead><tr><th>键</th><th>内容</th></tr></thead><tbody><tr><td><code>chat_settings</code></td><td>所有设置</td></tr><tr><td><code>chat_contents</code> / <code>chat_tags</code></td><td>字卡、标签</td></tr><tr><td><code>my_emojis</code></td><td>我的表情</td></tr><tr><td><code>loc_library</code> / <code>poke_library</code> / <code>signature_library</code> / <code>interact_library</code></td><td>位置、拍一拍、签名、互动</td></tr><tr><td><code>pay_password</code></td><td>支付密码</td></tr><tr><td><code>echo_lyric_歌名</code></td><td>导入的歌词</td></tr><tr><td><code>echo_play_mode</code> / <code>echo_last_song</code></td><td>播放模式、上次听的歌</td></tr><tr><td><code>export_media</code></td><td>导出是否带图片</td></tr><tr><td><code>echo_mood_seen_at</code> / <code>echo_mood_return_at</code></td><td>情绪池的在线时间、久别冷却</td></tr></tbody></table>
+<table><thead><tr><th>键</th><th>内容</th></tr></thead><tbody><tr><td><code>chat_settings</code></td><td>所有设置</td></tr><tr><td><code>chat_contents</code> / <code>chat_tags</code></td><td>字卡、标签</td></tr><tr><td><code>my_emojis</code></td><td>我的表情</td></tr><tr><td><code>loc_library</code> / <code>poke_library</code> / <code>signature_library</code> / <code>interact_library</code></td><td>位置、拍一拍、签名、互动</td></tr><tr><td><code>pay_password</code></td><td>支付密码</td></tr><tr><td><code>echo_lyric_歌名</code></td><td>导入的歌词</td></tr><tr><td><code>echo_play_mode</code> / <code>echo_last_song</code></td><td>播放模式、上次听的歌</td></tr><tr><td><code>export_media</code></td><td>导出是否带图片</td></tr><tr><td><code>echo_mood_seen_at</code> / <code>echo_mood_return_at</code></td><td>情绪池的在线时间、久别冷却</td></tr><tr><td><code>echo_favorites</code> / <code>echo_letters</code> / <code>echo_letter_meta</code></td><td>收藏、信件、下次自动来信时间</td></tr></tbody></table>
 <h3>1.1 IndexedDB</h3>
 <table><thead><tr><th>库 / 表</th><th>内容</th></tr></thead><tbody><tr><td><code>echo_history</code> → <code>history</code> → <code>latest</code></td><td>完整聊天记录数组 <code>{ id: 'latest', list: [...], savedAt }</code></td></tr><tr><td><code>echo_music</code></td><td>本地导入的音乐</td></tr><tr><td><code>echo_chat_backup</code></td><td>v13 旧备份库，只在首次升级时读取，迁移成功后删除</td></tr></tbody></table>
 <p><code>localStorage.chat_history</code> 只作为 v13 升级来源，v14 正常运行时不写入这个键。</p>
@@ -349,10 +352,11 @@ if (!chatSettings.signature) chatSettings.signature = '我喜欢夏天和你淋�
 </ul>
 <p><strong>播放状态与排错</strong>：</p>
 <ul>
-<li><code>musicLoading</code> / <code>musicError</code> 控制播放条上的「加载中…」「文件找不到…」；</li>
+<li><code>musicLoading</code> / <code>musicLoadProgress</code> / <code>musicError</code> 控制播放条上的「缓冲 xx%」「加载中…」「文件找不到…」；</li>
+<li>本地歌曲会先通过 <code>fetchAudioBlob()</code> 整首下载成 Blob，再由 <code>playLocalSong()</code> 播放；这样播放阶段不再依赖网络，解决手机边下边播的卡顿；</li>
+<li><code>audioBlobCache</code> 会缓存最近几首，切回来不重新下载；<code>preloadCurrentSong()</code> 打开播放器时提前下载当前歌曲；</li>
 <li>音频事件：<code>loadstart</code> / <code>waiting</code> 开始计时，<code>canplay</code> / <code>playing</code> 清除；</li>
 <li>只要 <code>progress</code> 还在持续收到数据，就重新计时；完全没有新数据超过 45 秒才显示「加载超时」，避免手机网络慢时被 20 秒误判；</li>
-<li><code>openMusicBar()</code> 和打开歌单时都会调用 <code>preloadCurrentSong()</code>，先把当前歌曲拉起来，点播放会更快；</li>
 <li>工具面板点「音乐」只 <code>openMusicBar()</code>，保持暂停；点播放按钮才播上次那首，点播放器上的歌名 <code>openMusicList()</code>；</li>
 <li>播放条顶部的小拉条由 <code>#musicHandle</code> + <code>setMusicBarCollapsed()</code> / <code>toggleMusicBarCollapsed()</code> 控制：给 <code>.music-bar</code> 加/去 <code>.collapsed</code>，内部 <code>.music-bar-inner</code> 淡出并让高度收为 0；不会暂停歌曲，也不会清掉 <code>musicBarOpen</code>；</li>
 <li>我发出的「一起听」被接受时，<code>acceptMyMusicInvite()</code> 先把卡片改成「已接受」；如果邀请的歌正好在播，只打开播放器、不重播，否则才 <code>playSongByTitle()</code>；对方发来的邀请在 <code>openOtherCard()</code> 的 <code>musicinvite</code> 分支里做同样判断；</li>
@@ -813,7 +817,7 @@ if (toolDiary) toolDiary.onclick = () =&gt; {
 <table><thead><tr><th>项目</th><th>规则</th></tr></thead><tbody><tr><td>他回你的延迟</td><td>0 到设置里的「回复延迟」之间随机，均匀分布；默认 0–30 秒</td></tr><tr><td>正在输入</td><td>延迟大于 2 秒才显示；在延迟的一半（最多 1 秒）时出现</td></tr><tr><td>回复条数</td><td>默认 1 条；设置页可改</td></tr><tr><td>2G 附加延迟</td><td>在正常随机延迟上再加约 10 秒</td></tr><tr><td>2G 文字回复</td><td>55% 内置慢网短句 / 45% 字卡库；图片、拍一拍、音乐、礼物仍先按原概率判定</td></tr><tr><td>2G 恢复补话</td><td>2G 持续至少 10 秒且有未回复消息时，65% 概率在恢复后 1.2–3 秒补一句；90 秒冷却</td></tr><tr><td>2G 恢复情绪</td><td>1 条偏平静/抱歉，2–3 条偏期待/抱歉，4 条以上偏不安/焦急；事件约 3 分钟</td></tr><tr><td>离线自动回复</td><td>约 2 秒后发出，80% 内置短句 / 20% 字卡库，带 <code>[自动回复]</code> 标记</td></tr><tr><td>离线真正回来</td><td>约 90–240 秒后，先说回来文案，不带自动回复标记</td></tr><tr><td>定时回复</td><td>每 5 秒检查一次；你超过设定分钟没说话，他主动发</td></tr><tr><td>定时回复条数</td><td><code>autoReplyCount</code>，每条间隔 1.5 秒</td></tr><tr><td>💌 让他主动</td><td>按回复条数发；每条延迟累加随机回复时间 + 1 秒</td></tr><tr><td>离线延迟</td><td>90–240 秒，然后先发一句离线回复</td></tr><tr><td>离线回复后的正式回复</td><td>1.2–2.7 秒后</td></tr><tr><td>拍一拍反应</td><td>1 秒后回一句</td></tr><tr><td>你发红包/转账/礼物</td><td>2–5 秒后自动“对方已收”；离线时等上线后再收</td></tr><tr><td>你发互动</td><td>1.5–3 秒后回应；离线时等上线后再接受</td></tr><tr><td>互动回应</td><td>1.5–3 秒后</td></tr><tr><td>邀请一起听的回应</td><td>1.6–3 秒后</td></tr></tbody></table>
 <h3>10.4 他随机回什么（<code>chat_core.js</code> → <code>randomReply()</code>）</h3>
 <p>依次判定，前面的命中就不再往后走：</p>
-<table><thead><tr><th>顺序</th><th>内容</th><th>概率</th></tr></thead><tbody><tr><td>1</td><td>拍一拍</td><td>6%</td></tr><tr><td>2</td><td>分享/邀请听歌</td><td>3%；分享约 1.95%、邀请约 1.05%；8 分钟冷却</td></tr><tr><td>3</td><td>礼物/红包/转账</td><td>5%</td></tr><tr><td>4</td><td>引用你最近的话</td><td>20%</td></tr><tr><td>5</td><td>回图片</td><td>12%（图库非空时）</td></tr><tr><td>6</td><td>从字卡抽一条文字</td><td>剩余概率</td></tr><tr><td>7</td><td>文字后附带 Emoji</td><td>30%（有 Emoji 库时）</td></tr></tbody></table>
+<table><thead><tr><th>顺序</th><th>内容</th><th>概率</th></tr></thead><tbody><tr><td>1</td><td>拍一拍</td><td>6%</td></tr><tr><td>2</td><td>小游戏邀请</td><td>3%；30 分钟冷却</td></tr><tr><td>3</td><td>分享/邀请听歌</td><td>3%；分享约 1.95%、邀请约 1.05%；8 分钟冷却</td></tr><tr><td>4</td><td>礼物/红包/转账</td><td>5%</td></tr><tr><td>5</td><td>肢体互动邀请</td><td>5%</td></tr><tr><td>6</td><td>引用你最近的话</td><td>20%</td></tr><tr><td>7</td><td>回图片</td><td>12%（图库非空时）</td></tr><tr><td>8</td><td>从字卡抽一条文字</td><td>剩余概率</td></tr><tr><td>9</td><td>文字后附带 Emoji</td><td>30%（有 Emoji 库时）</td></tr></tbody></table>
 <p>音乐事件有 8 分钟冷却，避免连续听歌；随机分享/邀请只会挑选有音频文件的歌。邀请一起听时，50% 指定一首歌、50% 只发“一起听”不指定。引用是从最近 20 条你的文字里随机挑一条。字卡为空时，普通聊天会弹出提示并可跳转「自定义回复」。</p>
 <h3>10.5 红包、转账、礼物</h3>
 <p><strong>触发</strong>：每条回复 5% 概率进入金钱事件。</p>
@@ -1130,5 +1134,37 @@ debugMoodWeights()</code></pre>
     toc.appendChild(a);
   }
 </script>
+<h2>十九、收藏与信箱（v15.2）</h2>
+<h3>1. 收藏与歌词本</h3>
+<ul>
+<li><code>favorites.js</code> 管理收藏，localStorage 键是 <code>echo_favorites</code>；</li>
+<li>长按气泡菜单里的「收藏」会保存一条快照：文字/歌词/礼物/图片引用，不会复制上传图片的 base64；</li>
+<li>每条收藏有 <code>note</code> 字段，后台「收藏与歌词」里可以写备注；卡片左侧显示发送者头像；</li>
+<li>图片收藏会带上 <code>caption</code>；如果图片没有 caption，会找紧挨着下一条文字；收藏文字时如果上一条是图片，会绑定为图片收藏；</li>
+<li>歌词卡收藏 <code>kind: 'lyric'</code>，歌词本就是这个类型的筛选视图，不另建第二份歌词库；</li>
+<li>分类标签会显示数量；收藏不再显示红点；</li>
+<li>导出/导入类型增加 <code>favorites</code>，全部数据也包含。</li>
+</ul>
+<h3>2. 信箱</h3>
+<ul>
+<li><code>letters.js</code> 管理信件，localStorage 键是 <code>echo_letters</code> / <code>echo_letter_meta</code>；</li>
+<li>寄出信后随机 12～17 小时生成回信；用 <code>replyAt</code> 时间戳，不依赖页面一直开着；</li>
+<li>他自动来信间隔 3～7 天，有未读信也继续发；</li>
+<li>正文只从 <code>contents</code> 里的文字字卡抽取 15～25 条（不足时用全部），每条后面补一个空格；称呼、开头、落款、日期是格式；</li>
+<li><code>letterBodyHtml()</code> 按换行把正文拆成 <code>.letter-paragraph</code>，每段 <code>text-indent: 2em</code>，所以每段开头都会空两格；</li>
+<li>回信使用 <code>replyTo</code> 关联上一封，写信界面和信件详情都会显示「上一封信」引用块；</li>
+<li>导出/导入类型增加 <code>letters</code>，全部数据也包含；</li>
+<li>调试：<code>echoDebug.letterAuto()</code>、<code>letterToMe()</code>、<code>letterReply()</code>、<code>letterList()</code>。</li>
+</ul>
+<h2>二十、小游戏（v15.3）</h2>
+<ul>
+<li><code>chat_games.js</code> 负责猜数字、猜拳和游戏邀请；</li>
+<li>进入先显示 <code>gameLobby</code> 选择卡片，选中后 <code>showGame()</code>；<code>gameStageEmoji</code> 用 <code>game-bounce</code> / <code>game-pop</code> / <code>game-shake</code> 做动画；</li>
+<li>猜数字状态在内存里，1～100，7 次机会；猜拳三局两胜；</li>
+<li>邀请类型是 <code>gameinvite</code>，带 <code>game</code> / <code>gameName</code> / <code>isOpened</code> / <code>isRejected</code>；</li>
+<li>拒绝走 <code>rejectGameInvite()</code>，只 <code>boostMood('sad', ...)</code>，不 <code>pushMoodEvent</code>，所以不会强制显示失落；</li>
+<li>接受后 <code>finishOpenCard()</code> 打开 <code>openGameModal()</code>；</li>
+<li>调试：<code>echoDebug.gameInvite()</code>、<code>echoDebug.game('guess')</code>。</li>
+</ul>
 </body>
 </html>

@@ -6,23 +6,23 @@ const MUSIC_LIBRARY = [
   // —— 内置歌单（顺序按指定图）——
   // 实际播放 music/stream 里的 128kbps 压缩版，减少手机流量和缓冲卡顿。
   // fallbackSrc 指向原始文件，压缩版缺失时仍能播放。
-  { kind: 'song', title: "글쎄 (I Don't Know)", artist: 'SEVENTEEN', src: 'music/stream/track01_seventeen.mp3?v=20261128', fallbackSrc: 'music/SEVENTEEN - 글쎄.mp3', lrc: 'music/SEVENTEEN - 글쎄.lrc' },
-  { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
-  { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
-  { kind: 'song', title: 'I NEED U', artist: 'BTS (防弹少年团)', src: 'music/stream/track04_bts_i_need_u.mp3?v=20261128', fallbackSrc: 'music/BTS (防弹少年团) - I NEED U.mp3', lrc: 'music/BTS (防弹少年团) - I NEED U.lrc' },
-  { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
-  { kind: 'song', title: '明知故犯', artist: 'Max李玄', src: 'music/stream/track06_max.mp3?v=20261128', fallbackSrc: 'music/Max李玄 - 明知故犯.mp3', lrc: 'music/Max李玄 - 明知故犯.lrc' },
-  { kind: 'song', title: 'My Lady (Chinese Ver.)', artist: 'EXO', src: 'music/stream/track07_exo.mp3?v=20261128', fallbackSrc: 'music/EXO - My Lady (Chinese Ver.).mp3', lrc: 'music/EXO - My Lady (Chinese Ver.).lrc' },
-  { kind: 'song', title: '茉莉', artist: 'JBcob林泽贤 / 张泳浩', src: 'music/stream/track08_jasmine.mp3?v=20261128', fallbackSrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.mp3', lrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.lrc' },
-  { kind: 'song', title: '雪化作泪滴 (Old Tape)', artist: 'Cheeze / Trazzy / 雾明', src: 'music/stream/track09_snow.mp3?v=20261128', fallbackSrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).mp3', lrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).lrc' },
-  { kind: 'song', title: 'My Love', artist: 'Dok2 / 朴宰范', src: 'music/stream/track10_my_love.mp3?v=20261128', fallbackSrc: 'music/Dok2,朴宰范 - My Love.mp3', lrc: 'music/Dok2,朴宰范 - My Love.lrc' },
-  { kind: 'song', title: 'Boy In Luv', artist: 'BTS (防弹少年团)', src: 'music/stream/track11_bts_boy_in_luv.mp3?v=20261128', fallbackSrc: 'music/BTS (防弹少年团) - Boy In Luv.mp3', lrc: 'music/BTS (防弹少年团) - Boy In Luv.lrc' },
-  { kind: 'song', title: "Don't Go Back Tonight", artist: 'TizzyT', src: 'music/stream/track12_tizzyt.mp3?v=20261128', fallbackSrc: "music/TizzyT - Don't Go Back Tonight.mp3", lrc: "music/TizzyT - Don't Go Back Tonight.lrc" },
+  { kind: 'song', title: "글쎄 (I Don't Know)", artist: 'SEVENTEEN', src: 'music/stream/track01_seventeen.mp3?v=20261128j', fallbackSrc: 'music/SEVENTEEN - 글쎄.mp3', lrc: 'music/SEVENTEEN - 글쎄.lrc' },
+  { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
+  { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
+  { kind: 'song', title: 'I NEED U', artist: 'BTS (防弹少年团)', src: 'music/stream/track04_bts_i_need_u.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - I NEED U.mp3', lrc: 'music/BTS (防弹少年团) - I NEED U.lrc' },
+  { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128j', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
+  { kind: 'song', title: '明知故犯', artist: 'Max李玄', src: 'music/stream/track06_max.mp3?v=20261128j', fallbackSrc: 'music/Max李玄 - 明知故犯.mp3', lrc: 'music/Max李玄 - 明知故犯.lrc' },
+  { kind: 'song', title: 'My Lady (Chinese Ver.)', artist: 'EXO', src: 'music/stream/track07_exo.mp3?v=20261128j', fallbackSrc: 'music/EXO - My Lady (Chinese Ver.).mp3', lrc: 'music/EXO - My Lady (Chinese Ver.).lrc' },
+  { kind: 'song', title: '茉莉', artist: 'JBcob林泽贤 / 张泳浩', src: 'music/stream/track08_jasmine.mp3?v=20261128j', fallbackSrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.mp3', lrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.lrc' },
+  { kind: 'song', title: '雪化作泪滴 (Old Tape)', artist: 'Cheeze / Trazzy / 雾明', src: 'music/stream/track09_snow.mp3?v=20261128j', fallbackSrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).mp3', lrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).lrc' },
+  { kind: 'song', title: 'My Love', artist: 'Dok2 / 朴宰范', src: 'music/stream/track10_my_love.mp3?v=20261128j', fallbackSrc: 'music/Dok2,朴宰范 - My Love.mp3', lrc: 'music/Dok2,朴宰范 - My Love.lrc' },
+  { kind: 'song', title: 'Boy In Luv', artist: 'BTS (防弹少年团)', src: 'music/stream/track11_bts_boy_in_luv.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - Boy In Luv.mp3', lrc: 'music/BTS (防弹少年团) - Boy In Luv.lrc' },
+  { kind: 'song', title: "Don't Go Back Tonight", artist: 'TizzyT', src: 'music/stream/track12_tizzyt.mp3?v=20261128j', fallbackSrc: "music/TizzyT - Don't Go Back Tonight.mp3", lrc: "music/TizzyT - Don't Go Back Tonight.lrc" },
 
   // —— 白噪音（96kbps 压缩版，原始文件作兜底）——
-  { kind: 'song', title: '白噪音_雨声', artist: '白噪音', src: 'music/stream/white_noise_rain.mp3?v=20261128', fallbackSrc: 'music/white_noise_rain.mp3?v=20261124' },
-  { kind: 'song', title: '白噪音_壁炉', artist: '白噪音', src: 'music/stream/white_noise_fireplace.mp3?v=20261128', fallbackSrc: 'music/white_noise_fireplace.mp3?v=20261124' },
-  { kind: 'song', title: '白噪音_沸腾', artist: '白噪音', src: 'music/stream/white_noise_boiling.mp3?v=20261128', fallbackSrc: 'music/white_noise_boiling.mp3?v=20261124' },
+  { kind: 'song', title: '白噪音_雨声', artist: '白噪音', src: 'music/stream/white_noise_rain.mp3?v=20261128j', fallbackSrc: 'music/white_noise_rain.mp3?v=20261124' },
+  { kind: 'song', title: '白噪音_壁炉', artist: '白噪音', src: 'music/stream/white_noise_fireplace.mp3?v=20261128j', fallbackSrc: 'music/white_noise_fireplace.mp3?v=20261124' },
+  { kind: 'song', title: '白噪音_沸腾', artist: '白噪音', src: 'music/stream/white_noise_boiling.mp3?v=20261128j', fallbackSrc: 'music/white_noise_boiling.mp3?v=20261124' },
 
   // —— music 文件夹里还没有音频文件的歌，放最后 ——
   { kind: 'song', title: '无意', artist: '加木 / Demxntia' },
@@ -108,6 +108,7 @@ let musicPlaying = false;
 let musicBarOpen = false;
 let savedSignatureText = '';
 let musicLoading = false;
+let musicLoadProgress = -1;
 let musicError = '';
 let audioErrorAt = 0;
 let musicLoadTimer = null;
@@ -123,6 +124,7 @@ function startMusicLoadTimer() {
   musicLoadTimer = setTimeout(() => {
     if (!musicLoading || !musicPlaying) return;
     musicLoading = false;
+    musicLoadProgress = -1;
     musicError = '加载超时';
     musicPlaying = false;
     try { musicAudio.pause(); } catch (e) {}
@@ -187,7 +189,8 @@ function updateMusicBarUI() {
   if (musicArtistEl) {
     const tag = (song.kind === 'song' && !song.src) ? '暂无音频'
       : (song.trackId ? '本地导入' : (song.src ? '本地文件' : (song.kind === 'book' ? '听书' : '歌单')));
-    const status = musicLoading ? ' · 加载中…' : (musicError ? ' · ' + musicError : '');
+    const loadText = musicLoadProgress >= 0 ? ` · 缓冲 ${musicLoadProgress}%` : ' · 加载中…';
+    const status = musicLoading ? loadText : (musicError ? ' · ' + musicError : '');
     musicArtistEl.textContent = `${song.artist} · ${tag}${lyricBadge(song)} · ${musicIndex + 1}/${MUSIC_PLAYLIST.length}${status}`;
   }
   if (musicPlayBtn) setIconText(musicPlayBtn, musicLoading ? '⏳' : (musicPlaying ? '⏸' : '▶'));
@@ -357,13 +360,135 @@ function loadAudioForCurrent() {
   }
 }
 
-// 打开歌单时先把当前这首的音频拉起来，点播放会更快
+// 手机边下边播很容易在弱网下卡顿。这里把整首下载成 Blob 再交给 audio，
+// 播放阶段就不需要再从网络取数据；同一首会缓存，切回来不用重新下。
+const audioBlobCache = new Map();
+const audioBlobPending = new Map();
+let audioPrepareToken = 0;
+const AUDIO_BLOB_CACHE_MAX = 8;
+
+function canPrefetchBlob(song) {
+  return !!(song && song.src && !/^data:/i.test(song.src) && !/^blob:/i.test(song.src));
+}
+
+function cacheAudioBlob(key, url) {
+  audioBlobCache.set(key, url);
+  const currentSrc = musicAudio.getAttribute('src');
+  for (const [oldKey, oldUrl] of audioBlobCache) {
+    if (audioBlobCache.size <= AUDIO_BLOB_CACHE_MAX) break;
+    if (oldUrl === currentSrc) continue;
+    audioBlobCache.delete(oldKey);
+    try { URL.revokeObjectURL(oldUrl); } catch (e) {}
+  }
+}
+
+function fetchAudioBlob(song) {
+  if (!canPrefetchBlob(song)) return Promise.resolve('');
+  if (audioBlobCache.has(song.src)) return Promise.resolve(audioBlobCache.get(song.src));
+  if (audioBlobPending.has(song.src)) return audioBlobPending.get(song.src);
+
+  const p = (async () => {
+    const candidates = [song.src, song.fallbackSrc].filter(Boolean);
+    let lastError = null;
+    for (const url of candidates) {
+      try {
+        const res = await fetch(url, { cache: 'force-cache' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        let blob;
+        if (res.body && res.body.getReader) {
+          const reader = res.body.getReader();
+          const chunks = [];
+          const total = Number(res.headers.get('content-length')) || 0;
+          let received = 0;
+          let lastProgressAt = 0;
+          while (true) {
+            const part = await reader.read();
+            if (part.done) break;
+            if (part.value && part.value.length) {
+              chunks.push(part.value);
+              received += part.value.length;
+              // 只要还有数据在进来就重新计时，避免大文件/慢网被误判超时。
+              startMusicLoadTimer();
+              if (total > 0) {
+                musicLoadProgress = Math.min(99, Math.round(received / total * 100));
+                const now = Date.now();
+                if (now - lastProgressAt > 120) {
+                  lastProgressAt = now;
+                  updateMusicBarUI();
+                }
+              }
+            }
+          }
+          blob = new Blob(chunks, { type: res.headers.get('content-type') || 'audio/mpeg' });
+        } else {
+          blob = await res.blob();
+        }
+        if (!blob.size) throw new Error('empty audio');
+        const objectUrl = URL.createObjectURL(blob);
+        cacheAudioBlob(song.src, objectUrl);
+        return objectUrl;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError || new Error('audio fetch failed');
+  })().finally(() => audioBlobPending.delete(song.src));
+
+  audioBlobPending.set(song.src, p);
+  return p;
+}
+
+function prefetchAudioBlob(song) {
+  if (!canPrefetchBlob(song)) return;
+  fetchAudioBlob(song).catch(() => {});
+}
+
+async function playLocalSong(song, seek) {
+  if (!song || !isLocalSong(song)) return;
+  const token = ++audioPrepareToken;
+  try { musicAudio.pause(); } catch (e) {}
+  musicLoading = true;
+  musicLoadProgress = -1;
+  musicError = '';
+  startMusicLoadTimer();
+  updateMusicBarUI();
+
+  let blobUrl = '';
+  try {
+    blobUrl = await fetchAudioBlob(song);
+  } catch (err) {
+    console.warn('[music] blob fetch failed, fallback to stream', song.title, err && err.message);
+  }
+  if (token !== audioPrepareToken || !musicPlaying) return;
+
+  const src = blobUrl || song.src;
+  if (musicAudio.getAttribute('src') !== src) {
+    musicAudio.src = src;
+    try { musicAudio.load(); } catch (e) {}
+  }
+  try {
+    if (seek > 0) musicAudio.currentTime = seek;
+    await musicAudio.play();
+  } catch (err) {
+    if (token !== audioPrepareToken || !musicPlaying) return;
+    clearMusicLoadTimer();
+    musicLoading = false;
+    musicError = '播放失败';
+    musicPlaying = false;
+    updateMusicBarUI();
+    console.warn('[music] play rejected', err && err.name, song.title, song.src);
+    if (Date.now() - audioErrorAt > 4000) {
+      audioErrorAt = Date.now();
+      showToast(`${song.title}：播放失败，检查文件是否存在`);
+    }
+  }
+}
+
+// 打开歌单时先把当前这首下载成 Blob，点播放时不用再从网络边下边播。
 function preloadCurrentSong() {
   const song = currentSong();
   if (!song || !isLocalSong(song)) return;
-  if (musicAudio.getAttribute('src') !== song.src) {
-    try { musicAudio.src = song.src; musicAudio.load(); } catch (e) {}
-  }
+  prefetchAudioBlob(song);
 }
 
 function rememberSong() {
@@ -386,25 +511,7 @@ function musicPlay() {
   simTime = 0;
   musicError = '';
   if (isLocalSong(song)) {
-    if (musicAudio.getAttribute('src') !== song.src || musicAudio.readyState < 3) {
-      musicLoading = true;
-      startMusicLoadTimer();
-    }
-    loadAudioForCurrent();
-    const p = musicAudio.play();
-    if (p && p.catch) p.catch((err) => {
-      if (!musicPlaying) return;
-      clearMusicLoadTimer();
-      musicLoading = false;
-      musicError = '播放失败';
-      musicPlaying = false;
-      updateMusicBarUI();
-      console.warn('[music] play rejected', err && err.name, song.title, song.src);
-      if (Date.now() - audioErrorAt > 4000) {
-        audioErrorAt = Date.now();
-        showToast(`${song.title}：播放失败，检查文件是否存在`);
-      }
-    });
+    playLocalSong(song);
   } else {
     musicLoading = false;
     loadAudioForCurrent();
@@ -418,6 +525,8 @@ function musicPlay() {
 function musicPause() {
   musicPlaying = false;
   musicLoading = false;
+  musicLoadProgress = -1;
+  audioPrepareToken++;
   clearMusicLoadTimer();
   musicAudio.pause();
   stopClock();
@@ -440,26 +549,13 @@ function musicGoto(delta) {
   simTime = 0;
   musicError = '';
   if (musicPlaying) {
-    if (isLocalSong(currentSong()) && (musicAudio.getAttribute('src') !== currentSong().src || musicAudio.readyState < 3)) {
-      musicLoading = true;
-      startMusicLoadTimer();
-    }
-    loadAudioForCurrent();
-    if (isLocalSong(currentSong())) {
-      const p = musicAudio.play();
-      if (p && p.catch) p.catch(() => {
-        if (!musicPlaying) return;
-        clearMusicLoadTimer();
-        musicLoading = false;
-        musicError = '播放失败';
-        musicPlaying = false;
-        updateMusicBarUI();
-      });
-    }
+    if (isLocalSong(currentSong())) playLocalSong(currentSong());
+    else loadAudioForCurrent();
     startLyricSession();
   } else {
     musicLoading = false;
     loadAudioForCurrent();
+    prefetchAudioBlob(currentSong());
   }
   updateMusicBarUI();
   rememberSong();
@@ -549,8 +645,8 @@ function autoAdvance() {
     musicIndex = idx;
     simTime = 0;
     if (musicPlaying) {
-      loadAudioForCurrent();
-      if (isLocalSong(currentSong())) musicAudio.play().catch(() => {});
+      if (isLocalSong(currentSong())) playLocalSong(currentSong());
+      else loadAudioForCurrent();
       startLyricSession();
     }
     updateMusicBarUI();
@@ -587,12 +683,14 @@ musicAudio.addEventListener('canplay', () => {
   clearMusicLoadTimer();
   if (musicLoading) {
     musicLoading = false;
+    musicLoadProgress = -1;
     updateMusicBarUI();
   }
 });
 musicAudio.addEventListener('playing', () => {
   clearMusicLoadTimer();
   musicLoading = false;
+  musicLoadProgress = -1;
   musicError = '';
   musicPlaying = true;
   updateMusicBarUI();
@@ -602,7 +700,7 @@ musicAudio.addEventListener('error', () => {
   const song = currentSong();
   if (!song || !isLocalSong(song)) return;
   const currentSrc = musicAudio.getAttribute('src');
-  if (currentSrc !== song.src && currentSrc !== song.fallbackSrc) return;
+  if (currentSrc !== song.src && currentSrc !== song.fallbackSrc && !/^blob:/i.test(String(currentSrc))) return;
   const code = musicAudio.error ? musicAudio.error.code : 0;
 
   // 有些静态站对中文文件名或旧缓存不友好：主路径失败时再试一次备用路径。
@@ -623,6 +721,7 @@ musicAudio.addEventListener('error', () => {
     : code === 2 ? '网络错误'
     : '播放失败';
   musicLoading = false;
+  musicLoadProgress = -1;
   musicError = reason;
   musicPlaying = false;
   updateMusicBarUI();
@@ -970,7 +1069,7 @@ function removeLocalTrack(i) {
     if (idx < musicIndex) musicIndex--;
     if (musicIndex >= MUSIC_PLAYLIST.length) musicIndex = 0;
     if (MUSIC_PLAYLIST.length === 0) musicPause();
-    else if (musicPlaying) { loadAudioForCurrent(); if (isLocalSong(currentSong())) musicAudio.play().catch(() => {}); startLyricSession(); }
+    else if (musicPlaying) { if (isLocalSong(currentSong())) playLocalSong(currentSong()); else loadAudioForCurrent(); startLyricSession(); }
     dbDelete(song.trackId);
     updateMusicBarUI();
     renderMusicList();

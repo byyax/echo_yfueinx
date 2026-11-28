@@ -209,6 +209,11 @@ function showBubbleMenu(x, y, content, isMe, type, time, rowEl) {
   if (songBtn) songBtn.style.display = lyricCard && content.name ? 'flex' : 'none';
   if (artistBtn) artistBtn.style.display = lyricCard && content.artist ? 'flex' : 'none';
   if (lyricBtn) lyricBtn.style.display = lyricCard && content.lyric ? 'flex' : 'none';
+  const favBtn = document.getElementById('bubbleFavoriteBtn');
+  if (favBtn) {
+    const exists = typeof findFavorite === 'function' && findFavorite(isMe ? 'me' : 'other', time, type);
+    favBtn.textContent = exists ? '⭐ 已收藏' : '⭐ 收藏';
+  }
   menu.classList.add('show');
   const rect = menu.getBoundingClientRect();
   const menuW = rect.width || 140;
@@ -372,6 +377,21 @@ function openOtherCard(time, type) {
       }
       playSongByTitle(title);
     };
+  } else if (type === 'gameinvite') {
+    mTitle.textContent = '🎲 小游戏邀请';
+    mIcon.textContent = '🎲';
+    mName.textContent = `${chatSettings.myName || '你'}，你有没有空陪我玩游戏？`;
+    btn.textContent = '好呀';
+    closeBtn.textContent = '下次吧';
+    btn.onclick = () => {
+      const game = msg.content.game || 'guess';
+      finishOpenCard(time, type);
+      if (typeof openGameModal === 'function') openGameModal(game);
+    };
+    closeBtn.onclick = () => {
+      modal.classList.remove('show');
+      rejectGameInvite(msg);
+    };
   }
   
   modal.classList.add('show');
@@ -407,6 +427,10 @@ function finishOpenCard(time, type) {
     } else if (type === 'musicinvite') {
       if (icon) { icon.textContent = '🎧'; icon.className = 'card-icon grey'; }
       if (bottom) bottom.textContent = '已接受';
+    } else if (type === 'gameinvite') {
+      if (icon) { icon.textContent = '🎲'; icon.className = 'card-icon grey'; }
+      if (subtitle) subtitle.textContent = '已接受';
+      if (bottom) bottom.textContent = '已接受';
     } else if (type === 'gift') {
       const giftName = msg.content.name || '礼物';
       const giftEmoji = getGiftIcon(msg.content);
@@ -416,7 +440,7 @@ function finishOpenCard(time, type) {
     }
   }
   if (type === 'interact') scheduleInteractionResultReply('accept', msg && msg.content);
-  showToast('已收取');
+  showToast(type === 'gameinvite' ? '开始玩吧' : '已收取');
 }
 
 function rejectOtherInteraction(msg) {
@@ -436,6 +460,25 @@ function rejectOtherInteraction(msg) {
   }
   scheduleInteractionResultReply('reject', msg.content);
   showToast('已拒绝这次互动');
+}
+
+// 游戏邀请被拒绝：只提高失落权重，不强行触发失落情绪。
+function rejectGameInvite(msg) {
+  if (!msg || !msg.content) return;
+  msg.content.isOpened = true;
+  msg.content.isRejected = true;
+  saveAllData();
+  if (typeof boostMoodQuiet === 'function') boostMoodQuiet('sad', 1.25, 4 * 60000);
+  else if (typeof boostMood === 'function') boostMood('sad', 1.25, 4 * 60000);
+  const bubble = document.querySelector(`.bubble[data-msg-time="${msg.time}"]`);
+  if (bubble) {
+    bubble.classList.add('opened');
+    const subtitle = bubble.querySelector('.card-info p');
+    const bottom = bubble.querySelector('.card-bottom');
+    if (subtitle) subtitle.textContent = '下次再玩';
+    if (bottom) bottom.textContent = '下次再玩';
+  }
+  showToast('下次再玩');
 }
 
 // kind = accept / reject；content.name 是他这次主动发起的动作名。
@@ -645,7 +688,7 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       label.textContent = content.val || '';
       bodyDiv.appendChild(icon);
       bodyDiv.appendChild(label);
-    } else if (type === 'location' || type === 'redpacket' || type === 'transfer' || type === 'gift' || type === 'interact' || type === 'musicshare' || type === 'musicinvite' || type === 'choice') {
+    } else if (type === 'location' || type === 'redpacket' || type === 'transfer' || type === 'gift' || type === 'interact' || type === 'musicshare' || type === 'musicinvite' || type === 'choice' || type === 'gameinvite') {
       bubble.classList.add('special-card');
       if (content.isOpened) bubble.classList.add('opened');
       
@@ -704,6 +747,12 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         colorClass = 'choice';
         subTitle = `${opts.length}选${pickN}`;
       }
+      if (type === 'gameinvite') {
+        icon = '🎲';
+        title = content.gameName || '小游戏';
+        colorClass = 'interact';
+        subTitle = content.isRejected ? '下次再玩' : '想和你玩一局';
+      }
 
       let bottomText = '';
       if (type === 'location') bottomText = '位置信息';
@@ -713,6 +762,7 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       }
       else if (type === 'musicshare') bottomText = content.noPlay ? '分享歌曲' : (content.isOpened ? '已播放' : '点击播放');
       else if (type === 'musicinvite') bottomText = content.isOpened ? '已接受' : (isMe ? '等待对方回应' : '点击接受');
+      else if (type === 'gameinvite') bottomText = content.isOpened ? (content.isRejected ? '下次再玩' : '已接受') : (isMe ? '等待对方回应' : '点击查看');
       else if (type === 'transfer') bottomText = content.isOpened ? '已收款' : '未收款';
       else if (content.isOpened) {
         if (type === 'redpacket') bottomText = '已领取';
@@ -1175,6 +1225,7 @@ function promptEmptyCardLibrary() {
 
 // 随机回复里的特殊事件概率。音乐总概率低于其他互动，且邀请只占其中约 1/3。
 const RANDOM_PAT_CHANCE = 0.06;
+const RANDOM_GAME_INVITE_CHANCE = 0.03; // 他主动邀请玩小游戏，30 分钟冷却
 const RANDOM_MUSIC_CHANCE = 0.03;
 const RANDOM_MUSIC_INVITE_RATIO = 0.35; // 音乐事件中 35% 是邀请，约 1.05%
 const RANDOM_MONEY_CHANCE = 0.05;
@@ -1247,6 +1298,10 @@ function randomReply() {
     triggerPat(false);
     return;
   }
+
+  // 偶尔邀请你玩小游戏；有待处理邀请或 30 分钟内刚邀请过就跳过。
+  if (Math.random() < RANDOM_GAME_INVITE_CHANCE &&
+      typeof sendRandomGameInvite === 'function' && sendRandomGameInvite()) return;
 
   // 偶尔分享一首歌，或者邀请你一起听；可播放音乐 8 分钟内只出现一次，纯歌词分享不受限。
   if (Math.random() < RANDOM_MUSIC_CHANCE) {
@@ -1591,6 +1646,7 @@ document.addEventListener('click', (e) => {
 
 (function bindBubbleMenu() {
   const quoteBtn = document.getElementById('bubbleQuoteBtn');
+  const favoriteBtn = document.getElementById('bubbleFavoriteBtn');
   const copyBtn = document.getElementById('bubbleCopyBtn');
   const delBtn = document.getElementById('bubbleDeleteBtn');
   const cancelDel = document.getElementById('cancelDeleteBubble');
@@ -1601,6 +1657,14 @@ document.addEventListener('click', (e) => {
     const ctx = bubbleMenuCtx;
     if (!ctx) return;
     startQuote(ctx.content, ctx.isMe ? chatSettings.myName : chatSettings.otherName, getQuoteDisplayText(ctx.content, ctx.type), ctx.time);
+    hideBubbleMenu();
+  };
+
+  if (favoriteBtn) favoriteBtn.onclick = (e) => {
+    e.stopPropagation();
+    const ctx = bubbleMenuCtx;
+    if (!ctx) return;
+    if (typeof toggleFavorite === 'function') toggleFavorite(ctx);
     hideBubbleMenu();
   };
 

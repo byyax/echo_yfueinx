@@ -203,8 +203,8 @@ if(menuCards) menuCards.onclick = () => {
   // 重置状态
   currentLib = 'text'; 
   currentMainLib = 'cards';
-  document.querySelectorAll('.main-lib-btn').forEach(b => b.classList.remove('active'));
-  document.querySelector('.main-lib-btn[data-mainlib="cards"]').classList.add('active');
+  document.querySelectorAll('#pageCards .main-lib-btn[data-mainlib]').forEach(b => b.classList.remove('active'));
+  document.querySelector('#pageCards .main-lib-btn[data-mainlib="cards"]').classList.add('active');
   
   const subLibNav = document.getElementById('subLibNav');
   if(subLibNav) subLibNav.innerHTML = `<button class="lib-btn active" data-lib="text">字卡</button><button class="lib-btn" data-lib="emoji">Emoji</button><button class="lib-btn" data-lib="image">表情包</button>`;
@@ -218,9 +218,12 @@ if(menuCards) menuCards.onclick = () => {
 const backToManagerFromCards = document.getElementById('backToManagerFromCards'); if(backToManagerFromCards) backToManagerFromCards.onclick = () => switchPage('pageManager');
 const menuHistory = document.getElementById('menuHistory'); if(menuHistory) menuHistory.onclick = () => { switchPage('pageHistory'); };
 const backToManagerFromHistory = document.getElementById('backToManagerFromHistory'); if(backToManagerFromHistory) backToManagerFromHistory.onclick = () => switchPage('pageManager');
+const menuFavorites = document.getElementById('menuFavorites'); if(menuFavorites) menuFavorites.onclick = () => { if (typeof openFavoritesPage === 'function') openFavoritesPage(); };
+const menuLetters = document.getElementById('menuLetters'); if(menuLetters) menuLetters.onclick = () => { if (typeof openLettersPage === 'function') openLettersPage(); };
 
 const menuSettings = document.getElementById('menuSettings'); if(menuSettings) menuSettings.onclick = () => {
   switchPage('pageSettings');
+  if (typeof prepareSettingsUI === 'function') prepareSettingsUI();
   document.getElementById('setOtherName').value = chatSettings.otherName;
   document.getElementById('setMyName').value = chatSettings.myName;
   

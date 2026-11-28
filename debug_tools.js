@@ -24,6 +24,13 @@
       ['echoDebug.offline()', '切成离线，可传 sleep / work / phone_off'],
       ['echoDebug.status("offline", "sleep")', '直接切换对方主状态'],
       ['echoDebug.version()', '查看当前版本和上次更新日期'],
+      ['echoDebug.letterReply()', '立即生成一封等待中的回信'],
+      ['echoDebug.letterAuto()', '立即让他主动寄一封信'],
+      ['echoDebug.letterToMe()', '同 letterAuto，让他给你写信'],
+      ['echoDebug.letterList()', '查看信件状态'],
+      ['echoDebug.gameInvite()', '让他发一张小游戏邀请'],
+      ['echoDebug.game("guess")', '直接打开小游戏（guess / rps）'],
+      ['echoDebug.favorites()', '查看收藏列表'],
       ['echoDebug.online()', '切成在线'],
       ['echoDebug.offlineAuto()', '立即发一条离线自动回复'],
       ['echoDebug.offlineReturn()', '立即模拟离线回来'],
@@ -53,6 +60,48 @@
       : '未加载 version.js';
     say('当前版本：' + label);
     return label;
+  };
+
+  E.letterReply = function () {
+    const msg = (typeof forceLetterReply === 'function') ? forceLetterReply() : 'letters.js 没有加载';
+    say(msg);
+    return msg;
+  };
+  E.letterAuto = function () {
+    const msg = (typeof forceAutoLetter === 'function') ? forceAutoLetter() : 'letters.js 没有加载';
+    say(msg);
+    return msg;
+  };
+  E.letterToMe = function () { return E.letterAuto(); };
+
+  E.gameInvite = function () {
+    try { localStorage.removeItem('echo_last_game_invite_at'); } catch (e) {}
+    const ok = (typeof sendRandomGameInvite === 'function') && sendRandomGameInvite();
+    const msg = ok ? '已发送小游戏邀请' : '已有待处理邀请，或游戏窗口开着';
+    say(msg);
+    return msg;
+  };
+  E.game = function (mode) {
+    if (typeof openGameModal === 'function') {
+      openGameModal(mode === 'rps' ? 'rps' : 'guess');
+      return '已打开小游戏';
+    }
+    return 'chat_games.js 没有加载';
+  };
+  E.letterList = function () {
+    const rows = (typeof listLetters === 'function') ? listLetters() : [];
+    console.table(rows);
+    return rows;
+  };
+  E.favorites = function () {
+    const rows = (typeof favorites !== 'undefined' && Array.isArray(favorites)) ? favorites : [];
+    console.table(rows.map(f => ({
+      kind: f.kind,
+      text: f.text || f.lyric || '',
+      note: f.note || '',
+      source: f.role === 'me' ? '我发的' : '他发的'
+    })));
+    return rows;
   };
 
   E.text = function (text) {

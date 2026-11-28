@@ -173,6 +173,8 @@ const PALETTE_GROUPS = [
 
 if (!chatSettings.otherName) chatSettings.otherName = '小云';
 if (!chatSettings.myName) chatSettings.myName = '你';
+if (!Array.isArray(chatSettings.myNicknames)) chatSettings.myNicknames = [];
+if (!Array.isArray(chatSettings.otherNicknames)) chatSettings.otherNicknames = [];
 if (!chatSettings.signature) chatSettings.signature = '我喜欢夏天和你淋雨。';
 // 拍一拍：迁移新字段（原来是 myPat/hisPat，现在是 myPatAction + myPatSuffix）
 if (!chatSettings.myPatAction) chatSettings.myPatAction = '拍了拍';

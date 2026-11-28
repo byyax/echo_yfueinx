@@ -107,6 +107,22 @@ function boostMood(tier, mul, ms) {
   refreshMood(true);
 }
 
+// 只加权重，不立刻刷新当前情绪；给“拒绝游戏邀请”这类场景用。
+function boostMoodQuiet(tier, mul, ms) {
+  if (!MOOD_POOLS[tier]) return;
+  const now = Date.now();
+  const dur = ms || 5 * 60000;
+  const capped = Math.min(8, Math.max(1, mul));
+  const old = moodBoosts[tier];
+  if (old && old.until > now) {
+    old.mul = Math.min(8, Math.max(old.mul, capped));
+    old.until = Math.max(old.until, now + dur);
+    old.start = now;
+  } else {
+    moodBoosts[tier] = { mul: capped, start: now, until: now + dur };
+  }
+}
+
 const MOOD_JEALOUS_WORDS = ['吃醋', '嫉妒', '占有', '泛酸', '醋'];
 const MOOD_INTIMATE_WORDS = ['亲密', '亲亲', '亲吻', '拥抱', '抱抱', '贴贴', '暧昧', '性爱', 'sex', '🍎', '性'];
 
@@ -737,6 +753,10 @@ function moodAfterOpen(type, content) {
   }
   if (type === 'interact') {
     if (Math.random() < 0.6) boostMood('intimate', 2, 3 * 60000);
+    return;
+  }
+  if (type === 'gameinvite') {
+    if (Math.random() < 0.7) { boostMood('playful', 1.8, 3 * 60000); boostMood('happy', 1.2, 3 * 60000); }
     return;
   }
   if (type === 'gift' || type === 'redpacket' || type === 'transfer') {

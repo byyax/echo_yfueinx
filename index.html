@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261128a">
+    <link rel="stylesheet" href="style.css?v=20261128n">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -218,6 +218,7 @@
             <div class="tool-page">
               <div class="tool-grid">
                 <div class="tool-item" id="toolChoice"><div class="tool-icon">☑️</div><span>选择</span></div>
+                <div class="tool-item" id="toolGame"><div class="tool-icon">🎲</div><span>小游戏</span></div>
                 <div class="tool-item" id="toolMusic"><div class="tool-icon">🎵</div><span>音乐</span></div>
                 <div class="tool-item" id="toolVoice" style="display:none;"><div class="tool-icon">🎙️</div><span>录音</span></div>
               </div>
@@ -273,6 +274,8 @@
           <div class="manager-card" id="menuSettings"><div class="icon">⚙️</div><span>聊天设置</span></div>
           <div class="manager-card" id="menuHistory"><div class="icon">💬</div><span>聊天记录</span></div>
           <div class="manager-card" id="menuCards"><div class="icon">📇</div><span>自定义回复</span></div>
+          <div class="manager-card" id="menuFavorites"><div class="icon">⭐</div><span>收藏与歌词</span></div>
+          <div class="manager-card" id="menuLetters"><div class="icon">✉️</div><span>信箱</span></div>
           <div class="manager-card" id="menuData"><div class="icon">🗄️</div><span>数据管理</span></div>
           <div class="manager-card wide" id="menuMusic"><div class="icon">🎵</div><span>音乐管理</span></div>
           <div class="manager-card wide" id="menuManual"><div class="icon">📖</div><span>使用手册</span></div>
@@ -362,7 +365,7 @@
               <ul>
                 <li>输入文字后点击「发送」或按回车键发送。</li>
                 <li>😄 打开表情面板，可选择 Emoji 或已保存的表情图片。</li>
-                <li>＋ 打开加号面板，包含图片、通话、红包、礼物、选择、音乐等工具。</li>
+                <li>＋ 打开加号面板，包含图片、通话、红包、礼物、选择、小游戏、音乐等工具。</li>
                 <li>💌 让他主动发消息，发送数量由聊天设置中的「回复条数」决定。</li>
               </ul>
             </section>
@@ -395,6 +398,7 @@
               <h3>第二页</h3>
               <ul>
                 <li><b>选择：</b>创建一张选择卡。默认两个选项，可以继续添加；设置「从中选几个」后发送。对方会先显示「思考中」，再回复「我选……」。</li>
+                <li><b>小游戏：</b>先选游戏卡片，再玩猜数字或猜拳。猜数字是 1～100、七次机会；猜拳三局两胜；界面有大号弹跳 emoji 和随机出拳动画。他偶尔也会主动发游戏邀请，拒绝只会提高一点失落权重，不会强制进入失落情绪。</li>
                 <li><b>音乐：</b>打开播放器，不会自动播放。点击播放按钮播放上一次听的歌曲，点击播放器上的歌名进入歌单。播放条顶部中间的小拉条可以收起/展开播放器，收起后歌曲继续播放，不占聊天空间。</li>
                 <li><b>录音：</b>仅在浏览器支持麦克风时显示。按住录音、松开发送；首次使用需要允许麦克风权限。</li>
               </ul>
@@ -496,9 +500,11 @@
             <section class="manual-section" id="manual-data">
               <h2>七、数据管理</h2>
               <ul>
-                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.28 - 15.1</code>。</li>
+                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.28 - 15.3</code>。</li>
                 <li><b>占用空间：</b>显示当前浏览器中聊天数据、字卡和图片/语音的大致体积。</li>
-                <li><b>导出：</b>可以导出全部数据、字卡与表情库、聊天记录或聊天设置。导出前可选择是否包含图片和语音。</li>
+                <li><b>收藏与歌词：</b>长按聊天气泡可以收藏；后台「收藏与歌词」里可以写备注、按类型筛选。</li>
+                <li><b>信箱：</b>后台「信箱」可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信。</li>
+                <li><b>导出：</b>可以导出全部数据、字卡与表情库、聊天记录、聊天设置、收藏或信件。导出前可选择是否包含图片和语音。</li>
                 <li><b>导入：</b>选择之前导出的 JSON 文件，或粘贴导出的文本内容。导入会覆盖对应类别的现有数据，操作前建议先备份。</li>
                 <li><b>清理图片/语音：</b>只移除图片和语音，文字消息保留。</li>
                 <li><b>清空聊天记录：</b>删除全部聊天消息，字卡和设置不受影响。</li>
@@ -574,12 +580,30 @@
         <div class="navbar"><button class="back" id="backFromData">‹</button><div class="title">数据管理</div></div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group">
-            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.28 - 15.1</span></div>
+            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.28 - 15.3</span></div>
             <div class="setting-row"><label>占用空间</label><span id="dataSize">0 KB</span></div>
             <div class="setting-row"><label>聊天记录存储</label><span id="dataStorageMode">IndexedDB</span></div>
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
             <div class="setting-row"><label>字卡总数</label><span id="dataCardCount">0 项</span></div>
             <div class="setting-row"><label>图片/语音占用</label><span id="dataMediaSize">0 KB</span></div>
+          </div>
+          <div class="setting-group">
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">⭐</span><label>收藏与歌词</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="favorites">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="favorites">导入</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">✉️</span><label>信件</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="letters">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="letters">导入</button>
+              </div>
+            </div>
+            <div class="setting-row clickable" id="clearFavoritesBtn" style="color:#fa5151;"><label>🧹 清空收藏</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearLettersBtn" style="color:#fa5151; border-bottom:none;"><label>🧹 清空信箱</label><span>›</span></div>
           </div>
           <div class="setting-group">
             <div class="setting-row" style="padding: 16px; align-items: center; justify-content: center; gap: 10px;">
@@ -694,6 +718,35 @@
         </div>
       </div>
 
+      <!-- 收藏与歌词 -->
+      <div class="page" id="pageFavorites">
+        <div class="navbar">
+          <button class="back" id="backFromFavorites">‹</button>
+          <div class="title">收藏与歌词</div>
+        </div>
+        <div class="main-lib-nav" id="favoritesTabs">
+          <button class="main-lib-btn active" data-favtab="all">全部</button>
+          <button class="main-lib-btn" data-favtab="text">文字</button>
+          <button class="main-lib-btn" data-favtab="image">图片</button>
+          <button class="main-lib-btn" data-favtab="lyric">歌词</button>
+        </div>
+        <div class="card-list" id="favoritesList" style="padding: 15px; background: var(--bg-color); padding-bottom: 30px;"></div>
+      </div>
+
+      <!-- 信箱 -->
+      <div class="page" id="pageLetters">
+        <div class="navbar">
+          <button class="back" id="backFromLetters">‹</button>
+          <div class="title">信箱</div>
+        </div>
+        <div class="main-lib-nav" id="letterTabs">
+          <button class="main-lib-btn active" data-lettertab="inbox">收件箱</button>
+          <button class="main-lib-btn" data-lettertab="sent">寄件箱</button>
+        </div>
+        <div class="card-list" id="lettersList" style="padding: 15px; background: var(--bg-color); padding-bottom: 90px;"></div>
+        <button id="writeLetterBtn" class="fab-btn">＋ 写信</button>
+      </div>
+
       <!-- 聊天设置 -->
       <div class="page" id="pageSettings">
         <div class="navbar">
@@ -701,10 +754,31 @@
           <div class="title">聊天设置</div>
           <button id="saveSettingsBtn" class="text-btn primary">保存</button>
         </div>
+        <div class="settings-tabs" id="settingsTabs">
+          <button class="settings-tab active" data-settings-tab="profile">个人资料</button>
+          <button class="settings-tab" data-settings-tab="chat">聊天</button>
+          <button class="settings-tab" data-settings-tab="appearance">外观</button>
+        </div>
         <div class="card-list" style="padding: 15px;">
-          <div class="setting-group">
+          <div class="setting-group" data-settings-pane="profile">
             <div class="setting-row"><label>对方备注名</label><input type="text" id="setOtherName"></div>
             <div class="setting-row"><label>我的名字</label><input type="text" id="setMyName"></div>
+            <div class="setting-row-col">
+              <label>我的昵称（写信时可被随机称呼）</label>
+              <div class="nickname-chips" id="myNicknameChips"></div>
+              <div class="nickname-add">
+                <input type="text" id="newMyNickname" placeholder="添加昵称，例如：阿桃">
+                <button type="button" class="btn-small-outline primary" id="addMyNicknameBtn">添加</button>
+              </div>
+            </div>
+            <div class="setting-row-col">
+              <label>对方昵称（写信时可被随机使用）</label>
+              <div class="nickname-chips" id="otherNicknameChips"></div>
+              <div class="nickname-add">
+                <input type="text" id="newOtherNickname" placeholder="添加昵称，例如：陆昀霏">
+                <button type="button" class="btn-small-outline primary" id="addOtherNicknameBtn">添加</button>
+              </div>
+            </div>
             <div class="setting-row-col">
               <label>我拍对方（双击对方头像触发）</label>
               <div class="pat-config">
@@ -717,7 +791,7 @@
             </div>
           </div>
           
-          <div class="setting-group">
+          <div class="setting-group" data-settings-pane="profile">
             <div class="setting-row">
               <label>对方头像</label>
               <div class="file-pick">
@@ -745,7 +819,7 @@
             <div class="setting-row clickable" id="resetAvatars"><label>恢复默认头像</label><span>›</span></div>
             <div class="setting-row clickable" id="resetWallpaper"><label>恢复默认壁纸</label><span>›</span></div>
           </div>
-          <div class='setting-group'>
+          <div class='setting-group' data-settings-pane="chat">
             <div class='setting-row'><label>显示“正在输入”气泡</label><label class='switch'><input type='checkbox' id='setShowTyping'><span class='knob'></span></label></div>
             <div class='setting-row'><label>消息与通话音效</label><label class='switch'><input type='checkbox' id='setSound'><span class='knob'></span></label></div>
             <div class='setting-row'><label>显示已读 / 未读</label><label class='switch'><input type='checkbox' id='setReadReceipts'><span class='knob'></span></label></div>
@@ -753,7 +827,7 @@
             <div class='setting-row'><label>情绪气泡</label><label class='switch'><input type='checkbox' id='setMoodEnabled'><span class='knob'></span></label></div>
             <div class='setting-row'><label>开场动画染色</label><label class='switch'><input type='checkbox' id='setBootTint'><span class='knob'></span></label></div>
           </div>
-          <div class='setting-group'>
+          <div class='setting-group' data-settings-pane="chat">
             <div class='setting-row-col'>
               <label>时间显示格式</label>
               <div style="display: flex; gap: 10px; margin-top: 5px;">
@@ -762,7 +836,7 @@
               </div>
             </div>
           </div>
-          <div class='setting-group'>
+          <div class='setting-group' data-settings-pane="chat">
             <div class='setting-row-col'>
               <label>小时制</label>
               <div style="display: flex; gap: 10px; margin-top: 5px;">
@@ -772,7 +846,7 @@
             </div>
           </div>
           
-          <div class="setting-group">
+          <div class="setting-group" data-settings-pane="appearance">
             <div class="setting-row-col">
               <div class="row-head">
                 <label>界面配色</label>
@@ -800,7 +874,7 @@
               <p class="palette-hint">白天完整应用；黑夜模式的气泡会按主色轻微着色。</p>
             </div>
           </div>
-          <div class="setting-group">
+          <div class="setting-group" data-settings-pane="chat">
             <div class="setting-row-col">
               <label>回复延迟: <span id="delayText" class="highlight-text">0.5 分钟</span></label>
               <input type="range" id="setReplyDelay" min="0.1" max="5.0" step="0.1">
@@ -822,6 +896,107 @@
               <input type="range" id="setAutoReplyCount" min="1" max="5" step="1">
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- 小游戏 -->
+      <div class="modal" id="gameModal">
+        <div class="panel game-panel">
+          <div class="game-head">
+            <h3>🎲 小游戏</h3>
+            <button class="close-btn" id="closeGameBtn">✕</button>
+          </div>
+          <div class="game-lobby" id="gameLobby">
+            <p class="game-lobby-lead">想玩点什么？</p>
+            <button class="game-choice-card" data-game-select="guess">
+              <span class="game-choice-icon">🔢</span>
+              <span class="game-choice-copy"><strong>猜数字</strong><small>1～100 · 七次机会</small></span>
+              <span class="game-choice-arrow">›</span>
+            </button>
+            <button class="game-choice-card" data-game-select="rps">
+              <span class="game-choice-icon">✊</span>
+              <span class="game-choice-copy"><strong>猜拳</strong><small>三局两胜 · 石头剪刀布</small></span>
+              <span class="game-choice-arrow">›</span>
+            </button>
+          </div>
+          <div class="game-play" id="gamePlay" style="display:none;">
+            <div class="game-play-head">
+              <button class="game-back" id="gameBackBtn">‹</button>
+              <span id="gamePlayTitle">猜数字</span>
+              <span></span>
+            </div>
+            <div class="game-stage">
+              <div class="game-stage-emoji" id="gameStageEmoji">🎲</div>
+              <div class="game-stage-text" id="gameStageText"></div>
+            </div>
+            <div class="game-view" id="gameGuess">
+              <p class="game-hint" id="gameGuessHint"></p>
+              <div class="game-row">
+                <input type="number" id="gameGuessInput" min="1" max="100" placeholder="输入 1～100">
+                <button class="btn-small-outline primary" id="gameGuessBtn">猜</button>
+              </div>
+              <div class="game-log" id="gameGuessLog"></div>
+              <button class="btn-small-outline" id="gameGuessReset">重新开始</button>
+            </div>
+            <div class="game-view" id="gameRps" style="display:none;">
+              <p class="game-hint" id="gameRpsHint"></p>
+              <div class="game-rps-btns">
+                <button data-rps="rock">✊ 石头</button>
+                <button data-rps="scissors">✌️ 剪刀</button>
+                <button data-rps="paper">🖐️ 布</button>
+              </div>
+              <div class="game-log" id="gameRpsLog"></div>
+              <button class="btn-small-outline" id="gameRpsReset">重新开始</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 信件弹窗 -->
+      <div class="modal" id="letterDetailModal">
+        <div class="panel letter-panel">
+          <div class="letter-modal-head">
+            <h3 id="letterDetailTitle">信</h3>
+            <button class="close-btn" id="closeLetterDetailBtn">✕</button>
+          </div>
+          <div id="letterDetailBody" class="letter-detail-body"></div>
+          <div class="letter-actions">
+            <button class="btn-small-outline primary" id="replyLetterBtn">回信</button>
+            <button class="btn-small-outline danger" id="deleteLetterBtn">删除</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="letterComposeModal">
+        <div class="panel letter-panel">
+          <div class="letter-modal-head">
+            <h3 id="letterComposeTitle">写信</h3>
+            <button class="close-btn" id="closeLetterComposeBtn">✕</button>
+          </div>
+          <div class="letter-compose">
+            <div class="letter-sheet letter-compose-sheet">
+              <div class="letter-sheet-meta">
+                <select id="letterToName" class="letter-inline-select" aria-label="称呼"></select>
+                <span id="letterComposeDate" class="letter-sheet-date"></span>
+              </div>
+              <div id="letterComposeQuote" class="letter-quote" style="display:none;"></div>
+              <input type="text" id="letterOpening" class="letter-opening-input" value="见字如面。" aria-label="开头">
+              <textarea id="letterBodyInput" class="letter-memo" placeholder="写点什么..."></textarea>
+              <div id="letterComposeSign" class="letter-compose-sign"></div>
+            </div>
+          </div>
+          <div class="btns">
+            <button class="btn-cancel" id="cancelLetterComposeBtn">取消</button>
+            <button class="btn-save" id="sendLetterBtn">寄出</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="letterInfoModal">
+        <div class="panel">
+          <h3>信已寄出</h3>
+          <p id="letterInfoText" class="letter-info-text"></p>
+          <div class="btns"><button class="btn-save" id="letterInfoOk">知道了</button></div>
         </div>
       </div>
 
@@ -1061,6 +1236,7 @@
 
       <div class="bubble-menu" id="bubbleMenu">
         <button id="bubbleQuoteBtn">💬 引用</button>
+        <button id="bubbleFavoriteBtn">⭐ 收藏</button>
         <button id="bubbleCopyBtn">📋 复制</button>
         <button id="bubbleCopySongBtn" style="display:none;">🎵 复制歌名</button>
         <button id="bubbleCopyArtistBtn" style="display:none;">🎤 复制作者</button>
@@ -1088,30 +1264,33 @@
     
     <div id="toast" class="toast"></div>
 
-    <script src="data.js?v=20261128a"></script>
-    <script src="version.js?v=20261128b"></script>
+    <script src="data.js?v=20261128n"></script>
+    <script src="version.js?v=20261128n"></script>
+    <script src="favorites.js?v=20261128n"></script>
+    <script src="letters.js?v=20261128n"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261128a"></script>
+    <script src="chat_core.js?v=20261128n"></script>
+    <script src="chat_games.js?v=20261128n"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
     <script src="chat_call.js"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js"></script>
-    <script src="manage_settings.js"></script>
+    <script src="manage_cards.js?v=20261128n"></script>
+    <script src="manage_settings.js?v=20261128n"></script>
     <script src="manage_history.js?v=20261128a"></script>
-    <script src="manage_data.js?v=20261128b"></script>
+    <script src="manage_data.js?v=20261128n"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261128a"></script>
+    <script src="chat_music.js?v=20261128n"></script>
     <script src="manage_music.js"></script>
     <script src="mood_pools.js"></script>
     <script src="chat_mood.js?v=20261128a"></script>
-    <script src="router.js"></script>
-    <script src="debug_tools.js?v=20261128b"></script>
+    <script src="router.js?v=20261128n"></script>
+    <script src="debug_tools.js?v=20261128n"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

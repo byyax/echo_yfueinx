@@ -120,6 +120,29 @@ if (clearMediaBtn) {
   };
 }
 
+const clearFavoritesBtn = document.getElementById('clearFavoritesBtn');
+if (clearFavoritesBtn) {
+  clearFavoritesBtn.onclick = () => {
+    const count = (typeof favoriteCount === 'function') ? favoriteCount() : 0;
+    if (!count) return showToast('还没有收藏');
+    showConfirm('清空收藏', `确定删除全部 ${count} 条收藏和备注吗？此操作不可逆。`, () => {
+      if (typeof clearFavorites === 'function') clearFavorites();
+      showToast('收藏已清空');
+    });
+  };
+}
+const clearLettersBtn = document.getElementById('clearLettersBtn');
+if (clearLettersBtn) {
+  clearLettersBtn.onclick = () => {
+    const count = (typeof letters !== 'undefined' && Array.isArray(letters)) ? letters.length : 0;
+    if (!count) return showToast('信箱是空的');
+    showConfirm('清空信箱', `确定删除全部 ${count} 封信吗？此操作不可逆。`, () => {
+      if (typeof clearLetters === 'function') clearLetters();
+      showToast('信箱已清空');
+    });
+  };
+}
+
 document.getElementById('clearHistoryBtn').onclick = () => {
   showConfirm('清空记录', '⚠️ 警告：确定清空所有聊天记录吗？此操作不可逆！', async () => {
     chatHistory = [];
@@ -220,6 +243,8 @@ function refreshAfterImport() {
   if (typeof applyPalette === 'function') applyPalette(chatSettings.palette || 'olive');
   if (typeof applyIconTint === 'function') applyIconTint();
   if (typeof applyChatSettings === 'function') applyChatSettings();
+  if (typeof renderFavoritesPage === 'function') renderFavoritesPage();
+  if (typeof renderLettersPage === 'function') renderLettersPage();
   if (typeof MUSIC_PLAYLIST !== 'undefined') {
     MUSIC_PLAYLIST.forEach(s => { s._lyr = null; s._lyrRaw = null; });
   }
@@ -228,10 +253,13 @@ function refreshAfterImport() {
 function performExport(type) {
   let data = {}, filename = '';
   const historyForExport = exportWithMedia() ? chatHistory : stripMedia(chatHistory);
+  const favoritesForExport = (typeof exportFavorites === 'function') ? exportFavorites() : [];
+  const lettersForExport = (typeof exportLetters === 'function') ? exportLetters() : [];
   if (type === 'all') {
     data = {
       tags, contents, myEmojis, chatSettings, chatHistory: historyForExport,
       locLibrary, pokeLibrary, signatureLibrary, interactLibrary,
+      favorites: favoritesForExport, letters: lettersForExport,
       theme: currentThemeName(), lyrics: collectCustomLyrics()
     };
     filename = exportWithMedia() ? '全部数据.json' : '全部数据(无图).json';
@@ -244,6 +272,12 @@ function performExport(type) {
   } else if (type === 'settings') {
     data = { chatSettings, theme: currentThemeName() };
     filename = '聊天设置.json';
+  } else if (type === 'favorites') {
+    data = { favorites: favoritesForExport };
+    filename = '收藏与歌词.json';
+  } else if (type === 'letters') {
+    data = { letters: lettersForExport };
+    filename = '信件.json';
   }
 
   if (currentDataMode === 'file') {
@@ -280,6 +314,8 @@ function processImportedData(data) {
   if (data.contents) parsedItems.push('字卡');
   if (data.chatSettings) parsedItems.push('设置');
   if (data.chatHistory) parsedItems.push('聊天记录');
+  if (data.favorites) parsedItems.push('收藏');
+  if (data.letters) parsedItems.push('信件');
   if (data.theme) parsedItems.push('主题');
   if (data.lyrics && Object.keys(data.lyrics).length) parsedItems.push('歌词');
   
@@ -293,6 +329,8 @@ function processImportedData(data) {
     if (data.chatHistory) chatHistory = normalizeChatHistoryList(data.chatHistory); if (data.locLibrary) locLibrary = data.locLibrary;
     if (data.pokeLibrary) pokeLibrary = data.pokeLibrary; if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
+    if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
+    if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
     if (data.theme) applyImportedTheme(data.theme);
     if (data.lyrics) {
       Object.keys(data.lyrics).forEach(t => {
@@ -308,6 +346,10 @@ function processImportedData(data) {
   } else if (currentImportType === 'settings') {
     if (data.chatSettings) chatSettings = Object.assign(chatSettings, data.chatSettings);
     if (data.theme) applyImportedTheme(data.theme);
+  } else if (currentImportType === 'favorites') {
+    if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
+  } else if (currentImportType === 'letters') {
+    if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
   }
 
   // 只有真正导入了聊天记录时才替换 IndexedDB 里的历史；
