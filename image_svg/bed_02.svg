@@ -7,20 +7,20 @@
       <stop offset="1" stop-color="#E4D2B8"/>
     </linearGradient>
     <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#A97852"/>
-      <stop offset="1" stop-color="#7A543A"/>
+      <stop offset="0" stop-color="#83867e"/>
+      <stop offset="1" stop-color="#e6e6c1"/>
     </linearGradient>
     <linearGradient id="sheet" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#B9C8D4"/>
-      <stop offset="1" stop-color="#8FA3B4"/>
+      <stop offset="0" stop-color="#545b60"/>
+      <stop offset="1" stop-color="#457aa9"/>
     </linearGradient>
     <linearGradient id="navy" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#F8F2E6"/>
-      <stop offset="1" stop-color="#D9CDB9"/>
+      <stop offset="1" stop-color="#bdcbab"/>
     </linearGradient>
     <linearGradient id="pillow" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFF9EE"/>
-      <stop offset="1" stop-color="#D9CBB6"/>
+      <stop offset="1" stop-color="#e8e6a9"/>
     </linearGradient>
     <radialGradient id="sun" cx="50%" cy="50%" r="50%">
       <stop offset="0" stop-color="#FFE6B0" stop-opacity=".55"/>
@@ -54,7 +54,7 @@
 
   <!-- 床头板 -->
   <rect x="-30" y="72" width="860" height="148" rx="14" fill="url(#wood)"/>
-  <g stroke="#6E4A32" stroke-width="2" opacity=".35">
+  <g stroke="#4e576e" stroke-width="2" opacity=".35">
     <path d="M20 80v132M90 80v132M160 80v132M230 80v132M300 80v132M370 80v132M440 80v132M510 80v132M580 80v132M650 80v132M720 80v132M790 80v132"/>
   </g>
   <path d="M-30 72H830" stroke="#C9A57F" stroke-width="4" opacity=".7"/>
@@ -73,8 +73,8 @@
     <path d="M132 272c36 16 94 16 130 0" fill="none" stroke="#D9CBB6" stroke-width="4" opacity=".75"/>
   </g>
   <g transform="rotate(4 394 250)">
-    <path d="M310 200c18-42 150-42 168 0l-8 112c-34 18-110 18-144 0z" fill="#C97A4E"/>
-    <g stroke="#A65B36" stroke-width="2" opacity=".4">
+    <path d="M310 200c18-42 150-42 168 0l-8 112c-34 18-110 18-144 0z" fill="#87ae88"/>
+    <g stroke="#448b22" stroke-width="2" opacity=".4">
       <path d="M338 194v124M362 188v132M386 186v134M410 188v132M434 194v124M458 202v116"/>
     </g>
     <path d="M338 216c24-16 74-16 98 0" fill="none" stroke="#E3A078" stroke-width="4" opacity=".55"/>
@@ -121,13 +121,13 @@
 
   <!-- 床上的耳机 -->
   <g transform="rotate(8 618 432)">
-    <path d="M580 424c0-46 58-46 58 0" fill="none" stroke="#1B2024" stroke-width="9"/>
-    <path d="M586 420c2-34 44-34 46 0" fill="none" stroke="#3A444C" stroke-width="3" opacity=".6"/>
-    <rect x="568" y="414" width="24" height="42" rx="9" fill="#1B2024"/>
-    <rect x="624" y="414" width="24" height="42" rx="9" fill="#1B2024"/>
+    <path d="M580 424c0-46 58-46 58 0" fill="none" stroke="#2d4559" stroke-width="9"/>
+    <path d="M586 420c2-34 44-34 46 0" fill="none" stroke="#4b6172" stroke-width="3" opacity=".6"/>
+    <rect x="568" y="414" width="24" height="42" rx="9" fill="#2a3c4a"/>
+    <rect x="624" y="414" width="24" height="42" rx="9" fill="#2a3c4a"/>
     <rect x="574" y="422" width="12" height="26" rx="5" fill="#C9BFA8"/>
     <rect x="630" y="422" width="12" height="26" rx="5" fill="#C9BFA8"/>
-    <path d="M636 454c18 10 22 26 20 44" fill="none" stroke="#1B2024" stroke-width="3" stroke-linecap="round"/>
+   
   </g>
 
   <!-- 床上的书 -->
