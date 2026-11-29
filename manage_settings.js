@@ -435,6 +435,10 @@ if (saveSettingsBtn) {
     const bootTintBox = document.getElementById('setBootTint');
     if (bootTintBox) chatSettings.bootTint = bootTintBox.checked;
 
+    const decorationsBox = document.getElementById('setDecorations');
+    if (decorationsBox) chatSettings.decorations = decorationsBox.checked;
+    if (typeof applyDecorationsSetting === 'function') applyDecorationsSetting();
+
     // 暂存的图片正式写入
     if (pendingSettings) {
       if (pendingSettings.otherAvatar !== undefined) chatSettings.otherAvatar = pendingSettings.otherAvatar;
@@ -512,6 +516,8 @@ const moodBoxEl = document.getElementById('setMoodEnabled');
 if (moodBoxEl) moodBoxEl.addEventListener('change', markSettingsDirty);
 const bootTintBoxEl = document.getElementById('setBootTint');
 if (bootTintBoxEl) bootTintBoxEl.addEventListener('change', markSettingsDirty);
+const decorationsBoxEl = document.getElementById('setDecorations');
+if (decorationsBoxEl) decorationsBoxEl.addEventListener('change', markSettingsDirty);
 // 图标色调：原色 / 柔和 / 跟随配色
 const iconTintSeg = document.getElementById('iconTintSeg');
 function renderIconTintSeg() {

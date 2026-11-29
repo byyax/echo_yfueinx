@@ -23,6 +23,11 @@ function gameHimName() {
   return (typeof chatSettings !== 'undefined' && chatSettings.otherName) ? chatSettings.otherName : '他';
 }
 
+function gameMyNickname() {
+  if (typeof myCallName === 'function') return myCallName();
+  return (typeof chatSettings !== 'undefined' && chatSettings.myName) ? chatSettings.myName : '你';
+}
+
 function lastGameInviteAt() {
   try { return parseInt(localStorage.getItem(GAME_INVITE_KEY) || '0', 10) || 0; } catch (e) { return 0; }
 }
@@ -158,22 +163,33 @@ function submitGuess() {
   gameLater(() => {
     if (value === guessState.target) {
       guessState.done = true;
+      const hitLines = [
+        `猜中了，就是 ${guessState.target}。`,
+        `厉害，${guessState.target}，被你找到了。`,
+        `对，就是 ${guessState.target}。`,
+        `这都能猜到，${guessState.target}。`
+      ];
       setGameStage('🎉', 'game-pop', `猜中了！是 ${guessState.target}`);
-      gameLog('gameGuessLog', `${gameHimName()}：猜中了，就是 ${guessState.target}。`);
+      gameLog('gameGuessLog', `${gameHimName()}：${gamePick(hitLines)}`);
       if (hint) hint.textContent = `猜中了！用了 ${guessState.tries} 次。`;
       if (typeof boostMood === 'function') boostMood('happy', 1.1, 2 * 60000);
     } else {
       const tooHigh = value > guessState.target;
       const emoji = tooHigh ? '⬇️' : '⬆️';
       const replies = tooHigh
-        ? ['大了。', '有点大，再小一点。', '高了。']
-        : ['小了。', '再大一点。', '低了。'];
+        ? ['大了。', '有点大，再小一点。', '高了。', '往上了一点，再收收。', '不是这个，往小猜。']
+        : ['小了。', '再大一点。', '低了。', '还差一点，往大猜。', '不是这个，再大胆点。'];
       setGameStage(emoji, 'game-pop', tooHigh ? '大了' : '小了');
-      gameLog('gameGuessLog', `${gameHimName()}：${replies[Math.floor(Math.random() * replies.length)]}`);
+      gameLog('gameGuessLog', `${gameHimName()}：${gamePick(replies)}`);
       if (guessState.tries >= 7) {
         guessState.done = true;
+        const failLines = [
+          `七次到了，答案是 ${guessState.target}。`,
+          `没猜中，答案是 ${guessState.target}。`,
+          `差一点，答案其实是 ${guessState.target}。`
+        ];
         setGameStage('💤', 'game-pop', `答案是 ${guessState.target}`);
-        gameLog('gameGuessLog', `${gameHimName()}：七次到了，答案是 ${guessState.target}。`);
+        gameLog('gameGuessLog', `${gameHimName()}：${gamePick(failLines)}`);
         if (hint) hint.textContent = `没猜中，答案是 ${guessState.target}。`;
       } else if (hint) {
         hint.textContent = `还剩 ${7 - guessState.tries} 次机会。`;
@@ -188,6 +204,14 @@ function submitGuess() {
 const RPS_NAMES = { rock: '石头', scissors: '剪刀', paper: '布' };
 const RPS_EMOJI = { rock: '✊', scissors: '✌️', paper: '🖐️' };
 const RPS_WINS = { rock: 'scissors', scissors: 'paper', paper: 'rock' };
+
+const RPS_ROUND_WIN = ['你赢了。', '这局你厉害。', '我输了。', '被你算到了。'];
+const RPS_ROUND_LOSE = ['我赢了。', '这局我拿下。', '嘿嘿，我赢了。', '你输啦。'];
+const RPS_ROUND_DRAW = ['平局。', '想到一块去了。', '再来一局？'];
+const RPS_FINAL_WIN = ['你赢了！', '这局归你。', '厉害，我认输。'];
+const RPS_FINAL_LOSE = ['我赢了。', '这局我的。', '承让。'];
+const RPS_FINAL_DRAW = ['平局。', '谁也没赢。', '再来一局？'];
+function gamePick(list) { return list[Math.floor(Math.random() * list.length)]; }
 
 function resetRps() {
   clearGameTimers();
@@ -222,22 +246,44 @@ function playRps(player) {
     clearInterval(interval);
     rpsState.round++;
     let result;
-    if (player === him) result = '平局';
-    else if (RPS_WINS[player] === him) { result = '你赢了'; rpsState.me++; }
-    else { result = '他赢了'; rpsState.him++; }
+    let line;
+    let stageEmoji;
+    if (player === him) {
+      result = '平局';
+      line = gamePick(RPS_ROUND_DRAW);
+      stageEmoji = '🤝';
+    } else if (RPS_WINS[player] === him) {
+      result = '你赢了';
+      line = gamePick(RPS_ROUND_WIN);
+      stageEmoji = '🎉';
+      rpsState.me++;
+    } else {
+      result = '我赢了';
+      line = gamePick(RPS_ROUND_LOSE);
+      stageEmoji = '😏';
+      rpsState.him++;
+    }
 
-    const stageEmoji = player === him ? '🤝' : (RPS_WINS[player] === him ? '🎉' : '😤');
     setGameStage(stageEmoji, 'game-pop', result);
     gameLog('gameRpsLog', `我：${RPS_NAMES[player]}`, true);
-    gameLog('gameRpsLog', `${gameHimName()}：${RPS_NAMES[him]}，${result}。`);
+    gameLog('gameRpsLog', `${gameHimName()}：${RPS_NAMES[him]}，${line}`);
 
     const hint = document.getElementById('gameRpsHint');
     if (hint) hint.textContent = `第 ${rpsState.round} 局 · 你 ${rpsState.me} : ${rpsState.him} ${gameHimName()}`;
 
     if (rpsState.round >= 3) {
       rpsState.done = true;
-      const final = rpsState.me > rpsState.him ? '你赢了！' : (rpsState.me < rpsState.him ? `${gameHimName()}赢了。` : '平局。');
-      setGameStage(rpsState.me >= rpsState.him ? '🏆' : '🫠', 'game-pop', final);
+      let final;
+      if (rpsState.me > rpsState.him) {
+        final = gamePick(RPS_FINAL_WIN);
+        setGameStage('🏆', 'game-pop', final);
+      } else if (rpsState.me < rpsState.him) {
+        final = gamePick(RPS_FINAL_LOSE);
+        setGameStage('😏', 'game-pop', final);
+      } else {
+        final = gamePick(RPS_FINAL_DRAW);
+        setGameStage('🤝', 'game-pop', final);
+      }
       gameLog('gameRpsLog', `${gameHimName()}：${final}`);
       if (hint) hint.textContent = `${final} 你 ${rpsState.me} : ${rpsState.him} ${gameHimName()}`;
       if (typeof boostMood === 'function') {

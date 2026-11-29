@@ -175,6 +175,15 @@ if (!chatSettings.otherName) chatSettings.otherName = '小云';
 if (!chatSettings.myName) chatSettings.myName = '你';
 if (!Array.isArray(chatSettings.myNicknames)) chatSettings.myNicknames = [];
 if (!Array.isArray(chatSettings.otherNicknames)) chatSettings.otherNicknames = [];
+
+// 他叫我时用的称呼：优先从我的昵称里随机取，没有昵称才用名字。
+function myCallName() {
+  const list = (Array.isArray(chatSettings.myNicknames) ? chatSettings.myNicknames : [])
+    .map(n => String(n == null ? '' : n).trim())
+    .filter(Boolean);
+  if (list.length) return list[Math.floor(Math.random() * list.length)];
+  return chatSettings.myName || '你';
+}
 if (!chatSettings.signature) chatSettings.signature = '我喜欢夏天和你淋雨。';
 // 拍一拍：迁移新字段（原来是 myPat/hisPat，现在是 myPatAction + myPatSuffix）
 if (!chatSettings.myPatAction) chatSettings.myPatAction = '拍了拍';
@@ -185,6 +194,7 @@ if (chatSettings.sigTimer === undefined || chatSettings.sigTimer < 15) chatSetti
 if (chatSettings.autoReplyTime === undefined) chatSettings.autoReplyTime = 0;
 if (chatSettings.autoReplyCount === undefined) chatSettings.autoReplyCount = 1;
 if (chatSettings.moodEnabled === undefined) chatSettings.moodEnabled = true;
+if (chatSettings.decorations === undefined) chatSettings.decorations = true;
 if (chatSettings.showTyping === undefined) chatSettings.showTyping = true;
 if (chatSettings.readReceipts === undefined) chatSettings.readReceipts = false;
 if (chatSettings.notifications === undefined) chatSettings.notifications = false;

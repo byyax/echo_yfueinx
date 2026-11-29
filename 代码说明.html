@@ -158,6 +158,7 @@
 <ul>
 <li>内置歌在 <code>chat_music.js</code> → <code>MUSIC_LIBRARY</code>；</li>
 <li><code>share_songs.js</code> → <code>SHARE_ONLY_SONGS</code> 只用于聊天分享，不进入播放器；卡片带 <code>noPlay: true</code>，显示歌词但不播放；</li>
+<li>歌词卡由 <code>chat_core.js</code> 的 <code>formatLyricLines()</code> 按中英文标点和 <code>/</code>、<code>／</code> 换行；<code>.music-lyric</code> 固定最大高度并在内部滚动，超过 10 行会显示「↕ 上下滑动查看」；</li>
 <li>有 <code>src</code> 的走 <code>&lt;audio&gt;</code> 真播，没有 <code>src</code> 的走模拟计时；</li>
 <li>本地导入的 mp3 存在 IndexedDB，播放时生成临时 URL；</li>
 <li>歌词优先顺序：歌曲自带 <code>lines</code> → 自己导入的 <code>echo_lyric_歌名</code> → <code>music_lyrics.js</code> 的 <code>BUILTIN_LYRICS</code>。</li>
@@ -178,7 +179,7 @@
 <hr>
 <h2>四、数据模型</h2>
 <h3>1. localStorage 键</h3>
-<table><thead><tr><th>键</th><th>内容</th></tr></thead><tbody><tr><td><code>chat_settings</code></td><td>所有设置</td></tr><tr><td><code>chat_contents</code> / <code>chat_tags</code></td><td>字卡、标签</td></tr><tr><td><code>my_emojis</code></td><td>我的表情</td></tr><tr><td><code>loc_library</code> / <code>poke_library</code> / <code>signature_library</code> / <code>interact_library</code></td><td>位置、拍一拍、签名、互动</td></tr><tr><td><code>pay_password</code></td><td>支付密码</td></tr><tr><td><code>echo_lyric_歌名</code></td><td>导入的歌词</td></tr><tr><td><code>echo_play_mode</code> / <code>echo_last_song</code></td><td>播放模式、上次听的歌</td></tr><tr><td><code>export_media</code></td><td>导出是否带图片</td></tr><tr><td><code>echo_mood_seen_at</code> / <code>echo_mood_return_at</code></td><td>情绪池的在线时间、久别冷却</td></tr><tr><td><code>echo_favorites</code> / <code>echo_letters</code> / <code>echo_letter_meta</code></td><td>收藏、信件、下次自动来信时间</td></tr></tbody></table>
+<table><thead><tr><th>键</th><th>内容</th></tr></thead><tbody><tr><td><code>chat_settings</code></td><td>所有设置</td></tr><tr><td><code>chat_contents</code> / <code>chat_tags</code></td><td>字卡、标签</td></tr><tr><td><code>my_emojis</code></td><td>我的表情</td></tr><tr><td><code>loc_library</code> / <code>poke_library</code> / <code>signature_library</code> / <code>interact_library</code></td><td>位置、拍一拍、签名、互动</td></tr><tr><td><code>pay_password</code></td><td>支付密码</td></tr><tr><td><code>echo_lyric_歌名</code></td><td>导入的歌词</td></tr><tr><td><code>echo_play_mode</code> / <code>echo_last_song</code></td><td>播放模式、上次听的歌</td></tr><tr><td><code>export_media</code></td><td>导出是否带图片</td></tr><tr><td><code>echo_mood_seen_at</code> / <code>echo_mood_return_at</code></td><td>情绪池的在线时间、久别冷却</td></tr><tr><td><code>echo_chat_draft</code></td><td>聊天输入框草稿</td></tr><tr><td><code>echo_letter_draft_*</code></td><td>写信草稿（新信 / 每封回信分开）</td></tr><tr><td><code>echo_favorites</code> / <code>echo_letters</code> / <code>echo_letter_meta</code></td><td>收藏、信件、下次自动来信时间</td></tr></tbody></table>
 <h3>1.1 IndexedDB</h3>
 <table><thead><tr><th>库 / 表</th><th>内容</th></tr></thead><tbody><tr><td><code>echo_history</code> → <code>history</code> → <code>latest</code></td><td>完整聊天记录数组 <code>{ id: 'latest', list: [...], savedAt }</code></td></tr><tr><td><code>echo_music</code></td><td>本地导入的音乐</td></tr><tr><td><code>echo_chat_backup</code></td><td>v13 旧备份库，只在首次升级时读取，迁移成功后删除</td></tr></tbody></table>
 <p><code>localStorage.chat_history</code> 只作为 v13 升级来源，v14 正常运行时不写入这个键。</p>
@@ -1145,6 +1146,7 @@ debugMoodWeights()</code></pre>
 <li>图片收藏会带上 <code>caption</code>；如果图片没有 caption，会找紧挨着下一条文字；收藏文字时如果上一条是图片，会绑定为图片收藏；</li>
 <li>歌词卡收藏 <code>kind: 'lyric'</code>，歌词本就是这个类型的筛选视图，不另建第二份歌词库；</li>
 <li>分类标签会显示数量；收藏不再显示红点；</li>
+<li>昵称调用：<code>data.js</code> 的 <code>myCallName()</code> 优先从 <code>chatSettings.myNicknames</code> 随机取，拍一拍、游戏邀请、信件称呼共用；<code>letters.js</code> 的 <code>myLetterNames()</code> 也优先返回昵称，没有昵称才用 <code>myName</code>；</li>
 <li><code>favoritePreview()</code> 给文字和歌词正文加上 <code>.fav-qmark</code> 前后双引号；卡片用 <code>.fav-kind-text</code> / <code>.fav-kind-lyric</code> 区分类别，样式在 <code>style.css</code> 的 <code>.fav-card</code> / <code>.fav-qmark</code>；</li>
 <li>导出/导入类型增加 <code>favorites</code>，全部数据也包含。</li>
 </ul>
@@ -1155,8 +1157,10 @@ debugMoodWeights()</code></pre>
 <li>他自动来信间隔 3～7 天，有未读信也继续发；</li>
 <li>正文只从 <code>contents</code> 里的文字字卡抽取 15～25 条（不足时用全部），每条后面补一个空格；称呼、开头、落款、日期是格式；</li>
 <li><code>letterBodyHtml()</code> 按换行把正文拆成 <code>.letter-paragraph</code>，每段 <code>text-indent: 2em</code>，所以每段开头都会空两格；</li>
-<li>回信使用 <code>replyTo</code> 关联上一封，写信界面和信件详情都会显示「上一封信」引用块；</li>
+<li>回信使用 <code>replyTo</code> 关联上一封，写信界面和信件详情都会显示「上一封信」引用块；<code>bindLetterQuoteLinks()</code> 给引用块绑定双击展开/收起和长按跳转；长按用 <code>letterNavStack</code> 记录来路，底部「返回上一封」逐层返回；写信页只绑定双击展开，不跳转；</li>
 <li><code>showLetterNotice(letterId)</code> 在聊天页浮出黑色提示条 <code>#letterNotice</code>，9 秒后由 <code>hideLetterNotice()</code> 淡出；点提示会 <code>openLettersPage()</code> 并打开对应信件；已在收信存笺页时不弹；</li>
+<li>信纸右下角是 <code>.letter-postmark</code> 内联 SVG：双圆环 + POST/MAIL + 三条波浪线，颜色跟随 <code>--primary-rgb</code>，<code>mix-blend-mode</code> 做邮戳压印感；</li>
+<li>情绪轻量关联：<code>createIncomingLetter()</code> 收到信时 <code>boostMoodQuiet('happy', 1.04)</code> + <code>boostMoodQuiet('intimate', 1.06)</code>；<code>sendLetter()</code> 寄出时 <code>boostMoodQuiet('intimate', 1.05)</code>；都不强制刷新情绪；</li>
 <li>导出/导入类型增加 <code>letters</code>，全部数据也包含；</li>
 <li>调试：<code>echoDebug.letterAuto()</code>、<code>letterToMe()</code>、<code>letterReply()</code>、<code>letterList()</code>。</li>
 </ul>
@@ -1165,7 +1169,8 @@ debugMoodWeights()</code></pre>
 <li><code>chat_games.js</code> 负责猜数字、猜拳和游戏邀请；</li><li><code>game_result_replies.js</code> 存每个游戏的接受/拒绝后续，接受和拒绝都会回一句内置文案；</li>
 <li>进入先显示 <code>gameLobby</code> 选择卡片，选中后 <code>showGame()</code>；<code>gameStageEmoji</code> 用 <code>game-bounce</code> / <code>game-pop</code> / <code>game-shake</code> 做动画；</li>
 <li>猜数字状态在内存里，1～100，7 次机会；猜拳三局两胜；</li>
-<li>邀请类型是 <code>gameinvite</code>，带 <code>game</code> / <code>gameName</code> / <code>isOpened</code> / <code>isRejected</code>；</li>
+<li>猜拳胜负台词在 <code>RPS_ROUND_WIN</code> / <code>RPS_ROUND_LOSE</code> / <code>RPS_ROUND_DRAW</code> 和 <code>RPS_FINAL_*</code> 里，以他的口吻说「我赢了 / 你赢了」，不会再用「他赢了」；猜数字的提示和失败台词也有多组随机；</li>
+<li>邀请类型是 <code>gameinvite</code>，带 <code>game</code> / <code>gameName</code> / <code>isOpened</code> / <code>isRejected</code>；邀请弹窗用 <code>gameMyNickname()</code> 从 <code>chatSettings.myNicknames</code> 随机取昵称，没有昵称才退回 <code>myName</code>；</li>
 <li>拒绝走 <code>rejectGameInvite()</code>，只 <code>boostMood('sad', ...)</code>，不 <code>pushMoodEvent</code>，所以不会强制显示失落；</li>
 <li>接受后 <code>finishOpenCard()</code> 打开 <code>openGameModal()</code>；</li>
 <li>调试：<code>echoDebug.gameInvite()</code>、<code>echoDebug.game('guess')</code>。</li>
@@ -1178,10 +1183,15 @@ debugMoodWeights()</code></pre>
 <li>他的每日心情用 <code>pickMoodTier(moodWeights())</code>，随记从 <code>contents</code> 的文字字卡抽 1～2 句；</li>
 <li>天气按月份分季节，用 <code>CALENDAR_SEASON_WEATHER</code> 加权模拟；</li>
 <li>第一次打开当天会通过 <code>maybeShowCalendarPopup()</code> 显示一次弹窗，键是 <code>echo_calendar_popup_date</code>；传 <code>true</code> 会强制显示，跳过“一天一次”和页面隐藏检查，调试命令 <code>echoDebug.calendarPopup()</code> 走的就是这个入口；</li>
+<li>日程提醒由 <code>calendarCheckReminders()</code> 每 30 秒检查一次当天未完成日程；开始前 0～10 分钟会排队显示 <code>#scheduleReminderModal</code>，已提醒的键存在 <code>echo_calendar_reminded</code>，同一日程不会重复弹；页面隐藏时跳过；提醒语从 <code>SCHEDULE_REMINDER_LINES</code> 的 6 条里随机取，左侧头像用 <code>chatSettings.otherAvatar</code>，从提醒进日历会切到「当天日程」页；<code>calendarReminderPreview()</code> 供调试预览；</li>
 <li>详情弹窗顶部是 <code>.calendar-modal-hero</code>（渐变 + 装饰圆环 + 天气胶囊），今日弹窗是 <code>.calendar-popup-hero</code> 和 <code>.calendar-popup-note-wrap</code>，配色全部用 <code>--primary</code> / <code>--primary-rgb</code> / <code>--primary-light</code>，深浅色都适配；</li>
 <li>日程只做单日事项，<code>events[]</code> 里有 <code>time</code> / <code>text</code> / <code>done</code>；</li>
-<li>导出/导入类型增加 <code>calendar</code>，全部数据也包含；</li>
-<li>调试：<code>echoDebug.calendar()</code>、<code>calendarDay('YYYY-MM-DD')</code>、<code>calendarPopup()</code>。</li>
+<li>纪念日 / 倒数日存在 <code>calendarData.__anniversaries</code>，和日历共用 <code>echo_calendar</code>；<code>annual</code> 存 <code>month/day</code> 按年循环，<code>countdown</code> 存 <code>year/month/day</code> 一次性倒数；<code>category</code> 分 <code>birthday</code> / <code>together</code> / <code>custom</code>；<code>calendarAnniversaryInfo()</code> 计算剩余天数，<code>calendarAnniversaryMatches()</code> 给月历打小圆点，<code>calendarRenderAnniversaries()</code> 渲染下半部分票根卡片；</li>
+<li>当天贺卡由 <code>calendarCheckAnniversaryPopup()</code> 检查，已弹过的键存在 <code>echo_calendar_anniv_popup</code>；<code>showAnniversaryPopup()</code> 按类型取 <code>ANNIVERSARY_LINES</code> 文案和 <code>ANNIVERSARY_EMOJIS</code>，生日用 <code>boostMood</code> 提高开心/激动，其他类型用 <code>boostMoodQuiet</code>；约 55% 追加一条主字卡；<code>calendarAnniversaryPreview(kind)</code> 供调试预览；</li>
+<li>装饰：<code>calendarUpdateDayDecor()</code> 当天有纪念日时给 <code>.app</code> 加 <code>anniv-day</code>，CSS 只给最后一条气泡右上角加一个小 ✦；<code>router.js</code> 按月份设置 <code>data-season</code>，签名栏 <code>::before</code> 随春/夏/秋/冬切换 ❀ / ☼ / ❧ / ❄；</li>
+<li>装饰开关：<code>chatSettings.decorations</code> 默认 <code>true</code>，<code>applyDecorationsSetting()</code> 切换 <code>html.decor-off</code>；CSS 在 <code>decor-off</code> 下隐藏签名季节符号和纪念日气泡 ✦；设置页 <code>#setDecorations</code> 保存到设置；</li>
+<li>导出/导入类型增加 <code>calendar</code>，全部数据也包含；纪念日会跟着 <code>calendarData</code> 一起导出/导入/清空；</li>
+<li>调试：<code>echoDebug.calendar()</code>、<code>calendarDay('YYYY-MM-DD')</code>、<code>calendarPopup()</code>、<code>anniversaryPreview('birthday')</code>。</li>
 </ul>
 </body>
 </html>

@@ -32,9 +32,11 @@
       ['echoDebug.game("guess")', '直接打开小游戏（guess / rps）'],
       ['echoDebug.gameReply("accept", "guess")', '直接发一条游戏接受/拒绝后续'],
       ['echoDebug.favorites()', '查看收藏列表'],
-      ['echoDebug.calendar()', '打开日历 / 心情页'],
+      ['echoDebug.calendar()', '打开心情日历页'],
       ['echoDebug.calendarDay("2026-11-29")', '打开某一天的详情'],
-      ['echoDebug.calendarPopup()', '立即显示今天的心情弹窗'],
+      ['echoDebug.calendarPopup()', '强制显示今日心情弹窗'],
+      ['echoDebug.calendarReminder()', '预览日程提前提醒'],
+      ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
       ['echoDebug.online()', '切成在线'],
       ['echoDebug.offlineAuto()', '立即发一条离线自动回复'],
       ['echoDebug.offlineReturn()', '立即模拟离线回来'],
@@ -119,6 +121,14 @@
   };
   E.calendarPopup = function () {
     if (typeof maybeShowCalendarPopup === 'function') { maybeShowCalendarPopup(true); return '已强制显示今日心情弹窗'; }
+    return 'calendar.js 没有加载';
+  };
+  E.calendarReminder = function () {
+    if (typeof calendarReminderPreview === 'function') return calendarReminderPreview();
+    return 'calendar.js 没有加载';
+  };
+  E.anniversaryPreview = function (kind) {
+    if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);
     return 'calendar.js 没有加载';
   };
   E.calendarToday = function () {

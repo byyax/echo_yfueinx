@@ -20,6 +20,40 @@ let currentLetterTab = 'inbox';
 let currentLetterId = null;
 let composeReplyTo = null;
 let letterTicker = null;
+let letterNavStack = [];
+
+const LETTER_DRAFT_PREFIX = 'echo_letter_draft_';
+function letterDraftKey(replyTo) {
+  return LETTER_DRAFT_PREFIX + (replyTo || 'new');
+}
+function saveLetterDraft() {
+  const body = document.getElementById('letterBodyInput');
+  const opening = document.getElementById('letterOpening');
+  const to = document.getElementById('letterToName');
+  const data = {
+    to: to ? to.value : '',
+    opening: opening ? opening.value : '',
+    body: body ? body.value : ''
+  };
+  try {
+    if (data.body.trim() || data.opening.trim()) {
+      localStorage.setItem(letterDraftKey(composeReplyTo), JSON.stringify(data));
+    } else {
+      localStorage.removeItem(letterDraftKey(composeReplyTo));
+    }
+  } catch (e) {}
+}
+function loadLetterDraft(replyTo) {
+  try {
+    const raw = localStorage.getItem(letterDraftKey(replyTo));
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+function clearLetterDraft(replyTo) {
+  try { localStorage.removeItem(letterDraftKey(replyTo)); } catch (e) {}
+}
 
 const LETTER_OPENINGS = [
   '见字如面。',
@@ -48,7 +82,11 @@ function randomLetterName(list, fallback) {
 }
 
 function myLetterNames() {
-  return [chatSettings.myName].concat(Array.isArray(chatSettings.myNicknames) ? chatSettings.myNicknames : []).filter(Boolean);
+  const nicknames = (Array.isArray(chatSettings.myNicknames) ? chatSettings.myNicknames : [])
+    .map(n => String(n == null ? '' : n).trim())
+    .filter(Boolean);
+  if (nicknames.length) return nicknames;
+  return [chatSettings.myName || '你'];
 }
 function hisLetterNames() {
   return [chatSettings.otherName].concat(Array.isArray(chatSettings.otherNicknames) ? chatSettings.otherNicknames : []).filter(Boolean);
@@ -108,6 +146,10 @@ function createIncomingLetter(opts = {}) {
     replyTo: opts.replyTo || null
   };
   letters.unshift(letter);
+  if (typeof boostMoodQuiet === 'function') {
+    boostMoodQuiet('happy', 1.04, 3 * 60000);
+    boostMoodQuiet('intimate', 1.06, 4 * 60000);
+  }
   return letter;
 }
 
@@ -202,15 +244,56 @@ function quotedLetter(l) {
   return letters.find(x => x.id === l.replyTo) || null;
 }
 
-function renderLetterQuote(l) {
+function renderLetterQuote(l, opts) {
   const prev = quotedLetter(l);
   if (!prev) return '';
   const text = String(prev.body || '').replace(/\s+/g, ' ').trim();
   const excerpt = text.length > 90 ? text.slice(0, 90) + '…' : text;
-  return `<div class="letter-quote">
-    <div class="letter-quote-head">上一封信 · ${letterEscape(prev.signature || '')}</div>
+  const hint = (opts && opts.hint) ? opts.hint : '双击展开 · 长按跳转';
+  return `<div class="letter-quote" data-letter-quote-id="${letterEscape(prev.id)}" data-quote-hint="${letterEscape(hint)}">
+    <div class="letter-quote-head"><span>上一封信 · ${letterEscape(prev.signature || '')}</span><span class="letter-quote-hint">${letterEscape(hint)}</span></div>
     <div class="letter-quote-text">${letterEscape(prev.salutation || '')}：${letterEscape(excerpt)}</div>
+    <div class="letter-quote-full">
+      <div class="letter-quote-full-salutation">${letterEscape(prev.salutation || '你')}：</div>
+      <div class="letter-quote-full-opening">${letterEscape(prev.opening || '见字如面。')}</div>
+      <div class="letter-quote-full-body">${letterBodyHtml(prev.body)}</div>
+      <div class="letter-quote-full-sign">${letterEscape(prev.signature || '')}<br>${letterEscape(prev.dateText || formatLetterDate(prev.createdAt))}</div>
+    </div>
   </div>`;
+}
+
+function bindLetterQuoteLinks(container) {
+  if (!container) return;
+  const allowJump = container.id !== 'letterComposeQuote';
+  container.querySelectorAll('[data-letter-quote-id]').forEach(el => {
+    if (el.dataset.quoteBound) return;
+    el.dataset.quoteBound = '1';
+    const id = el.dataset.letterQuoteId;
+    if (!id) return;
+    const hintEl = el.querySelector('.letter-quote-hint');
+    const baseHint = el.dataset.quoteHint || '双击展开 · 长按跳转';
+    const toggle = () => {
+      const expanded = el.classList.toggle('expanded');
+      if (hintEl) hintEl.textContent = expanded ? '双击收起' : baseHint;
+    };
+    let timer = null;
+    const clear = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+    };
+    const jump = () => {
+      clear();
+      openLetter(id, { push: true });
+    };
+    el.ondblclick = e => { e.preventDefault(); toggle(); };
+    if (allowJump) {
+      el.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        clear();
+        timer = setTimeout(jump, 550);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => el.addEventListener(ev, clear));
+    }
+  });
 }
 
 function letterBodyHtml(text) {
@@ -229,7 +312,20 @@ function renderLetterPaper(l) {
     <div class="letter-salutation">${letterEscape(l.salutation || '你')}：</div>
     <div class="letter-opening">${letterEscape(l.opening || '见字如面。')}</div>
     <div class="letter-body">${letterBodyHtml(l.body)}</div>
-    <div class="letter-sign">${letterEscape(l.signature || '')}<br>${letterEscape(l.dateText || formatLetterDate(l.createdAt))}</div>
+    <div class="letter-sign">
+      <div class="letter-sign-text">${letterEscape(l.signature || '')}<br>${letterEscape(l.dateText || formatLetterDate(l.createdAt))}</div>
+      <svg class="letter-postmark" viewBox="0 0 190 72" aria-hidden="true">
+        <circle cx="38" cy="36" r="29"/>
+        <circle class="dashed" cx="38" cy="36" r="23"/>
+        <text x="38" y="33" text-anchor="middle">POST</text>
+        <text class="postmark-small" x="38" y="42" text-anchor="middle">MAIL</text>
+        <g class="postmark-waves">
+          <path d="M74 24 Q 82 19 90 24 T 106 24 T 122 24 T 138 24 T 154 24 T 170 24 T 186 24"/>
+          <path d="M74 34 Q 82 29 90 34 T 106 34 T 122 34 T 138 34 T 154 34 T 170 34 T 186 34"/>
+          <path d="M74 44 Q 82 39 90 44 T 106 44 T 122 44 T 138 44 T 154 44 T 170 44 T 186 44"/>
+        </g>
+      </svg>
+    </div>
   </div>`;
 }
 
@@ -271,9 +367,20 @@ function renderLettersPage() {
   });
 }
 
-function openLetter(id) {
+function updateLetterBackBtn() {
+  const btn = document.getElementById('letterBackBtn');
+  if (btn) btn.style.display = letterNavStack.length ? 'inline-flex' : 'none';
+}
+
+function openLetter(id, opts) {
+  const options = opts || {};
   const l = letters.find(x => x.id === id);
   if (!l) return;
+  if (options.push) {
+    if (currentLetterId && currentLetterId !== id) letterNavStack.push(currentLetterId);
+  } else if (!options.restore) {
+    letterNavStack = [];
+  }
   currentLetterId = id;
   if (l.from === 'him' && !l.read) {
     l.read = true;
@@ -284,16 +391,30 @@ function openLetter(id) {
   if (title) title.textContent = l.from === 'me' ? '我寄出的信' : '他寄来的信';
   const body = document.getElementById('letterDetailBody');
   if (body) body.innerHTML = renderLetterPaper(l);
+  bindLetterQuoteLinks(body);
   const replyBtn = document.getElementById('replyLetterBtn');
   if (replyBtn) replyBtn.style.display = l.from === 'him' ? 'inline-flex' : 'none';
+  updateLetterBackBtn();
   const modal = document.getElementById('letterDetailModal');
   if (modal) modal.classList.add('show');
+}
+
+function letterGoBack() {
+  let prev = null;
+  while (letterNavStack.length) {
+    const id = letterNavStack.pop();
+    if (letters.find(x => x.id === id)) { prev = id; break; }
+  }
+  if (prev) openLetter(prev, { restore: true });
+  else updateLetterBackBtn();
 }
 
 function closeLetterDetail() {
   const modal = document.getElementById('letterDetailModal');
   if (modal) modal.classList.remove('show');
   currentLetterId = null;
+  letterNavStack = [];
+  updateLetterBackBtn();
 }
 
 function updateComposeFrame() {
@@ -306,7 +427,7 @@ function updateComposeFrame() {
   if (quoteBox) {
     const prev = composeReplyTo ? letters.find(x => x.id === composeReplyTo) : null;
     if (prev) {
-      quoteBox.innerHTML = renderLetterQuote({ replyTo: prev.id });
+      quoteBox.innerHTML = renderLetterQuote({ replyTo: prev.id }, { hint: '双击展开' });
       quoteBox.style.display = 'block';
     } else {
       quoteBox.innerHTML = '';
@@ -328,9 +449,17 @@ function openCompose(replyTo) {
   if (opening) opening.value = '见字如面。';
   const body = document.getElementById('letterBodyInput');
   if (body) body.value = '';
+  const draft = loadLetterDraft(composeReplyTo);
+  if (draft) {
+    if (select && draft.to) select.value = draft.to;
+    if (opening && draft.opening) opening.value = draft.opening;
+    if (body && draft.body) body.value = draft.body;
+    if (draft.body && draft.body.trim()) showToast('已恢复上次草稿');
+  }
   const title = document.getElementById('letterComposeTitle');
   if (title) title.textContent = replyTo ? '回信' : '写信';
   updateComposeFrame();
+  bindLetterQuoteLinks(document.getElementById('letterComposeQuote'));
   const modal = document.getElementById('letterComposeModal');
   if (modal) modal.classList.add('show');
   setTimeout(() => { if (body) body.focus(); }, 80);
@@ -367,6 +496,8 @@ function sendLetter() {
     const src = letters.find(x => x.id === composeReplyTo);
     if (src) src.replied = true;
   }
+  if (typeof boostMoodQuiet === 'function') boostMoodQuiet('intimate', 1.05, 4 * 60000);
+  clearLetterDraft(composeReplyTo);
   saveLetters();
   closeCompose();
   currentLetterTab = 'sent';
@@ -414,10 +545,18 @@ function bindLettersPage() {
     openLettersPage();
     if (id) openLetter(id);
   };
+  ['letterToName', 'letterOpening', 'letterBodyInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', saveLetterDraft);
+    el.addEventListener('change', saveLetterDraft);
+  });
   const write = document.getElementById('writeLetterBtn');
   if (write) write.onclick = () => openCompose(null);
   const closeDetail = document.getElementById('closeLetterDetailBtn');
   if (closeDetail) closeDetail.onclick = closeLetterDetail;
+  const backLetter = document.getElementById('letterBackBtn');
+  if (backLetter) backLetter.onclick = letterGoBack;
   const reply = document.getElementById('replyLetterBtn');
   if (reply) reply.onclick = () => {
     const l = letters.find(x => x.id === currentLetterId);

@@ -2,6 +2,8 @@
 // 每个日期一条记录：天气、我的心情、他的心情、随记、当天日程。
 const CALENDAR_KEY = 'echo_calendar';
 const CALENDAR_POPUP_KEY = 'echo_calendar_popup_date';
+const CALENDAR_REMIND_KEY = 'echo_calendar_reminded';
+const ANNIVERSARY_POPUP_KEY = 'echo_calendar_anniv_popup';
 
 let calendarData = {};
 try {
@@ -12,6 +14,8 @@ try {
 let calendarView = new Date();
 let calendarSelectedDate = '';
 let calendarDraft = null;
+let scheduleReminderQueue = [];
+let scheduleReminderOpen = false;
 
 const CALENDAR_MOOD_ORDER = ['calm', 'happy', 'excited', 'intimate', 'jealous', 'irritated', 'sad', 'anxious', 'waiting', 'sleepy', 'playful', 'proud', 'thoughtful', 'restrained'];
 
@@ -46,6 +50,393 @@ function calendarMonthTitle(d) { return `${d.getFullYear()}年${d.getMonth() + 1
 
 function calendarSave() {
   try { localStorage.setItem(CALENDAR_KEY, JSON.stringify(calendarData)); } catch (e) {}
+}
+
+function calEscape(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function calendarAnniversaries() {
+  return Array.isArray(calendarData.__anniversaries) ? calendarData.__anniversaries : [];
+}
+
+const ANNIVERSARY_CATEGORY_LABEL = { birthday: '生日', together: '在一起', custom: '纪念日' };
+const ANNIVERSARY_ICONS = { birthday: '🎂', together: '💞', custom: '✨', countdown: '⏳' };
+const ANNIVERSARY_LINES = {
+  birthday: [
+    '生日快乐，今天要开开心心的。',
+    '又长大一岁，许个愿吧。',
+    '今天你最大，想要什么都可以说。',
+    '蛋糕我记住了，等你来吃。',
+    '希望这一年也比上一年更开心。',
+    '寿星今天不许皱眉。'
+  ],
+  together: [
+    '今天是我们的日子，我记着呢。',
+    '又一起走过一年，之后也继续吧。',
+    '这种日子，我不想忘。',
+    '谢谢你还在我身边。',
+    '今天想多陪你一会儿。',
+    '以后也一起过吧。'
+  ],
+  custom: [
+    '今天是个值得记住的日子。',
+    '我替你记着呢。',
+    '这种小日子，也想和你一起过。',
+    '不用做什么，记得就好。',
+    '今天要顺顺利利的。',
+    '能一起过就很好。'
+  ],
+  countdown: [
+    '到了，就是今天。',
+    '等到了。',
+    '今天终于到了。',
+    '说好的日子，到了。',
+    '记得今天。',
+    '我陪你一起。'
+  ]
+};
+const ANNIVERSARY_EMOJIS = {
+  birthday: ['🎂', '🎉', '🥳'],
+  together: ['💞', '🥰', '✨'],
+  custom: ['✨', '🌿', '💫'],
+  countdown: ['⏳', '✨', '🎈']
+};
+
+function calendarAnniversaryCategory(item) {
+  if (!item) return 'custom';
+  if (item.kind === 'countdown') return 'countdown';
+  if (item.category === 'birthday' || item.category === 'together') return item.category;
+  return 'custom';
+}
+
+function calendarDaysSince(year, month, day) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(year, month - 1, day);
+  return Math.floor((today - start) / 86400000) + 1;
+}
+
+function calendarSaveAnniversaries(list) {
+  calendarData.__anniversaries = Array.isArray(list) ? list : [];
+  calendarSave();
+  renderCalendarGrid();
+}
+
+function calendarDaysUntil(year, month, day) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(year, month - 1, day);
+  return Math.round((target - today) / 86400000);
+}
+
+function calendarAnniversaryInfo(item) {
+  if (!item || !item.month || !item.day) return null;
+  const now = new Date();
+  if (item.kind === 'countdown') {
+    const year = item.year || now.getFullYear();
+    return {
+      days: calendarDaysUntil(year, item.month, item.day),
+      dateLabel: `${year}年${item.month}月${item.day}日`
+    };
+  }
+  let year = now.getFullYear();
+  let days = calendarDaysUntil(year, item.month, item.day);
+  if (days < 0) {
+    year += 1;
+    days = calendarDaysUntil(year, item.month, item.day);
+  }
+  return { days, dateLabel: `${item.month}月${item.day}日` };
+}
+
+function calendarUpdateDayDecor() {
+  const today = calendarTodayKey();
+  const has = calendarAnniversaries().some(item => calendarAnniversaryMatches(item, today));
+  const app = document.querySelector('.app');
+  if (app) app.classList.toggle('anniv-day', has);
+}
+
+function calendarAnniversaryMatches(item, key) {
+  if (!item || !item.month || !item.day) return false;
+  const m = String(item.month).padStart(2, '0');
+  const d = String(item.day).padStart(2, '0');
+  if (item.kind === 'countdown') {
+    return key === `${item.year || new Date().getFullYear()}-${m}-${d}`;
+  }
+  return key.slice(5) === `${m}-${d}`;
+}
+
+function calendarRenderAnniversaries() {
+  const box = document.getElementById('anniversaryList');
+  if (!box) return;
+  const rows = calendarAnniversaries()
+    .map(item => ({ item, info: calendarAnniversaryInfo(item) }))
+    .filter(x => x.info)
+    .sort((a, b) => {
+      if (!!a.item.pinned !== !!b.item.pinned) return a.item.pinned ? -1 : 1;
+      const sa = a.info.days >= 0 ? a.info.days : 100000 + Math.abs(a.info.days);
+      const sb = b.info.days >= 0 ? b.info.days : 100000 + Math.abs(b.info.days);
+      return sa - sb;
+    });
+
+  if (!rows.length) {
+    box.innerHTML = '<div class="anniv-empty">还没有纪念日。<br>生日、在一起的日子、想倒数的事，都可以放在这里。</div>';
+    return;
+  }
+
+  box.innerHTML = rows.map(({ item, info }) => {
+    const today = info.days === 0;
+    const past = info.days < 0;
+    const cat = calendarAnniversaryCategory(item);
+    const num = today ? '今天' : Math.abs(info.days);
+    const unit = today ? '' : (past ? '天前' : '天');
+    let meta = `${cat === 'countdown' ? '倒数日' : ANNIVERSARY_CATEGORY_LABEL[cat]} · ${info.dateLabel}`;
+    if (cat === 'together' && today && item.year) {
+      meta += ` · 第 ${calendarDaysSince(item.year, item.month, item.day)} 天`;
+    }
+    return `<div class="anniv-card${item.pinned ? ' pinned' : ''}" data-anniv-id="${calEscape(item.id)}">
+      <div class="anniv-days"><strong>${num}</strong><span>${unit}</span></div>
+      <div class="anniv-copy">
+        <div class="anniv-name">${calEscape(item.name || '纪念日')}${item.pinned ? ' <span class="anniv-pin-mark">★</span>' : ''}</div>
+        <div class="anniv-meta">${calEscape(meta)}</div>
+      </div>
+      <button type="button" class="anniv-del" data-anniv-del="${calEscape(item.id)}" title="删除">×</button>
+    </div>`;
+  }).join('');
+
+  box.querySelectorAll('[data-anniv-id]').forEach(card => {
+    card.onclick = () => calendarOpenAnniversary(card.dataset.annivId);
+  });
+  box.querySelectorAll('[data-anniv-del]').forEach(btn => {
+    btn.onclick = e => {
+      e.stopPropagation();
+      const id = btn.dataset.annivDel;
+      showConfirm('删除纪念日', '确定删除这个纪念日吗？', () => {
+        calendarSaveAnniversaries(calendarAnniversaries().filter(x => x.id !== id));
+        showToast('已删除纪念日');
+      });
+    };
+  });
+}
+
+let anniversaryEditingId = null;
+let anniversaryKind = 'annual';
+
+function calendarSetAnniversaryKind(kind) {
+  anniversaryKind = kind === 'countdown' ? 'countdown' : 'annual';
+  document.querySelectorAll('[data-anniv-kind]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.annivKind === anniversaryKind);
+  });
+  const wrap = document.getElementById('anniversaryCategoryWrap');
+  if (wrap) wrap.style.display = anniversaryKind === 'countdown' ? 'none' : 'block';
+}
+
+function calendarOpenAnniversary(id) {
+  const item = id ? calendarAnniversaries().find(x => x.id === id) : null;
+  anniversaryEditingId = item ? item.id : null;
+  calendarSetAnniversaryKind(item ? item.kind : 'annual');
+  const title = document.getElementById('anniversaryTitle');
+  if (title) title.textContent = item ? '编辑纪念日' : '添加纪念日';
+  const name = document.getElementById('anniversaryName');
+  if (name) name.value = item ? (item.name || '') : '';
+  const date = document.getElementById('anniversaryDate');
+  if (date) {
+    if (item) {
+      const y = item.year || new Date().getFullYear();
+      date.value = `${y}-${calPad(item.month)}-${calPad(item.day)}`;
+    } else {
+      date.value = calendarTodayKey();
+    }
+  }
+  const catEl = document.getElementById('anniversaryCategory');
+  if (catEl) catEl.value = item && item.category ? item.category : 'custom';
+  const pinned = document.getElementById('anniversaryPinned');
+  if (pinned) pinned.checked = !!(item && item.pinned);
+  const modal = document.getElementById('anniversaryModal');
+  if (modal) modal.classList.add('show');
+  setTimeout(() => { if (name) name.focus(); }, 80);
+}
+
+function calendarCloseAnniversary() {
+  const modal = document.getElementById('anniversaryModal');
+  if (modal) modal.classList.remove('show');
+  anniversaryEditingId = null;
+}
+
+function calendarSaveAnniversary() {
+  const nameEl = document.getElementById('anniversaryName');
+  const dateEl = document.getElementById('anniversaryDate');
+  const name = nameEl ? nameEl.value.trim() : '';
+  const raw = dateEl ? dateEl.value : '';
+  if (!name) return showToast('先写一下名称');
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return showToast('选一个日期');
+  const item = {
+    id: anniversaryEditingId || ('anniv_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+    name,
+    kind: anniversaryKind,
+    category: anniversaryKind === 'countdown' ? 'countdown' : ((document.getElementById('anniversaryCategory') || {}).value || 'custom'),
+    year: Number(m[1]),
+    month: Number(m[2]),
+    day: Number(m[3]),
+    pinned: !!(document.getElementById('anniversaryPinned') || {}).checked
+  };
+  const list = calendarAnniversaries().slice();
+  const idx = list.findIndex(x => x.id === item.id);
+  if (idx >= 0) list[idx] = item; else list.push(item);
+  calendarSaveAnniversaries(list);
+  calendarCloseAnniversary();
+  showToast('纪念日已保存');
+}
+
+let anniversaryPopupQueue = [];
+let anniversaryPopupOpen = false;
+
+function anniversaryPopupStore() {
+  let store = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(ANNIVERSARY_POPUP_KEY));
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) store = raw;
+  } catch (e) {}
+  return store;
+}
+
+function anniversaryPopupSeen(key) {
+  return !!anniversaryPopupStore()[key];
+}
+
+function anniversaryPopupMark(key) {
+  const store = anniversaryPopupStore();
+  const cutoff = Date.now() - 7 * 86400000;
+  store[key] = Date.now();
+  Object.keys(store).forEach(k => { if (!(store[k] > cutoff)) delete store[k]; });
+  try { localStorage.setItem(ANNIVERSARY_POPUP_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function calendarAnniversaryExtra() {
+  const cards = (Array.isArray(contents) ? contents : [])
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim())
+    .map(c => String(c.val).trim())
+    .filter(t => t.length <= 40);
+  if (!cards.length || Math.random() > 0.55) return '';
+  return cards[Math.floor(Math.random() * cards.length)];
+}
+
+function showAnniversaryPopup(item, preview) {
+  const cat = calendarAnniversaryCategory(item);
+  const panel = document.getElementById('anniversaryPopupPanel');
+  const modal = document.getElementById('anniversaryPopupModal');
+  if (!modal || !panel) return;
+  anniversaryPopupOpen = true;
+  panel.classList.toggle('birthday', cat === 'birthday');
+  const icon = document.getElementById('anniversaryPopupIcon');
+  if (icon) icon.textContent = ANNIVERSARY_ICONS[cat] || '✨';
+  const kicker = document.getElementById('anniversaryPopupKicker');
+  if (kicker) {
+    kicker.textContent = cat === 'birthday' ? '生日快乐'
+      : cat === 'together' ? '今天是想记住的日子'
+      : cat === 'countdown' ? '倒数日到了'
+      : '今天是特别的日子';
+  }
+  const name = document.getElementById('anniversaryPopupName');
+  if (name) name.textContent = item.name || '纪念日';
+  const date = document.getElementById('anniversaryPopupDate');
+  if (date) {
+    let text = `${item.month}月${item.day}日`;
+    if (cat === 'together' && item.year) text += ` · 第 ${calendarDaysSince(item.year, item.month, item.day)} 天`;
+    date.textContent = text;
+  }
+  const pool = ANNIVERSARY_LINES[cat] || ANNIVERSARY_LINES.custom;
+  let line = pool[Math.floor(Math.random() * pool.length)];
+  if (Math.random() < 0.3) {
+    const emojis = ANNIVERSARY_EMOJIS[cat] || ANNIVERSARY_EMOJIS.custom;
+    line += ' ' + emojis[Math.floor(Math.random() * emojis.length)];
+  }
+  const text = document.getElementById('anniversaryPopupText');
+  if (text) text.textContent = line;
+  const extra = document.getElementById('anniversaryPopupExtra');
+  if (extra) {
+    const card = calendarAnniversaryExtra();
+    extra.textContent = card ? `他还说：${card}` : '';
+    extra.style.display = card ? 'block' : 'none';
+  }
+  const avatar = document.getElementById('anniversaryPopupAvatar');
+  if (avatar) {
+    const src = (typeof chatSettings !== 'undefined' && chatSettings.otherAvatar) ? chatSettings.otherAvatar : '';
+    avatar.innerHTML = src
+      ? `<img src="${src}" alt="">`
+      : '<img src="icons/icon-heart-192.png" class="default-heart-avatar" alt="">';
+  }
+  if (!preview) {
+    if (cat === 'birthday') {
+      if (typeof boostMood === 'function') {
+        boostMood('happy', 1.4, 5 * 60000);
+        boostMood('excited', 1.2, 4 * 60000);
+      }
+    } else if (cat === 'together') {
+      if (typeof boostMoodQuiet === 'function') {
+        boostMoodQuiet('intimate', 1.15, 5 * 60000);
+        boostMoodQuiet('happy', 1.05, 4 * 60000);
+      }
+    } else if (typeof boostMoodQuiet === 'function') {
+      boostMoodQuiet('happy', 1.03, 3 * 60000);
+    }
+  }
+  modal.classList.add('show');
+}
+
+function closeAnniversaryPopup(go) {
+  const modal = document.getElementById('anniversaryPopupModal');
+  if (modal) modal.classList.remove('show');
+  anniversaryPopupOpen = false;
+  if (go) openCalendarPage();
+  setTimeout(calendarShowNextAnniversaryPopup, 260);
+}
+
+function calendarShowNextAnniversaryPopup() {
+  if (anniversaryPopupOpen) return;
+  if (!anniversaryPopupQueue.length) return;
+  if (document.querySelector('.modal.show')) {
+    setTimeout(calendarShowNextAnniversaryPopup, 2200);
+    return;
+  }
+  const next = anniversaryPopupQueue.shift();
+  if (!next) return;
+  if (!next.preview) anniversaryPopupMark(next.key);
+  showAnniversaryPopup(next.item, next.preview);
+}
+
+function calendarCheckAnniversaryPopup() {
+  if (document.hidden) return;
+  const today = calendarTodayKey();
+  calendarAnniversaries().forEach(item => {
+    if (!calendarAnniversaryMatches(item, today)) return;
+    const key = today + '|' + item.id;
+    if (anniversaryPopupSeen(key)) return;
+    if (anniversaryPopupQueue.some(x => x.key === key)) return;
+    anniversaryPopupQueue.push({ item, key, preview: false });
+  });
+  calendarShowNextAnniversaryPopup();
+}
+
+function calendarAnniversaryPreview(kind) {
+  const cat = ['birthday', 'together', 'custom', 'countdown'].includes(kind) ? kind : 'birthday';
+  const now = new Date();
+  const names = { birthday: '阿桃的生日', together: '在一起', custom: '纪念日', countdown: '旅行' };
+  const item = {
+    id: 'preview',
+    name: names[cat],
+    kind: cat === 'countdown' ? 'countdown' : 'annual',
+    category: cat === 'countdown' ? 'countdown' : cat,
+    month: now.getMonth() + 1,
+    day: now.getDate(),
+    year: cat === 'together' ? now.getFullYear() - 2 : now.getFullYear(),
+    pinned: false
+  };
+  showAnniversaryPopup(item, true);
+  return '已预览：' + cat;
 }
 
 function calendarWeightedPick(weights) {
@@ -265,6 +656,121 @@ function calendarAddEvent() {
   calendarRenderEvents();
 }
 
+function calendarReminderKey(dayKey, ev) {
+  return dayKey + '|' + (ev.id || ((ev.time || '') + '|' + (ev.text || '')));
+}
+
+function calendarReminderStore() {
+  let store = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(CALENDAR_REMIND_KEY));
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) store = raw;
+  } catch (e) {}
+  return store;
+}
+
+function calendarReminderSeen(key) {
+  return !!calendarReminderStore()[key];
+}
+
+function calendarReminderMark(key) {
+  const store = calendarReminderStore();
+  const cutoff = Date.now() - 30 * 86400000;
+  store[key] = Date.now();
+  Object.keys(store).forEach(k => { if (!(store[k] > cutoff)) delete store[k]; });
+  try { localStorage.setItem(CALENDAR_REMIND_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+const SCHEDULE_REMINDER_LINES = [
+  '我怕你忘了，提前提醒你快到时间了。',
+  '快到时间了，我先提醒你一声。',
+  '别忘了看时间，快到点了。',
+  '还有一会儿，记得留意时间。',
+  '提前叫你一下，别错过时间。',
+  '我怕你忙忘了，先来提醒你。'
+];
+
+function scheduleReminderShow(ev, diff) {
+  const modal = document.getElementById('scheduleReminderModal');
+  if (!modal) return;
+  scheduleReminderOpen = true;
+  const title = document.getElementById('scheduleReminderTitle');
+  if (title) title.textContent = diff <= 0 ? '就是现在' : `还有 ${diff} 分钟`;
+  const time = document.getElementById('scheduleReminderTime');
+  if (time) time.textContent = ev.time || '';
+  const text = document.getElementById('scheduleReminderText');
+  if (text) text.textContent = ev.text || '安排';
+  const note = document.getElementById('scheduleReminderNote');
+  if (note) {
+    note.textContent = SCHEDULE_REMINDER_LINES[Math.floor(Math.random() * SCHEDULE_REMINDER_LINES.length)];
+  }
+  const avatar = document.getElementById('scheduleReminderAvatar');
+  if (avatar) {
+    const src = (typeof chatSettings !== 'undefined' && chatSettings.otherAvatar) ? chatSettings.otherAvatar : '';
+    avatar.innerHTML = src
+      ? `<img src="${src}" alt="">`
+      : '<img src="icons/icon-heart-192.png" class="default-heart-avatar" alt="">';
+  }
+  modal.classList.add('show');
+}
+
+function scheduleReminderNext() {
+  if (scheduleReminderOpen) return;
+  const next = scheduleReminderQueue.shift();
+  if (!next) return;
+  if (!next.preview) calendarReminderMark(next.key);
+  scheduleReminderShow(next.ev, next.diff);
+}
+
+function closeScheduleReminder(goCalendar) {
+  const modal = document.getElementById('scheduleReminderModal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  scheduleReminderOpen = false;
+  if (goCalendar) {
+    openCalendarPage();
+    calendarOpenDay(calendarTodayKey());
+    setCalendarDayTab('events');
+  }
+  setTimeout(scheduleReminderNext, 260);
+}
+
+function calendarCheckReminders() {
+  if (document.hidden) return;
+  const today = calendarTodayKey();
+  const day = calendarData[today];
+  if (!day || !Array.isArray(day.events) || !day.events.length) return;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  day.events.forEach(ev => {
+    if (!ev || ev.done || !ev.time) return;
+    const m = String(ev.time).match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return;
+    const start = Number(m[1]) * 60 + Number(m[2]);
+    const diff = start - nowMin;
+    if (diff < 0 || diff > 10) return;
+    const key = calendarReminderKey(today, ev);
+    if (calendarReminderSeen(key)) return;
+    if (scheduleReminderQueue.some(x => x.key === key)) return;
+    scheduleReminderQueue.push({ ev, diff, key, preview: false });
+  });
+  scheduleReminderNext();
+}
+
+function calendarReminderPreview() {
+  const d = new Date(Date.now() + 10 * 60000);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  scheduleReminderQueue.push({
+    ev: { time: `${hh}:${mm}`, text: '测试日程：记得喝水' },
+    diff: 10,
+    key: 'preview',
+    preview: true
+  });
+  scheduleReminderNext();
+  return '已显示日程提醒预览';
+}
+
 function calendarSaveDay() {
   if (!calendarDraft) return;
   const myNote = document.getElementById('calendarMyNote');
@@ -276,6 +782,7 @@ function calendarSaveDay() {
   calendarCloseDay();
   renderCalendarGrid();
   showToast('这一天已保存');
+  calendarCheckReminders();
 }
 
 function renderCalendarTodayCard() {
@@ -302,6 +809,9 @@ function renderCalendarGrid() {
   const title = document.getElementById('calendarMonthTitle');
   if (title) title.textContent = calendarMonthTitle(calendarView);
   renderCalendarTodayCard();
+  calendarRenderAnniversaries();
+  calendarUpdateDayDecor();
+  const anns = calendarAnniversaries();
   const firstDay = new Date(y, m, 1).getDay();
   const days = new Date(y, m + 1, 0).getDate();
   const today = calendarTodayKey();
@@ -314,12 +824,14 @@ function renderCalendarGrid() {
     const him = day && day.him ? day.him : {};
     const weather = day && day.weather ? day.weather.emoji : '';
     const hasEvents = day && Array.isArray(day.events) && day.events.length;
+    const hasAnniv = anns.some(a => calendarAnniversaryMatches(a, key));
     const moods = `${me.emoji || ''}${him.emoji || ''}`;
-    cells.push(`<button class="calendar-day${key === today ? ' today' : ''}${day ? ' has-entry' : ''}" data-cal-date="${key}">
+    cells.push(`<button class="calendar-day${key === today ? ' today' : ''}${day ? ' has-entry' : ''}${hasAnniv ? ' has-anniv' : ''}" data-cal-date="${key}">
       <span class="calendar-day-num">${d}</span>
       <span class="calendar-day-weather">${weather}</span>
       <span class="calendar-day-moods">${moods}</span>
       ${hasEvents ? '<span class="calendar-day-dot"></span>' : ''}
+      ${hasAnniv ? '<span class="calendar-day-anniv"></span>' : ''}
     </button>`);
   }
   while (cells.length % 7 !== 0) cells.push('<div class="calendar-day blank"></div>');
@@ -330,7 +842,10 @@ function renderCalendarGrid() {
 }
 
 function openCalendarPage() {
+  if (typeof closePanels === 'function') closePanels();
   if (typeof switchPage === 'function') switchPage('pageCalendar');
+  const page = document.getElementById('pageCalendar');
+  if (page) page.scrollTop = 0;
   calendarView = new Date();
   renderCalendarGrid();
 }
@@ -393,12 +908,37 @@ function bindCalendarUI() {
     openCalendarPage();
     calendarOpenDay(calendarTodayKey());
   };
+  const reminderLater = document.getElementById('scheduleReminderLater');
+  if (reminderLater) reminderLater.onclick = () => closeScheduleReminder(false);
+  const reminderOpen = document.getElementById('scheduleReminderOpen');
+  if (reminderOpen) reminderOpen.onclick = () => closeScheduleReminder(true);
+  const addAnniv = document.getElementById('calendarAddAnniversaryBtn');
+  if (addAnniv) addAnniv.onclick = () => calendarOpenAnniversary(null);
+  const closeAnniv = document.getElementById('closeAnniversaryBtn');
+  if (closeAnniv) closeAnniv.onclick = calendarCloseAnniversary;
+  const cancelAnniv = document.getElementById('anniversaryCancel');
+  if (cancelAnniv) cancelAnniv.onclick = calendarCloseAnniversary;
+  const saveAnniv = document.getElementById('anniversarySave');
+  if (saveAnniv) saveAnniv.onclick = calendarSaveAnniversary;
+  document.querySelectorAll('[data-anniv-kind]').forEach(btn => {
+    btn.onclick = () => calendarSetAnniversaryKind(btn.dataset.annivKind);
+  });
+  const annivPopupClose = document.getElementById('anniversaryPopupClose');
+  if (annivPopupClose) annivPopupClose.onclick = () => closeAnniversaryPopup(false);
+  const annivPopupGo = document.getElementById('anniversaryPopupGo');
+  if (annivPopupGo) annivPopupGo.onclick = () => closeAnniversaryPopup(true);
 }
 
 bindCalendarUI();
 calendarEnsureDay(calendarTodayKey());
+calendarUpdateDayDecor();
 window.addEventListener('app-revealed', () => setTimeout(maybeShowCalendarPopup, 700), { once: true });
 setTimeout(maybeShowCalendarPopup, 4200);
+setInterval(calendarCheckReminders, 30 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) calendarCheckReminders(); });
+window.addEventListener('app-revealed', () => setTimeout(calendarCheckReminders, 1800), { once: true });
+window.addEventListener('app-revealed', () => setTimeout(calendarCheckAnniversaryPopup, 2600), { once: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(calendarCheckAnniversaryPopup, 900); });
 
 // 数据管理用
 function exportCalendar() { return calendarData; }
@@ -422,3 +962,7 @@ window.openCalendarPage = openCalendarPage;
 window.calendarOpenDay = calendarOpenDay;
 window.maybeShowCalendarPopup = maybeShowCalendarPopup;
 window.calendarToday = calendarToday;
+window.calendarCheckReminders = calendarCheckReminders;
+window.calendarReminderPreview = calendarReminderPreview;
+window.calendarCheckAnniversaryPopup = calendarCheckAnniversaryPopup;
+window.calendarAnniversaryPreview = calendarAnniversaryPreview;

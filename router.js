@@ -1,6 +1,20 @@
+function applyDecorationsSetting() {
+  document.documentElement.classList.toggle('decor-off', chatSettings.decorations === false);
+}
+
+(function setSeason() {
+  const m = new Date().getMonth() + 1;
+  document.documentElement.dataset.season =
+    (m >= 3 && m <= 5) ? 'spring' :
+    (m >= 6 && m <= 8) ? 'summer' :
+    (m >= 9 && m <= 11) ? 'autumn' : 'winter';
+  applyDecorationsSetting();
+})();
+
 function switchPage(pageId) {
   // 离开聊天页时，别让录音在后台继续跑
   if (pageId !== 'pageChat' && typeof cancelVoice === 'function') cancelVoice();
+  if (pageId !== 'pageChat' && typeof closePanels === 'function') closePanels();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const el = document.getElementById(pageId); if(el) el.classList.add('active');
 }
@@ -262,6 +276,8 @@ const menuSettings = document.getElementById('menuSettings'); if(menuSettings) m
   if (moodBox) moodBox.checked = chatSettings.moodEnabled !== false;
   const bootTintBox = document.getElementById('setBootTint');
   if (bootTintBox) bootTintBox.checked = chatSettings.bootTint !== false;
+  const decorationsBox = document.getElementById('setDecorations');
+  if (decorationsBox) decorationsBox.checked = chatSettings.decorations !== false;
   if (typeof renderIconTintSeg === 'function') renderIconTintSeg();
   if (typeof refreshFileLabels === 'function') refreshFileLabels();
 

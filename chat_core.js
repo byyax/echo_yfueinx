@@ -1,5 +1,29 @@
 const chatEl = document.getElementById('chat');
+const CHAT_DRAFT_KEY = 'echo_chat_draft';
 const msgInput = document.getElementById('msgInput');
+try {
+  const draft = localStorage.getItem(CHAT_DRAFT_KEY);
+  if (draft && msgInput && !msgInput.value) msgInput.value = draft;
+} catch (e) {}
+
+function saveChatDraft() {
+  if (!msgInput) return;
+  try {
+    const value = msgInput.value;
+    if (value.trim()) localStorage.setItem(CHAT_DRAFT_KEY, value);
+    else localStorage.removeItem(CHAT_DRAFT_KEY);
+  } catch (e) {}
+}
+
+let chatDraftTimer = null;
+if (msgInput) {
+  msgInput.addEventListener('input', () => {
+    if (chatDraftTimer) clearTimeout(chatDraftTimer);
+    chatDraftTimer = setTimeout(saveChatDraft, 250);
+  });
+}
+window.addEventListener('beforeunload', saveChatDraft);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveChatDraft(); });
 let currentQuote = null;
 let isTyping = false; // 正在输入状态
 let offlineAutoReplyTimer = null;
@@ -145,7 +169,7 @@ function formatLyricLines(text) {
   const src = String(text == null ? '' : text);
   const lines = [];
   let buf = '';
-  const marks = '，。！？；：,.!?;';
+  const marks = '，。！？；：,.!?;/／';
   for (const ch of src) {
     if (ch === '\n' || ch === '\r') {
       if (buf.trim()) lines.push(buf.trim());
@@ -380,7 +404,8 @@ function openOtherCard(time, type) {
   } else if (type === 'gameinvite') {
     mTitle.textContent = '🎲 小游戏邀请';
     mIcon.textContent = '🎲';
-    mName.textContent = `${chatSettings.myName || '你'}，你有没有空陪我玩游戏？`;
+    const inviteName = (typeof gameMyNickname === 'function') ? gameMyNickname() : (chatSettings.myName || '你');
+    mName.textContent = `${inviteName}，你有没有空陪我玩游戏？`;
     btn.textContent = '好呀';
     closeBtn.textContent = '下次吧';
     btn.onclick = () => {
@@ -789,6 +814,12 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
             lyricEl.appendChild(document.createTextNode(line));
           });
           info.appendChild(lyricEl);
+          if (lines.length > 10) {
+            const more = document.createElement('div');
+            more.className = 'music-lyric-more';
+            more.textContent = '↕ 上下滑动查看';
+            info.appendChild(more);
+          }
         }
       }
 
@@ -1050,15 +1081,15 @@ function triggerPat(isMePatting) {
   if (isMePatting) {
     const action = (chatSettings.myPatAction || '拍了拍').trim();
     const suffix = (chatSettings.myPatSuffix || '').trim();
-    patText = `${chatSettings.myName} ${action} ${chatSettings.otherName}${suffix ? ' ' + suffix : ''}`;
+    patText = `${myCallName()} ${action} ${chatSettings.otherName}${suffix ? ' ' + suffix : ''}`;
     const others = document.querySelectorAll('.avatar.other');
     if (others.length > 0) targetAvatar = others[others.length - 1];
   } else {
     if (pokeLibrary.length === 0) {
-      patText = `${chatSettings.otherName} 拍了拍 ${chatSettings.myName}`;
+      patText = `${chatSettings.otherName} 拍了拍 ${myCallName()}`;
     } else {
       const poke = pokeLibrary[Math.floor(Math.random() * pokeLibrary.length)].val
-        .replace(/\[我\]/g, chatSettings.myName)
+        .replace(/\[我\]/g, myCallName())
         .replace(/\[他\]/g, chatSettings.otherName);
       patText = `${chatSettings.otherName} ${poke}`;
     }
@@ -1622,8 +1653,9 @@ scheduleSignatureChange();
 const sendBtn = document.getElementById('sendBtn');
 if(sendBtn) sendBtn.onclick = () => { 
   const text = msgInput.value.trim(); if (!text) return; 
-  sendMessage(text, 'text', true, currentQuote); 
-  msgInput.value = ''; 
+  sendMessage(text, 'text', true, currentQuote);
+  msgInput.value = '';
+  try { localStorage.removeItem(CHAT_DRAFT_KEY); } catch (e) {}
   currentQuote = null;
   document.getElementById('quotePreview').style.display = 'none';
   closePanels(); simulateReplyWithDelay(); 

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261129g">
+    <link rel="stylesheet" href="style.css?v=20261129t">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -428,7 +428,7 @@
 
               <h3>1. 基本信息</h3>
               <ul>
-                <li><b>昵称：</b>分别设置你的昵称和对方的昵称，会显示在消息、拍一拍和系统提示中。</li>
+                <li><b>名字与昵称：</b>名字显示在消息、引用和系统提示中；昵称库用于他叫你时的称呼，写信称呼也会优先使用昵称。</li>
                 <li><b>头像与壁纸：</b>选择图片后可裁剪为方形或圆形；壁纸不需要裁剪。对方未上传头像时，默认显示像素爱心，并跟随当前配色。</li>
                 <li><b>恢复默认：</b>「恢复默认头像」会清除双方的自定义头像；「恢复默认壁纸」会清除聊天背景。两项都需要点击保存后生效。</li>
                 <li><b>拍一拍：</b>设置你拍对方时使用的动作和附加文字，下方会实时显示预览。</li>
@@ -452,6 +452,7 @@
                 <li><b>手机通知：</b>需要浏览器通知权限；页面在后台时会通知新消息，完全关闭页面后不会推送。</li>
                 <li><b>情绪气泡：</b>控制他最后一条消息下方是否显示心情气泡，默认开启。</li>
                 <li><b>开场动画染色：</b>控制启动页是否跟随当前界面配色。开启时随配色变化；关闭时固定使用默认绿色。</li>
+                <li><b>季节 / 纪念日装饰：</b>控制签名栏的四季小符号和纪念日气泡右上角的 ✦，默认开启。</li>
                 <li><b>图标色调：</b>可选择原色、柔和或跟随配色。</li>
               </ul>
               <p>修改完成后请点击右上角保存。部分外观设置需要保存后才会应用到所有页面。</p>
@@ -505,7 +506,7 @@
             <section class="manual-section" id="manual-data">
               <h2>七、数据管理</h2>
               <ul>
-                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.29 - 15.8</code>。</li>
+                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.29 - 17.4</code>。</li>
                 <li><b>占用空间：</b>显示当前浏览器中聊天数据、字卡和图片/语音的大致体积。</li>
                 <li><b>书签整理 / 歌词：</b>长按聊天气泡可以收藏；后台「书签整理」里可以写备注、按类型筛选，文字和歌词卡带双引号装饰。</li>
                 <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；来信时聊天页会浮出黑色提示。</li>
@@ -542,6 +543,9 @@
                 <li>详情顶部会显示大字日期、天气胶囊和「今天 / 心情记录」标签，下面分「我的心情 / 对方的心情 / 当天日程」三页。</li>
                 <li>他的心情和随记每天自动生成一次；天气按季节模拟，不需要联网。</li>
                 <li>每天第一次打开网站会弹一次今日心情卡，随记带前后双引号；调试时可以用 <code>echoDebug.calendarPopup()</code> 强制预览。</li>
+                <li>如果网站开着，日程开始前 10 分钟会弹一次提醒卡，显示时间和事项；提醒语从 6 条内置句子里随机选，点「打开日历」直接进当天日程。同一日程只提醒一次。</li>
+                <li>日历下半部分可以添加「纪念日 / 倒数日」：每年纪念日显示还有 N 天或今天，倒数日显示剩余天数；支持置顶、编辑、删除，日期会在月历上标一个小圆点。</li>
+                <li>纪念日可以选生日、在一起纪念日或其他；当天第一次打开会弹一张专属贺卡，左侧是他的头像和双引号文案，同一天同一项只弹一次。</li>
               </ul>
             </section>
 
@@ -613,7 +617,7 @@
         <div class="navbar"><button class="back" id="backFromData">‹</button><div class="title">数据管理</div></div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group">
-            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.29 - 15.8</span></div>
+            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.29 - 17.4</span></div>
             <div class="setting-row"><label>占用空间</label><span id="dataSize">0 KB</span></div>
             <div class="setting-row"><label>聊天记录存储</label><span id="dataStorageMode">IndexedDB</span></div>
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
@@ -810,6 +814,16 @@
           <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
         <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="calendar-extra" id="calendarExtra">
+          <div class="calendar-extra-head">
+            <div>
+              <div class="calendar-extra-kicker">重要日子</div>
+              <h3>纪念日 / 倒数日</h3>
+            </div>
+            <button class="btn-small-outline primary" id="calendarAddAnniversaryBtn">＋ 添加</button>
+          </div>
+          <div class="anniversary-list" id="anniversaryList"></div>
+        </div>
       </div>
 
       <!-- 聊天设置 -->
@@ -829,7 +843,7 @@
             <div class="setting-row"><label>对方备注名</label><input type="text" id="setOtherName"></div>
             <div class="setting-row"><label>我的名字</label><input type="text" id="setMyName"></div>
             <div class="setting-row-col">
-              <label>我的昵称（写信时可被随机称呼）</label>
+              <label>我的昵称</label>
               <div class="nickname-chips" id="myNicknameChips"></div>
               <div class="nickname-add">
                 <input type="text" id="newMyNickname" placeholder="添加昵称，例如：阿桃">
@@ -837,10 +851,10 @@
               </div>
             </div>
             <div class="setting-row-col">
-              <label>对方昵称（写信时可被随机使用）</label>
+              <label>对方昵称</label>
               <div class="nickname-chips" id="otherNicknameChips"></div>
               <div class="nickname-add">
-                <input type="text" id="newOtherNickname" placeholder="添加昵称，例如：陆昀霏">
+                <input type="text" id="newOtherNickname" placeholder="添加昵称，例如：阿昀">
                 <button type="button" class="btn-small-outline primary" id="addOtherNicknameBtn">添加</button>
               </div>
             </div>
@@ -938,6 +952,7 @@
               </div>
               <p class="palette-hint">白天完整应用；黑夜模式的气泡会按主色轻微着色。</p>
             </div>
+            <div class="setting-row"><label>季节 / 纪念日装饰</label><label class='switch'><input type='checkbox' id='setDecorations'><span class='knob'></span></label></div>
           </div>
           <div class="setting-group" data-settings-pane="chat">
             <div class="setting-row-col">
@@ -1091,6 +1106,81 @@
         </div>
       </div>
 
+      <div class="modal" id="anniversaryModal">
+        <div class="panel anniversary-panel">
+          <div class="anniversary-modal-head">
+            <h3 id="anniversaryTitle">添加纪念日</h3>
+            <button class="close-btn" id="closeAnniversaryBtn">✕</button>
+          </div>
+          <div class="anniversary-form">
+            <label class="anniv-field">名称
+              <input type="text" id="anniversaryName" maxlength="24" placeholder="例如：在一起、生日、旅行">
+            </label>
+            <div class="anniv-types" id="anniversaryTypes">
+              <button type="button" data-anniv-kind="annual" class="active">每年纪念日</button>
+              <button type="button" data-anniv-kind="countdown">倒数日</button>
+            </div>
+            <label class="anniv-field" id="anniversaryCategoryWrap">类型
+              <select id="anniversaryCategory">
+                <option value="custom">其他纪念日</option>
+                <option value="birthday">生日</option>
+                <option value="together">在一起纪念日</option>
+              </select>
+            </label>
+            <label class="anniv-field">日期
+              <input type="date" id="anniversaryDate">
+            </label>
+            <label class="anniv-pin"><input type="checkbox" id="anniversaryPinned"> 置顶显示</label>
+          </div>
+          <div class="btns anniversary-actions">
+            <button class="btn-cancel" id="anniversaryCancel">取消</button>
+            <button class="btn-save" id="anniversarySave">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="anniversaryPopupModal">
+        <div class="panel anniversary-popup" id="anniversaryPopupPanel">
+          <div class="anniversary-popup-hero">
+            <div class="anniversary-popup-icon" id="anniversaryPopupIcon">🎂</div>
+            <div class="anniversary-popup-kicker" id="anniversaryPopupKicker">今天是个特别的日子</div>
+            <h3 id="anniversaryPopupName">生日</h3>
+            <div class="anniversary-popup-date" id="anniversaryPopupDate"></div>
+          </div>
+          <div class="anniversary-popup-note">
+            <div class="anniversary-popup-avatar" id="anniversaryPopupAvatar"></div>
+            <div class="anniversary-popup-quote">“<span id="anniversaryPopupText"></span>”</div>
+          </div>
+          <div class="anniversary-popup-extra" id="anniversaryPopupExtra"></div>
+          <div class="btns anniversary-popup-actions">
+            <button class="btn-cancel" id="anniversaryPopupClose">知道了</button>
+            <button class="btn-save" id="anniversaryPopupGo">去看看</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="scheduleReminderModal">
+        <div class="panel schedule-reminder">
+          <div class="schedule-reminder-hero">
+            <div class="schedule-reminder-icon">⏰</div>
+            <div class="schedule-reminder-kicker">日程提醒</div>
+            <h3 id="scheduleReminderTitle">还有 10 分钟</h3>
+          </div>
+          <div class="schedule-reminder-event">
+            <span class="schedule-reminder-time" id="scheduleReminderTime">10:00</span>
+            <span class="schedule-reminder-text" id="scheduleReminderText"></span>
+          </div>
+          <div class="schedule-reminder-note">
+            <div class="schedule-reminder-avatar" id="scheduleReminderAvatar"></div>
+            <div class="schedule-reminder-quote">“<span id="scheduleReminderNote">别忘了这件事。</span>”</div>
+          </div>
+          <div class="btns schedule-reminder-actions">
+            <button class="btn-cancel" id="scheduleReminderLater">知道了</button>
+            <button class="btn-save" id="scheduleReminderOpen">打开日历</button>
+          </div>
+        </div>
+      </div>
+
       <!-- 信件弹窗 -->
       <div class="modal" id="letterDetailModal">
         <div class="panel letter-panel">
@@ -1100,6 +1190,7 @@
           </div>
           <div id="letterDetailBody" class="letter-detail-body"></div>
           <div class="letter-actions">
+            <button class="btn-small-outline" id="letterBackBtn" style="display:none;">‹ 返回上一封</button>
             <button class="btn-small-outline primary" id="replyLetterBtn">回信</button>
             <button class="btn-small-outline danger" id="deleteLetterBtn">删除</button>
           </div>
@@ -1122,6 +1213,17 @@
               <input type="text" id="letterOpening" class="letter-opening-input" value="见字如面。" aria-label="开头">
               <textarea id="letterBodyInput" class="letter-memo" placeholder="写点什么..."></textarea>
               <div id="letterComposeSign" class="letter-compose-sign"></div>
+              <svg class="letter-postmark" viewBox="0 0 190 72" aria-hidden="true">
+                <circle cx="38" cy="36" r="29"/>
+                <circle class="dashed" cx="38" cy="36" r="23"/>
+                <text x="38" y="33" text-anchor="middle">POST</text>
+                <text class="postmark-small" x="38" y="42" text-anchor="middle">MAIL</text>
+                <g class="postmark-waves">
+                  <path d="M74 24 Q 82 19 90 24 T 106 24 T 122 24 T 138 24 T 154 24 T 170 24 T 186 24"/>
+                  <path d="M74 34 Q 82 29 90 34 T 106 34 T 122 34 T 138 34 T 154 34 T 170 34 T 186 34"/>
+                  <path d="M74 44 Q 82 39 90 44 T 106 44 T 122 44 T 138 44 T 154 44 T 170 44 T 186 44"/>
+                </g>
+              </svg>
             </div>
           </div>
           <div class="btns">
@@ -1411,35 +1513,35 @@
       <button id="letterNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261129g"></script>
-    <script src="version.js?v=20261129g"></script>
-    <script src="favorites.js?v=20261129g"></script>
-    <script src="letters.js?v=20261129g"></script>
+    <script src="data.js?v=20261129t"></script>
+    <script src="version.js?v=20261129t"></script>
+    <script src="favorites.js?v=20261129t"></script>
+    <script src="letters.js?v=20261129t"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261129g"></script>
-    <script src="game_result_replies.js?v=20261129g"></script>
-    <script src="chat_games.js?v=20261129g"></script>
+    <script src="chat_core.js?v=20261129t"></script>
+    <script src="game_result_replies.js?v=20261129t"></script>
+    <script src="chat_games.js?v=20261129t"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
     <script src="chat_call.js"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261129g"></script>
-    <script src="manage_settings.js?v=20261129g"></script>
+    <script src="manage_cards.js?v=20261129t"></script>
+    <script src="manage_settings.js?v=20261129t"></script>
     <script src="manage_history.js?v=20261128a"></script>
-    <script src="manage_data.js?v=20261129g"></script>
+    <script src="manage_data.js?v=20261129t"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261129g"></script>
+    <script src="chat_music.js?v=20261129t"></script>
     <script src="manage_music.js"></script>
     <script src="mood_pools.js"></script>
     <script src="chat_mood.js?v=20261128a"></script>
-    <script src="calendar.js?v=20261129g"></script>
-    <script src="router.js?v=20261129g"></script>
-    <script src="debug_tools.js?v=20261129g"></script>
+    <script src="calendar.js?v=20261129t"></script>
+    <script src="router.js?v=20261129t"></script>
+    <script src="debug_tools.js?v=20261129t"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

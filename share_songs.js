@@ -29,7 +29,7 @@ const SHARE_ONLY_SONGS = [
   { title: '天下无双', artist: '陈奕迅', lyric: '若问世界谁无双，会令昨天明天也闪亮。定是答 你从无双。'},
   { title: '唯一', artist: '告五人', lyric: '我真的爱你，句句不轻易。眼神中飘移，总是在关键时刻清楚洞悉。'},
   { title: 'All of Me', artist: 'John Legend', lyric: "Cause all of me loves all of you/因为我的全部都爱着全部的你。Love your curves and all your edges/爱你的曲线与棱角。All your perfect imperfections/爱你所有完美的不完美。"},
-  { title: 'Lover', artist: 'Taylor Swift', lyric: 'Can I go where you go/我能追随你的脚步去任何地方吗。Can we always be this close forever and ever/我们能永远这样亲密吗。'},
+  { title: 'Lover', artist: 'Taylor Swift', lyric: 'Can I go where you go/我能追随你的脚步去任何地方吗？Can we always be this close forever and ever/我们能永远这样亲密吗？'},
   { title: 'I LOVE...', artist: 'Official髭男dism', lyric: 'I love その続きを贈らせて/请让我把“我爱你”的后续送给你。'},
   { title: '给你宇宙', artist: '脸红的思春期', lyric: '줄게 내 galaxy/把我的宇宙都给你。'},
   { title: '从头', artist: '陈粒', lyric: '拼什么图案，听谁的判断，我有我答案。我要我勇敢，自己才是彼岸。'},

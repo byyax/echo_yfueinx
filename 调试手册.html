@@ -96,10 +96,11 @@ echoDebug.gameReply('reject', 'rps')
 echoDebug.calendar()
 echoDebug.calendarDay('2026-11-29')
 echoDebug.calendarPopup()
+echoDebug.calendarReminder()
 echoDebug.favorites()
 </code></pre>
 <p>礼物价格、红包金额和位置文字可以自己改。选择卡至少两个选项。</p>
-<p><code>echoDebug.version()</code> 会返回当前版本，例如 <code>26.11.29 - 15.8</code>，用来确认浏览器加载的是不是最新版本。</p>
+<p><code>echoDebug.version()</code> 会返回当前版本，例如 <code>26.11.29 - 17.4</code>，用来确认浏览器加载的是不是最新版本。</p>
 <p><code>sharePlayable('歌名')</code> 发可播放的音乐卡；<code>shareLyric('歌名')</code> 从 <code>share_songs.js</code> 发只分享歌词的卡片，点击不会播放。歌名不填就随机。</p>
 <p><code>echoDebug.interact('抱抱')</code> 会让对方主动发一张肢体互动请求。点「接受」或「拒绝」后，约 1～2.4 秒会收到对应动作的后续回复；检查后续文案是否和动作匹配，以及约 30% 概率是否改抽主字卡库（70% 使用内置后续）。</p>
 <p><code>echoDebug.interactReply('accept', '抱抱')</code> / <code>interactReply('reject', '抱抱')</code> 会绕过 70% 内置 / 30% 字卡的掷骰，直接发一条对应动作的接受/拒绝内置文案，用来检查最新文案是否已加载。</p>
@@ -244,6 +245,8 @@ debugLateNightMood()
 <tr><td><code>echoDebug.calendar()</code></td><td>打开心情日历页</td></tr>
 <tr><td><code>echoDebug.calendarDay('2026-11-29')</code></td><td>打开某一天的详情</td></tr>
 <tr><td><code>echoDebug.calendarPopup()</code></td><td>强制显示今日心情弹窗</td></tr>
+<tr><td><code>echoDebug.calendarReminder()</code></td><td>预览日程提前提醒</td></tr>
+<tr><td><code>echoDebug.anniversaryPreview('birthday')</code></td><td>预览纪念日贺卡：birthday / together / custom / countdown</td></tr>
 <tr><td><code>echoDebug.favorites()</code></td><td>查看收藏列表</td></tr>
 <tr><td><code>echoDebug.network('2G')</code></td><td>切换网络：WiFi / 5G / 2G</td></tr>
 <tr><td><code>echoDebug.status('offline', 'sleep')</code></td><td>直接切换对方主状态</td></tr>
@@ -276,12 +279,16 @@ debugLateNightMood()
 <pre><code class="language-js">echoDebug.calendar()
 echoDebug.calendarDay('2026-11-29')
 echoDebug.calendarPopup()
+echoDebug.calendarReminder()
+echoDebug.anniversaryPreview('birthday')
 echoDebug.calendarToday()
 </code></pre>
 <ul>
 <li><code>calendar()</code> 打开月视图；</li>
 <li><code>calendarDay('YYYY-MM-DD')</code> 直接打开某天详情，可以改双方心情、随记和日程；</li>
 <li><code>calendarPopup()</code> 强制显示今日心情弹窗（跳过“一天一次”的限制）；</li>
+<li><code>calendarReminder()</code> 预览日程提前提醒弹窗，使用一个 10 分钟后的测试日程，不会写入今天的数据；</li>
+<li><code>anniversaryPreview('birthday')</code> 预览纪念日贺卡，参数可为 <code>birthday</code> / <code>together</code> / <code>custom</code> / <code>countdown</code>，不会写入纪念日数据；</li>
 <li><code>calendarToday()</code> 在控制台返回今天的日历数据。</li>
 </ul>
 <h3>小游戏</h3>
@@ -307,7 +314,7 @@ echoDebug.letterReply()
 <h3>版本显示</h3>
 <pre><code class="language-js">echoDebug.version()
 </code></pre>
-<p>数据管理页最上方也会显示「上次更新」，格式例如 <code>26.11.29 - 15.8</code>。如果页面显示的不是 <code>version.js</code> 里的最新值，先强制刷新页面。</p>
+<p>数据管理页最上方也会显示「上次更新」，格式例如 <code>26.11.29 - 17.4</code>。如果页面显示的不是 <code>version.js</code> 里的最新值，先强制刷新页面。</p>
 <h3>字卡统计</h3>
 <p>统计现在只认完整字卡文本或 <code>cardId</code>，不再用包含匹配。刷新后如果还看到 <code>好</code>、<code>我</code>，先确认字卡库是否真的有它们：</p>
 <pre><code class="language-js">contents.filter(c => c.type === 'text' && (c.val === '好' || c.val === '我'))
