@@ -146,6 +146,14 @@ const PALETTES = [
   { id: 'sakugreen', name: '樱花墨绿', group: 'clash', main: '#D9738A', deep: '#AF5369', bg: '#F4E3DD', bubble: '#C9DFC2', dot: 'linear-gradient(135deg, #F7DCE4 50%, #C9DFC2 50%)' },
   { id: 'spring',    name: '春樱野草', group: 'clash', main: '#6E9A5A', deep: '#4C7A3E', bg: '#F6EAE6', bubble: '#CDE3B4', me: '#FAD7DF', dot: 'linear-gradient(135deg, #FAD7DF 50%, #CDE3B4 50%)' },
   { id: 'peachmint', name: '桃气薄荷', group: 'clash', main: '#E0798F', deep: '#B25A6E', bg: '#FCEBE3', bubble: '#B9EBD8', me: '#FFD8C7', dot: 'linear-gradient(135deg, #FFD8C7 50%, #B9EBD8 50%)' },
+  { id: 'yuzucha',   name: '柚子茶',   group: 'clash', main: '#C58A3A', deep: '#9A6826', bg: '#F7F0E4', bubble: '#BFE3D5', me: '#F4E2BE', dot: 'linear-gradient(135deg, #F4E2BE 50%, #BFE3D5 50%)' },
+  { id: 'grapesoda', name: '葡萄苏打', group: 'clash', main: '#7A68A8', deep: '#57477F', bg: '#F2EFF8', bubble: '#BFE8D8', me: '#E4D9F5', dot: 'linear-gradient(135deg, #E4D9F5 50%, #BFE8D8 50%)' },
+  { id: 'rosesalt',  name: '玫瑰海盐', group: 'clash', main: '#C96B7A', deep: '#9E4C5B', bg: '#F9F1F1', bubble: '#C9DFF0', me: '#F5D8DE', dot: 'linear-gradient(135deg, #F5D8DE 50%, #C9DFF0 50%)' },
+  { id: 'apricotblue', name: '杏子蓝', group: 'clash', main: '#D08A5A', deep: '#A86A3E', bg: '#FBF1E8', bubble: '#C9DDEF', me: '#F6DFC9', dot: 'linear-gradient(135deg, #F6DFC9 50%, #C9DDEF 50%)' },
+  { id: 'buttercocoa', name: '黄油可可', group: 'clash', main: '#B7793F', deep: '#8E5A2B', bg: '#FBF3E5', bubble: '#F2D98B', me: '#F4E4C8', dot: 'linear-gradient(135deg, #F4E4C8 50%, #F2D98B 50%)' },
+  { id: 'pistachiocherry', name: '开心果樱桃', group: 'clash', main: '#B23A48', deep: '#8E2735', bg: '#FBF0F0', bubble: '#C9DFA8', me: '#F3D3D7', dot: 'linear-gradient(135deg, #F3D3D7 50%, #C9DFA8 50%)' },
+  { id: 'navyapricot', name: '海军杏', group: 'clash', main: '#314B6B', deep: '#223750', bg: '#EEF3F8', bubble: '#F3C9A8', me: '#D7E2EF', dot: 'linear-gradient(135deg, #D7E2EF 50%, #F3C9A8 50%)' },
+  { id: 'lavturmeric', name: '薰衣草姜黄', group: 'clash', main: '#6F5A9E', deep: '#54427D', bg: '#F6F2FA', bubble: '#F0D38A', me: '#E4DAF3', dot: 'linear-gradient(135deg, #E4DAF3 50%, #F0D38A 50%)' },
   // 科技：黑白灰银，低饱和、强对比
   { id: 'graphite',  name: '石墨灰',   group: 'tech',  main: '#4A4F57', deep: '#2E3238', bg: '#F2F3F5', bubble: '#D9DEE4' },
   { id: 'silver',    name: '银灰',     group: 'tech',  main: '#8A929C', deep: '#5F676F', bg: '#F7F8FA', bubble: '#E2E6EA' },
@@ -159,7 +167,15 @@ const PALETTES = [
   { id: 'ocean',     name: '深海渐变', group: 'grad',  main: '#4E7FA8', deep: '#35617F', bg: '#F2F8FC', bubble: '#C4E3F6', dot: 'linear-gradient(135deg, #C4E3F6, #A5DCEA)' },
   { id: 'lilacpeach',name: '丁香蜜桃', group: 'grad',  main: '#A27FB8', deep: '#7C5C96', bg: '#FBF6FB', bubble: '#E6D6F6', dot: 'linear-gradient(135deg, #E6D6F6, #FFD9C9)' },
   { id: 'mintlime',  name: '薄荷青柠', group: 'grad',  main: '#5E9E7E', deep: '#417A5F', bg: '#F4FAF6', bubble: '#C9EDD9', dot: 'linear-gradient(135deg, #C9EDD9, #E6F4B9)' },
-  { id: 'candypink', name: '糖果粉紫', group: 'grad',  main: '#D171A0', deep: '#A8507C', bg: '#FDF3F9', bubble: '#FFD2E4', dot: 'linear-gradient(135deg, #FFD2E4, #E4C9F6)' }
+  { id: 'candypink', name: '糖果粉紫', group: 'grad',  main: '#D171A0', deep: '#A8507C', bg: '#FDF3F9', bubble: '#FFD2E4', dot: 'linear-gradient(135deg, #FFD2E4, #E4C9F6)' },
+  { id: 'tealilac',  name: '青雾紫',   group: 'grad',  main: '#5C8F9A', deep: '#3E6B76', bg: '#F2F8F8', bubble: '#C9E8E2', dot: 'linear-gradient(135deg, #C9E8E2, #DCCBF0)' },
+  { id: 'peachsky',  name: '桃杏晴空', group: 'grad',  main: '#D98A72', deep: '#B36A54', bg: '#FDF5F1', bubble: '#FFD9C9', dot: 'linear-gradient(135deg, #FFD9C9, #C9DDF5)' },
+  { id: 'limeblue',  name: '青柠海风', group: 'grad',  main: '#6E9A6A', deep: '#4E7A4A', bg: '#F5FAF2', bubble: '#DCEFBF', dot: 'linear-gradient(135deg, #DCEFBF, #C4E3F6)' },
+  { id: 'plumrose',  name: '梅子玫瑰', group: 'grad',  main: '#A86B86', deep: '#804E66', bg: '#FAF3F7', bubble: '#E8CFE0', dot: 'linear-gradient(135deg, #E8CFE0, #F7CBCB)' },
+  { id: 'matchalatte', name: '抹茶拿铁', group: 'grad', main: '#6B8F5A', deep: '#4F703F', bg: '#F7FAF2', bubble: '#C9E0B5', dot: 'linear-gradient(135deg, #C9E0B5, #F0E3C8)' },
+  { id: 'seasaltcaramel', name: '海盐焦糖', group: 'grad', main: '#5E8FA8', deep: '#42708A', bg: '#F5FAFC', bubble: '#C6E2EC', dot: 'linear-gradient(135deg, #C6E2EC, #E8C9A6)' },
+  { id: 'grapefruitgold', name: '葡萄柚金', group: 'grad', main: '#D4705A', deep: '#AE503D', bg: '#FFF7F2', bubble: '#FFD0B8', dot: 'linear-gradient(135deg, #FFD0B8, #F2DB8E)' },
+  { id: 'blueberrycream', name: '蓝莓奶盖', group: 'grad', main: '#5E6FA8', deep: '#43527F', bg: '#F7F8FD', bubble: '#C9D4F2', dot: 'linear-gradient(135deg, #C9D4F2, #F2E7D6)' }
 ];
 // 删掉的旧配色自动回到默认，避免设置里残留一个不存在的 id
 if (!PALETTES.some(p => p.id === chatSettings.palette)) chatSettings.palette = 'olive';

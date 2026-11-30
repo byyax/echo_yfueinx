@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261129t">
+    <link rel="stylesheet" href="style.css?v=20261130h">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -506,7 +506,7 @@
             <section class="manual-section" id="manual-data">
               <h2>七、数据管理</h2>
               <ul>
-                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.29 - 17.4</code>。</li>
+                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.30 - 18.7</code>。</li>
                 <li><b>占用空间：</b>显示当前浏览器中聊天数据、字卡和图片/语音的大致体积。</li>
                 <li><b>书签整理 / 歌词：</b>长按聊天气泡可以收藏；后台「书签整理」里可以写备注、按类型筛选，文字和歌词卡带双引号装饰。</li>
                 <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；来信时聊天页会浮出黑色提示。</li>
@@ -541,10 +541,12 @@
               <ul>
                 <li>后台「心情日历」按月查看；每天可以记录我的心情、对方的心情、随记和当天日程。</li>
                 <li>详情顶部会显示大字日期、天气胶囊和「今天 / 心情记录」标签，下面分「我的心情 / 对方的心情 / 当天日程」三页。</li>
+                <li>心情共 16 种，分两行排列，可以左右滑动查看更多。</li>
                 <li>他的心情和随记每天自动生成一次；天气按季节模拟，不需要联网。</li>
                 <li>每天第一次打开网站会弹一次今日心情卡，随记带前后双引号；调试时可以用 <code>echoDebug.calendarPopup()</code> 强制预览。</li>
                 <li>如果网站开着，日程开始前 10 分钟会弹一次提醒卡，显示时间和事项；提醒语从 6 条内置句子里随机选，点「打开日历」直接进当天日程。同一日程只提醒一次。</li>
-                <li>日历下半部分可以添加「纪念日 / 倒数日」：每年纪念日显示还有 N 天或今天，倒数日显示剩余天数；支持置顶、编辑、删除，日期会在月历上标一个小圆点。</li>
+                <li>日历下半部分可以添加「纪念日 / 倒数日」：生日和倒数日显示距离下一次还有多少天；在一起和其他纪念日大号显示已经过去多少天，并显示「第 N 天」和距离下次还有多久。</li>
+                <li>点纪念日卡片会先进入详情卡，可以看封面、文案和天数；编辑页可以选内置 SVG 或上传图片做封面。</li>
                 <li>纪念日可以选生日、在一起纪念日或其他；当天第一次打开会弹一张专属贺卡，左侧是他的头像和双引号文案，同一天同一项只弹一次。</li>
               </ul>
             </section>
@@ -617,7 +619,7 @@
         <div class="navbar"><button class="back" id="backFromData">‹</button><div class="title">数据管理</div></div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group">
-            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.29 - 17.4</span></div>
+            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.30 - 18.7</span></div>
             <div class="setting-row"><label>占用空间</label><span id="dataSize">0 KB</span></div>
             <div class="setting-row"><label>聊天记录存储</label><span id="dataStorageMode">IndexedDB</span></div>
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
@@ -1130,7 +1132,17 @@
             <label class="anniv-field">日期
               <input type="date" id="anniversaryDate">
             </label>
+            <label class="anniv-field">卡片文案
+              <textarea id="anniversaryNote" rows="3" maxlength="120" placeholder="想写在这张卡片上的话…"></textarea>
+            </label>
+            <div class="anniv-field">封面
+              <div class="anniv-cover-preview" id="anniversaryCoverPreview"></div>
+              <div class="anniv-cover-grid" id="anniversaryCoverGrid"></div>
+              <input type="file" id="anniversaryCoverUpload" accept="image/*" style="display:none;">
+              <button type="button" class="btn-small-outline" id="anniversaryCoverUploadBtn">上传图片</button>
+            </div>
             <label class="anniv-pin"><input type="checkbox" id="anniversaryPinned"> 置顶显示</label>
+            <label class="anniv-pin"><input type="checkbox" id="anniversaryShowCardCover"> 小卡片右侧显示封面</label>
           </div>
           <div class="btns anniversary-actions">
             <button class="btn-cancel" id="anniversaryCancel">取消</button>
@@ -1155,6 +1167,53 @@
           <div class="btns anniversary-popup-actions">
             <button class="btn-cancel" id="anniversaryPopupClose">知道了</button>
             <button class="btn-save" id="anniversaryPopupGo">去看看</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="anniversaryDetailModal">
+        <div class="panel anniv-detail-panel">
+          <div class="anniv-detail-cover" id="annivDetailCover">
+            <div class="anniv-detail-fallback" id="annivDetailFallback">✨</div>
+            <div class="anniv-detail-shade"></div>
+            <div class="anniv-detail-cover-copy">
+              <div class="anniv-detail-kicker" id="annivDetailKicker">纪念日</div>
+              <h3 id="annivDetailName">纪念日</h3>
+              <div class="anniv-detail-date" id="annivDetailDate"></div>
+            </div>
+          </div>
+          <div class="anniv-detail-body">
+            <div class="anniv-detail-days" id="annivDetailDays"></div>
+            <p class="anniv-detail-note" id="annivDetailNote"></p>
+            <div class="btns anniv-detail-actions">
+              <button class="btn-cancel" id="annivDetailClose">关闭</button>
+              <button class="btn-save" id="annivDetailEdit">编辑</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal" id="coverCropModal">
+        <div class="panel cover-crop-panel">
+          <div class="anniversary-modal-head">
+            <h3>裁剪封面</h3>
+            <button class="close-btn" id="closeCoverCropBtn">✕</button>
+          </div>
+          <div class="cover-crop-body">
+            <div class="cover-crop-stage" id="coverCropStage"></div>
+            <div class="cover-crop-controls">
+              <label>缩放 <input type="range" id="coverCropZoom" min="1" max="3" step="0.05" value="1"></label>
+              <label>左右 <input type="range" id="coverCropX" min="-1" max="1" step="0.01" value="0"></label>
+              <label>上下 <input type="range" id="coverCropY" min="-1" max="1" step="0.01" value="0"></label>
+            </div>
+            <div class="cover-crop-previews">
+              <div><span>详情封面</span><div class="cover-crop-preview detail" id="coverPreviewDetail"></div></div>
+              <div><span>小卡片右侧</span><div class="cover-crop-preview card" id="coverPreviewCard"></div></div>
+            </div>
+          </div>
+          <div class="btns anniversary-actions">
+            <button class="btn-cancel" id="cancelCoverCropBtn">取消</button>
+            <button class="btn-save" id="confirmCoverCropBtn">使用这张</button>
           </div>
         </div>
       </div>
@@ -1513,35 +1572,35 @@
       <button id="letterNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261129t"></script>
-    <script src="version.js?v=20261129t"></script>
-    <script src="favorites.js?v=20261129t"></script>
-    <script src="letters.js?v=20261129t"></script>
+    <script src="data.js?v=20261130h"></script>
+    <script src="version.js?v=20261130h"></script>
+    <script src="favorites.js?v=20261130h"></script>
+    <script src="letters.js?v=20261130h"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261129t"></script>
-    <script src="game_result_replies.js?v=20261129t"></script>
-    <script src="chat_games.js?v=20261129t"></script>
+    <script src="chat_core.js?v=20261130h"></script>
+    <script src="game_result_replies.js?v=20261130h"></script>
+    <script src="chat_games.js?v=20261130h"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
     <script src="chat_call.js"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261129t"></script>
-    <script src="manage_settings.js?v=20261129t"></script>
+    <script src="manage_cards.js?v=20261130h"></script>
+    <script src="manage_settings.js?v=20261130h"></script>
     <script src="manage_history.js?v=20261128a"></script>
-    <script src="manage_data.js?v=20261129t"></script>
+    <script src="manage_data.js?v=20261130h"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261129t"></script>
+    <script src="chat_music.js?v=20261130h"></script>
     <script src="manage_music.js"></script>
     <script src="mood_pools.js"></script>
     <script src="chat_mood.js?v=20261128a"></script>
-    <script src="calendar.js?v=20261129t"></script>
-    <script src="router.js?v=20261129t"></script>
-    <script src="debug_tools.js?v=20261129t"></script>
+    <script src="calendar.js?v=20261130h"></script>
+    <script src="router.js?v=20261130h"></script>
+    <script src="debug_tools.js?v=20261130h"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>
