@@ -4,6 +4,7 @@ const CALENDAR_KEY = 'echo_calendar';
 const CALENDAR_POPUP_KEY = 'echo_calendar_popup_date';
 const CALENDAR_REMIND_KEY = 'echo_calendar_reminded';
 const ANNIVERSARY_POPUP_KEY = 'echo_calendar_anniv_popup';
+const ANNIVERSARY_REMIND_KEY = 'echo_calendar_anniv_remind';
 
 let calendarData = {};
 try {
@@ -16,9 +17,34 @@ let calendarSelectedDate = '';
 let calendarDraft = null;
 let scheduleReminderQueue = [];
 let scheduleReminderOpen = false;
+let anniversaryRemindTimer = null;
 
 const CALENDAR_MOOD_ORDER = ['calm', 'happy', 'excited', 'intimate', 'jealous', 'irritated', 'sad', 'anxious', 'anxiety', 'waiting', 'sleepy', 'clingy', 'playful', 'proud', 'thoughtful', 'restrained', 'shy', 'soft', 'touched', 'flustered', 'lonely', 'lazy', 'sulky', 'guilty', 'amused', 'nervous', 'relieved', 'eager', 'vulnerable', 'content', 'lovesick', 'embarrassed'];
 const CALENDAR_MOOD_PAGE_SIZE = 16;
+let moodTrendRange = 7;
+let moodTrendSide = 'him';
+let monthSummaryOffset = 0;
+const MOOD_VALENCE = {
+  calm: 58, happy: 82, excited: 86, intimate: 74, jealous: 24, irritated: 20,
+  sad: 22, anxious: 32, anxiety: 28, restrained: 36, waiting: 48, sleepy: 55,
+  clingy: 68, playful: 76, proud: 78, thoughtful: 52, shy: 70, soft: 73,
+  sulky: 28, touched: 80, flustered: 30, lonely: 38, lazy: 55, guilty: 33,
+  amused: 84, nervous: 34, relieved: 72, eager: 78, vulnerable: 18, content: 75,
+  lovesick: 72, embarrassed: 35
+};
+const MOOD_TONE_COLORS = {
+  'mood-calm': '#9dbe8a',
+  'mood-happy': '#d8a63a',
+  'mood-excited': '#d97a45',
+  'mood-intimate': '#d57495',
+  'mood-jealous': '#9678b8',
+  'mood-irritated': '#c9604e',
+  'mood-sad': '#7d95c4',
+  'mood-anxious': '#c47a62',
+  'mood-anxiety': '#b6844e',
+  'mood-restrained': '#7c8b99',
+  'mood-waiting': '#c2a04e'
+};
 
 const CALENDAR_WEATHER = {
   sunny: { label: '晴', emoji: '☀️' },
@@ -407,6 +433,10 @@ function calendarOpenAnniversary(id) {
   if (pinned) pinned.checked = !!(item && item.pinned);
   const showCardCover = document.getElementById('anniversaryShowCardCover');
   if (showCardCover) showCardCover.checked = !!(item && item.showCardCover);
+  const remind = item ? calendarAnniversaryRemind(item) : [1];
+  document.querySelectorAll('[data-anniv-remind]').forEach(el => {
+    el.checked = remind.includes(Number(el.dataset.annivRemind));
+  });
   const modal = document.getElementById('anniversaryModal');
   if (modal) modal.classList.add('show');
   setTimeout(() => { if (name) name.focus(); }, 80);
@@ -437,7 +467,11 @@ function calendarSaveAnniversary() {
     note: (document.getElementById('anniversaryNote') || {}).value || '',
     cover: anniversaryCoverDraft || '',
     showCardCover: !!(document.getElementById('anniversaryShowCardCover') || {}).checked,
-    pinned: !!(document.getElementById('anniversaryPinned') || {}).checked
+    pinned: !!(document.getElementById('anniversaryPinned') || {}).checked,
+    remind: Array.from(document.querySelectorAll('[data-anniv-remind]'))
+      .filter(el => el.checked)
+      .map(el => Number(el.dataset.annivRemind))
+      .filter(d => [7, 3, 1].includes(d))
   };
   const list = calendarAnniversaries().slice();
   const idx = list.findIndex(x => x.id === item.id);
@@ -469,6 +503,57 @@ function anniversaryPopupMark(key) {
   store[key] = Date.now();
   Object.keys(store).forEach(k => { if (!(store[k] > cutoff)) delete store[k]; });
   try { localStorage.setItem(ANNIVERSARY_POPUP_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function calendarAnniversaryRemind(item) {
+  if (!item) return [];
+  const list = Array.isArray(item.remind) ? item.remind : [1];
+  return [7, 3, 1].filter(d => list.map(Number).includes(d));
+}
+
+function anniversaryRemindStore() {
+  let store = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(ANNIVERSARY_REMIND_KEY));
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) store = raw;
+  } catch (e) {}
+  return store;
+}
+
+function anniversaryRemindMark(key) {
+  const store = anniversaryRemindStore();
+  const cutoff = Date.now() - 90 * 86400000;
+  store[key] = Date.now();
+  Object.keys(store).forEach(k => { if (!(store[k] > cutoff)) delete store[k]; });
+  try { localStorage.setItem(ANNIVERSARY_REMIND_KEY, JSON.stringify(store)); } catch (e) {}
+}
+
+function calendarCheckAnniversaryReminders() {
+  if (document.hidden) return;
+  if (anniversaryRemindTimer) {
+    clearTimeout(anniversaryRemindTimer);
+    anniversaryRemindTimer = null;
+  }
+  // 等今日贺卡、确认框等弹窗关了再提醒，避免叠在一起。
+  if (document.querySelector('.modal.show')) {
+    anniversaryRemindTimer = setTimeout(calendarCheckAnniversaryReminders, 4000);
+    return;
+  }
+  const today = calendarTodayKey();
+  const store = anniversaryRemindStore();
+  const due = [];
+  calendarAnniversaries().forEach(item => {
+    const info = calendarAnniversaryInfo(item);
+    if (!info || info.days < 0) return;
+    if (!calendarAnniversaryRemind(item).includes(info.days)) return;
+    const key = `${today}|${item.id}|${info.days}`;
+    if (store[key]) return;
+    due.push({ item, info, key });
+  });
+  if (!due.length) return;
+  due.forEach(x => anniversaryRemindMark(x.key));
+  const lines = due.map(x => `「${x.item.name || '纪念日'}」还有 ${x.info.days} 天（${x.info.dateLabel}）`).join('；');
+  showConfirm('纪念日提醒', `${lines}。要现在去日历看看吗？`, () => openCalendarPage());
 }
 
 function calendarAnniversaryExtra() {
@@ -577,6 +662,7 @@ function calendarCheckAnniversaryPopup() {
     anniversaryPopupQueue.push({ item, key, preview: false });
   });
   calendarShowNextAnniversaryPopup();
+  setTimeout(calendarCheckAnniversaryReminders, 1200);
 }
 
 function calendarAnniversaryPreview(kind) {
@@ -1085,6 +1171,287 @@ function renderCalendarTodayCard() {
   }
 }
 
+function calendarMoodToneColor(tier) {
+  const pool = (typeof MOOD_POOLS !== 'undefined') ? MOOD_POOLS[tier] : null;
+  return (pool && MOOD_TONE_COLORS[pool.tone]) || '#b8a0a8';
+}
+
+function calendarMoodScore(tier) {
+  return typeof MOOD_VALENCE[tier] === 'number' ? MOOD_VALENCE[tier] : 50;
+}
+
+function calendarDateKey(d) {
+  return `${d.getFullYear()}-${calPad(d.getMonth() + 1)}-${calPad(d.getDate())}`;
+}
+
+function calendarMoodDayRecord(key) {
+  const day = calendarData[key] || {};
+  const meTier = day.me && day.me.mood && MOOD_POOLS[day.me.mood] ? day.me.mood : '';
+  const tracked = (typeof moodDailyGet === 'function') ? moodDailyGet(key) : null;
+  let himTier = '', himScore = null, himCount = 0, himSource = '';
+  if (tracked && Object.keys(tracked).length) {
+    let total = 0, sum = 0, best = '', bestN = 0;
+    Object.keys(tracked).forEach(t => {
+      const n = Number(tracked[t]) || 0;
+      if (!n || !MOOD_POOLS[t]) return;
+      total += n;
+      sum += calendarMoodScore(t) * n;
+      if (n > bestN) { bestN = n; best = t; }
+    });
+    if (total > 0) {
+      himTier = best;
+      himScore = sum / total;
+      himCount = total;
+      himSource = 'pool';
+    }
+  }
+  if (!himTier && day.him && day.him.mood && MOOD_POOLS[day.him.mood]) {
+    himTier = day.him.mood;
+    himScore = calendarMoodScore(himTier);
+    himCount = 1;
+    himSource = 'calendar';
+  }
+  const meInfo = meTier ? calendarMoodInfo(meTier) : null;
+  const himInfo = himTier ? calendarMoodInfo(himTier) : null;
+  return {
+    me: { tier: meTier, score: meTier ? calendarMoodScore(meTier) : null, label: meInfo ? meInfo.label : '', emoji: meInfo ? meInfo.emoji : '' },
+    him: { tier: himTier, score: himScore, label: himInfo ? himInfo.label : '', emoji: himInfo ? himInfo.emoji : '', count: himCount, source: himSource },
+    tracked
+  };
+}
+
+function calendarMoodRangeDates(range) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const dates = [];
+  if (range === 'month') {
+    const y = calendarView.getFullYear();
+    const m = calendarView.getMonth();
+    const isCurrent = y === today.getFullYear() && m === today.getMonth();
+    const endDay = isCurrent ? today.getDate() : new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= endDay; d++) {
+      dates.push(`${y}-${calPad(m + 1)}-${calPad(d)}`);
+    }
+    return dates;
+  }
+  const count = range === 30 ? 30 : 7;
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    dates.push(calendarDateKey(d));
+  }
+  return dates;
+}
+
+function calendarMoodTopFromDates(dates, side) {
+  const counts = {};
+  dates.forEach(key => {
+    const rec = calendarMoodDayRecord(key);
+    if (side === 'him' && rec.tracked) {
+      Object.keys(rec.tracked).forEach(t => {
+        const n = Number(rec.tracked[t]) || 0;
+        if (n && MOOD_POOLS[t]) counts[t] = (counts[t] || 0) + n;
+      });
+      return;
+    }
+    const tier = rec[side] && rec[side].tier;
+    if (tier) counts[tier] = (counts[tier] || 0) + 1;
+  });
+  return Object.keys(counts)
+    .map(tier => ({ tier, count: counts[tier], ...calendarMoodInfo(tier) }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+}
+
+function calendarMoodStreak(dates, side) {
+  let start = dates.length - 1;
+  // 末尾几天还没记录时，从最近一次记录开始算，避免一打开就显示 0 天。
+  while (start >= 0) {
+    const rec = calendarMoodDayRecord(dates[start]);
+    if (rec[side] && rec[side].tier) break;
+    start--;
+  }
+  let count = 0;
+  for (let i = start; i >= 0; i--) {
+    const rec = calendarMoodDayRecord(dates[i]);
+    if (!rec[side] || !rec[side].tier) break;
+    count++;
+  }
+  return count;
+}
+
+function calendarMoodTrendSvg(series) {
+  const W = 320, H = 136, padL = 10, padR = 10, padT = 12, padB = 22;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+  const step = series.length > 1 ? plotW / (series.length - 1) : 0;
+  const yFor = score => padT + (100 - Math.max(0, Math.min(100, score))) / 100 * plotH;
+  let grid = '';
+  [25, 50, 75].forEach(v => {
+    const y = yFor(v).toFixed(1);
+    grid += `<line class="mood-trend-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`;
+  });
+  let path = '';
+  let open = false;
+  let dots = '';
+  series.forEach((p, i) => {
+    if (p.score == null) { open = false; return; }
+    const x = padL + i * step;
+    const y = yFor(p.score);
+    path += (open ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    open = true;
+    const r = series.length > 14 ? 2.2 : 3.2;
+    dots += `<circle class="mood-trend-dot" data-key="${p.key}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${calendarMoodToneColor(p.tier)}" style="cursor:pointer"><title>${calEscape(p.label || '')} ${Math.round(p.score)}</title></circle>`;
+  });
+  const labelIdx = [0, Math.floor((series.length - 1) / 2), series.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  const labels = labelIdx.map(i => {
+    const p = series[i];
+    if (!p) return '';
+    const x = padL + i * step;
+    const anchor = i === 0 ? 'start' : (i === series.length - 1 ? 'end' : 'middle');
+    return `<text class="mood-trend-axis" x="${x.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${calEscape(p.short)}</text>`;
+  }).join('');
+  return `<div class="mood-trend-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="心情趋势">${grid}<path class="mood-trend-line" d="${path.trim()}"/>${dots}${labels}</svg></div>`;
+}
+
+function renderMoodTrend() {
+  const body = document.getElementById('moodTrendBody');
+  if (!body) return;
+  document.querySelectorAll('[data-moodside]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.moodside === moodTrendSide);
+  });
+  document.querySelectorAll('[data-moodrange]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.moodrange === String(moodTrendRange));
+  });
+  const dates = calendarMoodRangeDates(moodTrendRange);
+  const series = dates.map(key => {
+    const rec = calendarMoodDayRecord(key);
+    const item = rec[moodTrendSide] || {};
+    const d = calendarParseKey(key);
+    return {
+      key,
+      short: `${d.getMonth() + 1}/${d.getDate()}`,
+      tier: item.tier || '',
+      score: item.score == null ? null : item.score,
+      label: item.label || '',
+      emoji: item.emoji || ''
+    };
+  });
+  const hasData = series.some(p => p.score != null);
+  if (!hasData) {
+    body.innerHTML = '<div class="mood-trend-empty">这段还没有心情记录。<br>聊天时他的情绪气泡会按天计数，记下来就会出现在这里。</div>';
+    requestAnimationFrame(calendarSyncInsightHeight);
+    return;
+  }
+  const sideLabel = moodTrendSide === 'him' ? '他' : '我';
+  const top = calendarMoodTopFromDates(dates, moodTrendSide);
+  const streak = calendarMoodStreak(dates, moodTrendSide);
+  let html = calendarMoodTrendSvg(series);
+  html += `<div class="mood-trend-meta">${top.map(x => `<span class="mood-trend-chip">${x.emoji} ${calEscape(x.label)} <b>${x.count}</b>${moodTrendSide === 'him' ? ' 次' : ' 天'}</span>`).join('')}</div>`;
+  html += `<div class="mood-trend-streak">${sideLabel}最近连续记录 ${streak} 天 · 折线是当天情绪的温度，圆点颜色对应最常出现的情绪</div>`;
+  if (moodTrendSide === 'him') {
+    const todayTracked = calendarMoodDayRecord(calendarTodayKey()).tracked;
+    if (todayTracked && Object.keys(todayTracked).length) {
+      const todayTop = Object.keys(todayTracked)
+        .filter(t => MOOD_POOLS[t] && Number(todayTracked[t]) > 0)
+        .map(t => ({ tier: t, count: Number(todayTracked[t]), ...calendarMoodInfo(t) }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+      if (todayTop.length) {
+        html += `<div class="mood-trend-pool"><div class="mood-trend-pool-title">今日情绪池</div><div class="mood-trend-meta">${todayTop.map(x => `<span class="mood-trend-chip">${x.emoji} ${calEscape(x.label)} <b>${x.count}</b></span>`).join('')}</div></div>`;
+      }
+    }
+  }
+  body.innerHTML = html;
+  body.querySelectorAll('.mood-trend-dot[data-key]').forEach(dot => {
+    dot.onclick = () => calendarOpenDay(dot.dataset.key);
+  });
+  requestAnimationFrame(calendarSyncInsightHeight);
+}
+
+function calendarMonthDates(y, m) {
+  const dates = [];
+  const days = new Date(y, m + 1, 0).getDate();
+  for (let d = 1; d <= days; d++) dates.push(`${y}-${calPad(m + 1)}-${calPad(d)}`);
+  return dates;
+}
+
+function renderMonthSummary() {
+  const body = document.getElementById('monthSummaryBody');
+  const title = document.getElementById('monthSummaryTitle');
+  if (!body) return;
+  const base = new Date();
+  base.setDate(1);
+  base.setMonth(base.getMonth() + monthSummaryOffset);
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  if (title) title.textContent = `${y}年${m + 1}月`;
+  const dates = calendarMonthDates(y, m);
+  let recorded = 0;
+  dates.forEach(key => {
+    const day = calendarData[key];
+    const rec = calendarMoodDayRecord(key);
+    const hasDay = day && ((day.me && (day.me.mood || day.me.note)) ||
+      (day.him && (day.him.mood || day.him.note)) ||
+      (Array.isArray(day.events) && day.events.length));
+    if (hasDay || rec.me.tier || rec.him.tier || (rec.tracked && Object.keys(rec.tracked).length)) recorded++;
+  });
+
+  let msgCount = 0;
+  const cardCounts = {};
+  const cardTexts = new Set((Array.isArray(contents) ? contents : [])
+    .filter(c => c && c.type === 'text' && c.val)
+    .map(c => String(c.val).replace(/\s+/g, ' ').trim()));
+  (Array.isArray(chatHistory) ? chatHistory : []).forEach(msg => {
+    if (!msg || !msg.time) return;
+    const d = new Date(msg.time);
+    if (d.getFullYear() !== y || d.getMonth() !== m) return;
+    msgCount++;
+    if (msg.role === 'other' && msg.type === 'text' && msg.content && msg.content.val) {
+      const text = String(msg.content.val).replace(/\s+/g, ' ').trim();
+      const isCard = !!(msg.content.cardId || cardTexts.has(text));
+      if (text && isCard) cardCounts[text] = (cardCounts[text] || 0) + 1;
+    }
+  });
+  const topCards = Object.keys(cardCounts)
+    .map(text => ({ text, count: cardCounts[text] }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
+  const meTop = calendarMoodTopFromDates(dates, 'me');
+  const himTop = calendarMoodTopFromDates(dates, 'him');
+  const annivCount = calendarAnniversaries().filter(item => {
+    if (!item || !item.month) return false;
+    return calendarAnniversaryRepeats(item)
+      ? item.month === m + 1
+      : (item.year || y) === y && item.month === m + 1;
+  }).length;
+
+  const tile = (label, value, detail) => `<div class="month-stat"><div class="month-stat-label">${label}</div><div class="month-stat-value">${value}</div>${detail ? `<div class="month-stat-detail">${detail}</div>` : ''}</div>`;
+  const moodText = list => list.length ? `${list[0].emoji} ${calEscape(list[0].label)}` : '—';
+  const moodDetail = list => list.length ? list.slice(0, 3).map(x => `${calEscape(x.label)} ${x.count}`).join(' · ') : '还没有记录';
+  const cardText = topCards.length ? calEscape(topCards[0].text.length > 16 ? topCards[0].text.slice(0, 16) + '…' : topCards[0].text) : '—';
+  const cardDetail = topCards.length ? topCards.map(x => `${calEscape(x.text.length > 10 ? x.text.slice(0, 10) + '…' : x.text)} ${x.count}`).join(' · ') : '这个月还没有字卡消息';
+
+  body.innerHTML = `<div class="month-summary-grid">
+    ${tile('一起记录', recorded + ' 天', recorded ? '有心情、随记或日程的天数' : '这个月还没有记录')}
+    ${tile('聊天消息', msgCount + ' 条', msgCount ? '包含文字、图片和互动' : '这个月还没有聊天')}
+    ${tile('最常发字卡', cardText, cardDetail)}
+    ${tile('我的心情', moodText(meTop), moodDetail(meTop))}
+    ${tile('他的心情', moodText(himTop), moodDetail(himTop))}
+    ${tile('本月纪念日', annivCount + ' 个', annivCount ? '生日、纪念日和倒数日' : '这个月没有纪念日')}
+  </div>`;
+  requestAnimationFrame(calendarSyncInsightHeight);
+}
+
+function calendarSyncInsightHeight() {
+  const track = document.getElementById('calendarInsightsTrack');
+  if (!track) return;
+  const panels = track.querySelectorAll('.calendar-insight-panel');
+  if (!panels.length || track.clientWidth <= 0) return;
+  const index = Math.max(0, Math.min(panels.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+  track.style.height = panels[index].offsetHeight + 'px';
+}
+
 function renderCalendarGrid() {
   const grid = document.getElementById('calendarGrid');
   if (!grid) return;
@@ -1123,6 +1490,9 @@ function renderCalendarGrid() {
   grid.querySelectorAll('[data-cal-date]').forEach(btn => {
     btn.onclick = () => calendarOpenDay(btn.dataset.calDate);
   });
+  renderMoodTrend();
+  renderMonthSummary();
+  requestAnimationFrame(calendarSyncInsightHeight);
 }
 
 function openCalendarPage() {
@@ -1173,6 +1543,45 @@ function bindCalendarUI() {
   if (next) next.onclick = () => { calendarView = new Date(calendarView.getFullYear(), calendarView.getMonth() + 1, 1); renderCalendarGrid(); };
   const today = document.getElementById('calendarTodayBtn');
   if (today) today.onclick = () => { calendarView = new Date(); renderCalendarGrid(); calendarOpenDay(calendarTodayKey()); };
+  document.querySelectorAll('[data-moodside]').forEach(btn => {
+    btn.onclick = () => { moodTrendSide = btn.dataset.moodside === 'me' ? 'me' : 'him'; renderMoodTrend(); };
+  });
+  document.querySelectorAll('[data-moodrange]').forEach(btn => {
+    btn.onclick = () => {
+      moodTrendRange = btn.dataset.moodrange === 'month' ? 'month' : (btn.dataset.moodrange === '30' ? 30 : 7);
+      renderMoodTrend();
+    };
+  });
+  const summaryPrev = document.getElementById('monthSummaryPrev');
+  if (summaryPrev) summaryPrev.onclick = () => { monthSummaryOffset--; renderMonthSummary(); };
+  const summaryNext = document.getElementById('monthSummaryNext');
+  if (summaryNext) summaryNext.onclick = () => { monthSummaryOffset++; renderMonthSummary(); };
+  const insightTrack = document.getElementById('calendarInsightsTrack');
+  const insightBtns = Array.from(document.querySelectorAll('[data-insight]'));
+  if (insightTrack && insightBtns.length) {
+    const syncInsightTabs = index => {
+      insightBtns.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.insight) === index));
+    };
+    insightBtns.forEach(btn => {
+      btn.onclick = () => {
+        const index = Math.max(0, Math.min(insightBtns.length - 1, Number(btn.dataset.insight) || 0));
+        insightTrack.scrollTo({ left: index * insightTrack.clientWidth, behavior: 'smooth' });
+        syncInsightTabs(index);
+        setTimeout(calendarSyncInsightHeight, 260);
+      };
+    });
+    insightTrack.onscroll = () => {
+      if (insightTrack.clientWidth <= 0) return;
+      const index = Math.max(0, Math.min(insightBtns.length - 1, Math.round(insightTrack.scrollLeft / insightTrack.clientWidth)));
+      syncInsightTabs(index);
+      calendarSyncInsightHeight();
+    };
+    // 纪念日变多、月度小结文字换行时，自动把轨道高度改成当前页高度。
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(() => calendarSyncInsightHeight());
+      insightTrack.querySelectorAll('.calendar-insight-panel').forEach(p => ro.observe(p));
+    }
+  }
   const closeDay = document.getElementById('closeCalendarDayBtn');
   if (closeDay) closeDay.onclick = calendarCloseDay;
   document.querySelectorAll('[data-caltab]').forEach(btn => {
@@ -1253,6 +1662,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) cale
 window.addEventListener('app-revealed', () => setTimeout(calendarCheckReminders, 1800), { once: true });
 window.addEventListener('app-revealed', () => setTimeout(calendarCheckAnniversaryPopup, 2600), { once: true });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(calendarCheckAnniversaryPopup, 900); });
+window.addEventListener('resize', () => setTimeout(calendarSyncInsightHeight, 120));
 
 // 数据管理用
 function exportCalendar() { return calendarData; }
@@ -1279,4 +1689,6 @@ window.calendarToday = calendarToday;
 window.calendarCheckReminders = calendarCheckReminders;
 window.calendarReminderPreview = calendarReminderPreview;
 window.calendarCheckAnniversaryPopup = calendarCheckAnniversaryPopup;
+window.calendarCheckAnniversaryReminders = calendarCheckAnniversaryReminders;
+window.calendarAnniversaryRemind = calendarAnniversaryRemind;
 window.calendarAnniversaryPreview = calendarAnniversaryPreview;

@@ -247,6 +247,9 @@ debugLateNightMood()
 <tr><td><code>echoDebug.calendarPopup()</code></td><td>强制显示今日心情弹窗</td></tr>
 <tr><td><code>echoDebug.calendarReminder()</code></td><td>预览日程提前提醒</td></tr>
 <tr><td><code>echoDebug.anniversaryPreview('birthday')</code></td><td>预览纪念日贺卡：birthday / together / custom / countdown</td></tr>
+<tr><td><code>echoDebug.anniversaryReminderCheck()</code></td><td>检查 7 / 3 / 1 天纪念日提醒</td></tr>
+<tr><td><code>echoDebug.season('winter')</code></td><td>预览季节粒子：spring / summer / autumn / winter</td></tr>
+<tr><td><code>echoDebug.seasonDecor()</code></td><td>查看当前季节和粒子数量</td></tr>
 <tr><td><code>echoDebug.favorites()</code></td><td>查看收藏列表</td></tr>
 <tr><td><code>echoDebug.network('2G')</code></td><td>切换网络：WiFi / 5G / 2G</td></tr>
 <tr><td><code>echoDebug.status('offline', 'sleep')</code></td><td>直接切换对方主状态</td></tr>
@@ -281,6 +284,9 @@ echoDebug.calendarDay('2026-11-29')
 echoDebug.calendarPopup()
 echoDebug.calendarReminder()
 echoDebug.anniversaryPreview('birthday')
+echoDebug.anniversaryReminderCheck()
+echoDebug.season('winter')
+echoDebug.seasonDecor()
 echoDebug.calendarToday()
 </code></pre>
 <ul>
@@ -289,6 +295,9 @@ echoDebug.calendarToday()
 <li><code>calendarPopup()</code> 强制显示今日心情弹窗（跳过“一天一次”的限制）；</li>
 <li><code>calendarReminder()</code> 预览日程提前提醒弹窗，使用一个 10 分钟后的测试日程，不会写入今天的数据；</li>
 <li><code>anniversaryPreview('birthday')</code> 预览纪念日贺卡，参数可为 <code>birthday</code> / <code>together</code> / <code>custom</code> / <code>countdown</code>，不会写入纪念日数据；</li>
+<li><code>anniversaryReminderCheck()</code> 立即检查 7 / 3 / 1 天纪念日提醒；没到日期不会弹窗；</li>
+<li><code>season('winter')</code> 切换季节粒子预览，参数可为 <code>spring</code> / <code>summer</code> / <code>autumn</code> / <code>winter</code>，不会写入日历数据；</li>
+<li><code>seasonDecor()</code> 在控制台查看当前季节、签名栏粒子数、聊天气泡粒子数以及两个开关状态；</li>
 <li><code>calendarToday()</code> 在控制台返回今天的日历数据。</li>
 </ul>
 <h3>小游戏</h3>

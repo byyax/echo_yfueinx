@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261130k">
+    <link rel="stylesheet" href="style.css?v=20261130u">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -157,10 +157,12 @@
         <!-- 签名 / 播放歌词 -->
         <div class="signature-wrapper">
           <span class="music-notes" aria-hidden="true"><i>♪</i><i>♫</i><i>♪</i></span>
+          <span class="season-decor signature-season-decor" id="seasonDecor" aria-hidden="true"></span>
           <div class="signature-bar" id="signatureBar">这个人很懒，什么都没留下</div>
         </div>
-        
+
         <div class="chat" id="chat"><div class="sys">你已添加对方为好友，现在可以开始聊天了</div></div>
+        <div class="season-decor chat-season-decor" id="chatSeasonDecor" aria-hidden="true"></div>
         
         <div class="quote-preview" id="quotePreview" style="display:none;">
           <div class="quote-content">
@@ -173,6 +175,7 @@
         <!-- 音乐播放控制条（输入框上方滑出；顶部小拉条可收起/展开） -->
         <div class="music-bar" id="musicBar">
           <button class="music-handle" id="musicHandle" type="button" title="收起播放器" aria-label="收起播放器" aria-expanded="true"></button>
+          <div class="music-load-track" id="musicLoadTrack"><i id="musicLoadFill"></i></div>
           <div class="music-bar-inner">
             <div class="music-wave" id="musicWave"><span></span><span></span><span></span><span></span></div>
             <div class="music-info" id="musicInfo" title="查看歌单">
@@ -452,7 +455,8 @@
                 <li><b>手机通知：</b>需要浏览器通知权限；页面在后台时会通知新消息，完全关闭页面后不会推送。</li>
                 <li><b>情绪气泡：</b>控制他最后一条消息下方是否显示心情气泡，默认开启。</li>
                 <li><b>开场动画染色：</b>控制启动页是否跟随当前界面配色。开启时随配色变化；关闭时固定使用默认绿色。</li>
-                <li><b>季节 / 纪念日装饰：</b>控制签名栏的四季小符号和纪念日气泡右上角的 ✦，默认开启。</li>
+                <li><b>季节 / 纪念日装饰：</b>控制签名栏的四季小符号、签名栏周围和聊天气泡间的季节粒子，以及纪念日气泡右上角的 ✦，默认开启；关闭后这些装饰全部隐藏。</li>
+                <li><b>界面动效：</b>默认开启。卡片入场、图标悬浮、日历格淡入、标签弹跳等装饰动画会播放；关闭后停止这些动画和过渡，不影响功能。</li>
                 <li><b>图标色调：</b>可选择原色、柔和或跟随配色。</li>
               </ul>
               <p>修改完成后请点击右上角保存。部分外观设置需要保存后才会应用到所有页面。</p>
@@ -514,7 +518,7 @@
                 <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、字卡与表情库、聊天记录、聊天设置、书签、信件或日历。导出前可选择是否包含图片和语音；导入会覆盖对应类别的现有数据，操作前建议先备份。</li>
                 <li><b>清理：</b>「清理图片/语音」下面依次是清空收藏、清空信箱、清空日历 / 心情，再下面是清空聊天记录和清空全部数据。清理图片/语音只移除图片和语音，文字消息保留。</li>
               </ul>
-              <p>如果超过 7 天没有导出，或从未导出过，进入数据管理时会收到一次备份提醒；同一天最多提醒一次。</p>
+              <p>数据管理里会显示「上次备份」的日期和时间（例如 2026-11-17 21:30 · 15 天前）。如果已经备份过，但超过 14 天没有再次导出，进入数据管理时会收到一次备份提醒，同一天最多提醒一次；从未备份过时只显示「还没有备份过」，不弹窗。</p>
             </section>
 
             <section class="manual-section" id="manual-collections">
@@ -547,7 +551,11 @@
                 <li>如果网站开着，日程开始前 10 分钟会弹一次提醒卡，显示时间和事项；提醒语从 6 条内置句子里随机选，点「打开日历」直接进当天日程。同一日程只提醒一次。</li>
                 <li>日历下半部分可以添加「纪念日 / 倒数日」：生日和倒数日显示距离下一次还有多少天；在一起和其他纪念日大号显示已经过去多少天，并显示「第 N 天」和距离下次还有多久。</li>
                 <li>点纪念日卡片会先进入详情卡，可以看封面、文案和天数；编辑页可以选内置 SVG 或上传图片做封面。</li>
+                <li>添加或编辑纪念日时可以单独勾选「提前 7 / 3 / 1 天提醒」，默认勾选提前 1 天；不想提醒就把三个都取消。</li>
                 <li>纪念日可以选生日、在一起纪念日或其他；当天第一次打开会弹一张专属贺卡，左侧是他的头像和双引号文案，同一天同一项只弹一次。</li>
+                <li>日历下方三个卡片（纪念日 / 心情趋势 / 月度小结）改成上方标签 + 左右滑动切换，卡片高度会跟随当前页内容，纪念日多时自动变长；每个卡片仍保留自己的内容。</li>
+                <li>日历下半部分新增「心情趋势」：可以在 7 天 / 30 天 / 本月、我 / 他之间切换；他在线时情绪气泡每次出现或切换都会按天计数，折线是当天情绪的平均温度，圆点颜色是当天最常出现的情绪，点圆点可以直接打开那一天。</li>
+                <li>趋势下面会显示最近连续记录天数和今日情绪池；再往下是「月度小结」，统计一起记录的天数、聊天消息、最常发的字卡、双方最常出现的心情和当月纪念日，可以切换月份。</li>
               </ul>
             </section>
 
@@ -625,6 +633,7 @@
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
             <div class="setting-row"><label>字卡总数</label><span id="dataCardCount">0 项</span></div>
             <div class="setting-row"><label>图片/语音占用</label><span id="dataMediaSize">0 KB</span></div>
+            <div class="setting-row"><label>上次备份</label><span id="dataLastBackup">还没有备份过</span></div>
           </div>
           <div class="setting-group">
             <div class="setting-row" style="padding: 16px; align-items: center; justify-content: center; gap: 10px;">
@@ -816,15 +825,58 @@
           <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
         <div class="calendar-grid" id="calendarGrid"></div>
-        <div class="calendar-extra" id="calendarExtra">
-          <div class="calendar-extra-head">
-            <div>
-              <div class="calendar-extra-kicker">重要日子</div>
-              <h3>纪念日 / 倒数日</h3>
-            </div>
-            <button class="btn-small-outline primary" id="calendarAddAnniversaryBtn">＋ 添加</button>
+        <div class="calendar-insights" id="calendarInsights">
+          <div class="calendar-insights-tabs" id="calendarInsightsTabs">
+            <button type="button" data-insight="0" class="active">纪念日</button>
+            <button type="button" data-insight="1">心情趋势</button>
+            <button type="button" data-insight="2">月度小结</button>
           </div>
-          <div class="anniversary-list" id="anniversaryList"></div>
+          <div class="calendar-insights-track" id="calendarInsightsTrack">
+            <div class="calendar-extra calendar-insight-panel" id="calendarExtra">
+              <div class="calendar-extra-head">
+                <div>
+                  <div class="calendar-extra-kicker">重要日子</div>
+                  <h3>纪念日 / 倒数日</h3>
+                </div>
+                <button class="btn-small-outline primary" id="calendarAddAnniversaryBtn">＋ 添加</button>
+              </div>
+              <div class="anniversary-list" id="anniversaryList"></div>
+            </div>
+            <div class="calendar-extra calendar-insight-panel mood-trend-card" id="moodTrendCard">
+              <div class="calendar-extra-head mood-trend-head">
+                <div>
+                  <div class="calendar-extra-kicker">情绪池</div>
+                  <h3>心情趋势</h3>
+                </div>
+                <div class="mood-trend-controls">
+                  <div class="mood-trend-sides">
+                    <button type="button" data-moodside="him" class="active">他</button>
+                    <button type="button" data-moodside="me">我</button>
+                  </div>
+                  <div class="mood-trend-ranges">
+                    <button type="button" data-moodrange="7" class="active">7天</button>
+                    <button type="button" data-moodrange="30">30天</button>
+                    <button type="button" data-moodrange="month">本月</button>
+                  </div>
+                </div>
+              </div>
+              <div id="moodTrendBody"></div>
+            </div>
+            <div class="calendar-extra calendar-insight-panel month-summary-card" id="monthSummaryCard">
+              <div class="calendar-extra-head">
+                <div>
+                  <div class="calendar-extra-kicker">回顾</div>
+                  <h3>月度小结</h3>
+                </div>
+                <div class="month-summary-nav">
+                  <button type="button" id="monthSummaryPrev">‹</button>
+                  <span id="monthSummaryTitle"></span>
+                  <button type="button" id="monthSummaryNext">›</button>
+                </div>
+              </div>
+              <div id="monthSummaryBody"></div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -955,6 +1007,7 @@
               <p class="palette-hint">白天完整应用；黑夜模式的气泡会按主色轻微着色。</p>
             </div>
             <div class="setting-row"><label>季节 / 纪念日装饰</label><label class='switch'><input type='checkbox' id='setDecorations'><span class='knob'></span></label></div>
+            <div class="setting-row"><label>界面动效</label><label class='switch'><input type='checkbox' id='setAnimations'><span class='knob'></span></label></div>
           </div>
           <div class="setting-group" data-settings-pane="chat">
             <div class="setting-row-col">
@@ -1137,6 +1190,13 @@
             <label class="anniv-field">卡片文案
               <textarea id="anniversaryNote" rows="3" maxlength="120" placeholder="想写在这张卡片上的话…"></textarea>
             </label>
+            <div class="anniv-field anniv-remind-field">提前提醒
+              <div class="anniv-remind-options">
+                <label><input type="checkbox" data-anniv-remind="7"> 7 天</label>
+                <label><input type="checkbox" data-anniv-remind="3"> 3 天</label>
+                <label><input type="checkbox" data-anniv-remind="1"> 1 天</label>
+              </div>
+            </div>
             <div class="anniv-field">封面
               <div class="anniv-cover-preview" id="anniversaryCoverPreview"></div>
               <div class="anniv-cover-grid" id="anniversaryCoverGrid"></div>
@@ -1574,35 +1634,35 @@
       <button id="letterNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261130k"></script>
-    <script src="version.js?v=20261130k"></script>
-    <script src="favorites.js?v=20261130k"></script>
-    <script src="letters.js?v=20261130k"></script>
+    <script src="data.js?v=20261130u"></script>
+    <script src="version.js?v=20261130u"></script>
+    <script src="favorites.js?v=20261130u"></script>
+    <script src="letters.js?v=20261130u"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261130k"></script>
-    <script src="game_result_replies.js?v=20261130k"></script>
-    <script src="chat_games.js?v=20261130k"></script>
+    <script src="chat_core.js?v=20261130u"></script>
+    <script src="game_result_replies.js?v=20261130u"></script>
+    <script src="chat_games.js?v=20261130u"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
-    <script src="chat_call.js?v=20261130k"></script>
+    <script src="chat_call.js?v=20261130u"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261130k"></script>
-    <script src="manage_settings.js?v=20261130k"></script>
-    <script src="manage_history.js?v=20261130k"></script>
-    <script src="manage_data.js?v=20261130k"></script>
+    <script src="manage_cards.js?v=20261130u"></script>
+    <script src="manage_settings.js?v=20261130u"></script>
+    <script src="manage_history.js?v=20261130u"></script>
+    <script src="manage_data.js?v=20261130u"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261130k"></script>
+    <script src="chat_music.js?v=20261130u"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261130k"></script>
-    <script src="chat_mood.js?v=20261128a"></script>
-    <script src="calendar.js?v=20261130k"></script>
-    <script src="router.js?v=20261130k"></script>
-    <script src="debug_tools.js?v=20261130k"></script>
+    <script src="mood_pools.js?v=20261130u"></script>
+    <script src="chat_mood.js?v=20261130u"></script>
+    <script src="calendar.js?v=20261130u"></script>
+    <script src="router.js?v=20261130u"></script>
+    <script src="debug_tools.js?v=20261130u"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

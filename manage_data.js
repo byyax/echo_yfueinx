@@ -46,23 +46,50 @@ function exportWithMedia() {
 // ===== 备份提醒：只在你打开数据管理时提醒，不在主界面打扰 =====
 const BACKUP_LAST_KEY = 'echo_last_export_at';
 const BACKUP_PROMPT_KEY = 'echo_backup_prompt_at';
+const BACKUP_REMIND_DAYS = 14;
+
+function formatBackupTime(ts) {
+  const d = new Date(ts);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+function backupLastAt() {
+  try { return parseInt(localStorage.getItem(BACKUP_LAST_KEY) || '0', 10) || 0; } catch (e) { return 0; }
+}
+
+function renderLastBackup() {
+  const el = document.getElementById('dataLastBackup');
+  if (!el) return;
+  const last = backupLastAt();
+  if (!last) {
+    el.textContent = '还没有备份过';
+    el.classList.remove('backup-overdue');
+    return;
+  }
+  const days = Math.floor((Date.now() - last) / (24 * 60 * 60 * 1000));
+  el.textContent = formatBackupTime(last) + (days > 0 ? ` · ${days} 天前` : ' · 今天');
+  el.classList.toggle('backup-overdue', days >= BACKUP_REMIND_DAYS);
+}
+
 function markBackupDone() {
   try { localStorage.setItem(BACKUP_LAST_KEY, String(Date.now())); } catch (e) {}
+  renderLastBackup();
 }
+
 function backupReminderOnEnter() {
-  let last = 0, prompted = 0;
-  try {
-    last = parseInt(localStorage.getItem(BACKUP_LAST_KEY) || '0', 10) || 0;
-    prompted = parseInt(localStorage.getItem(BACKUP_PROMPT_KEY) || '0', 10) || 0;
-  } catch (e) {}
+  let prompted = 0;
+  try { prompted = parseInt(localStorage.getItem(BACKUP_PROMPT_KEY) || '0', 10) || 0; } catch (e) {}
+  const last = backupLastAt();
+  // 没有备份过时不弹窗，只在数据管理里显示“还没有备份过”。
+  if (!last) return;
+  const days = Math.floor((Date.now() - last) / (24 * 60 * 60 * 1000));
+  if (days < BACKUP_REMIND_DAYS) return;
   // 一天最多提醒一次
   if (Date.now() - prompted < 24 * 60 * 60 * 1000) return;
-  const days = last ? Math.floor((Date.now() - last) / (24 * 60 * 60 * 1000)) : -1;
-  if (last && days < 7) return;
   try { localStorage.setItem(BACKUP_PROMPT_KEY, String(Date.now())); } catch (e) {}
-  const head = last ? `距离上次备份已经 ${days} 天了。` : '你还没有备份过聊天数据。';
   setTimeout(() => {
-    showConfirm('要备份一下吗', `${head} 数据只存在这台设备里，清理浏览器或换设备都可能丢失。现在导出全部数据吗？`, () => {
+    showConfirm('该备份了', `距离上次备份已经 ${days} 天了，超过 ${BACKUP_REMIND_DAYS} 天没有备份。数据只存在这台设备里，清理浏览器或换设备都可能丢失。现在导出全部数据吗？`, () => {
       performExport('all');
       markBackupDone();
     });
@@ -89,6 +116,7 @@ if(menuData) menuData.onclick = () => {
   if (mediaEl) mediaEl.textContent = formatSize(mediaBytesOf(chatHistory));
   const exportSw = document.getElementById('setExportMedia');
   if (exportSw) exportSw.checked = exportWithMedia();
+  renderLastBackup();
   backupReminderOnEnter();
 };
 
@@ -273,6 +301,7 @@ function performExport(type) {
       tags, contents, myEmojis, chatSettings, chatHistory: historyForExport,
       locLibrary, pokeLibrary, signatureLibrary, interactLibrary,
       favorites: favoritesForExport, letters: lettersForExport, calendar: calendarForExport,
+      moodDaily: (typeof exportMoodDaily === 'function') ? exportMoodDaily() : {},
       theme: currentThemeName(), lyrics: collectCustomLyrics()
     };
     filename = exportWithMedia() ? '全部数据.json' : '全部数据(无图).json';
@@ -292,7 +321,10 @@ function performExport(type) {
     data = { letters: lettersForExport };
     filename = '信件.json';
   } else if (type === 'calendar') {
-    data = { calendar: calendarForExport };
+    data = {
+      calendar: calendarForExport,
+      moodDaily: (typeof exportMoodDaily === 'function') ? exportMoodDaily() : {}
+    };
     filename = '日历与心情.json';
   }
 
@@ -333,6 +365,7 @@ function processImportedData(data) {
   if (data.favorites) parsedItems.push('收藏');
   if (data.letters) parsedItems.push('信件');
   if (data.calendar) parsedItems.push('日历');
+  if (data.moodDaily) parsedItems.push('情绪池');
   if (data.theme) parsedItems.push('主题');
   if (data.lyrics && Object.keys(data.lyrics).length) parsedItems.push('歌词');
   
@@ -349,6 +382,7 @@ function processImportedData(data) {
     if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
     if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
+    if (data.moodDaily && typeof importMoodDaily === 'function') importMoodDaily(data.moodDaily);
     if (data.theme) applyImportedTheme(data.theme);
     if (data.lyrics) {
       Object.keys(data.lyrics).forEach(t => {
@@ -370,6 +404,7 @@ function processImportedData(data) {
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
   } else if (currentImportType === 'calendar') {
     if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
+    if (data.moodDaily && typeof importMoodDaily === 'function') importMoodDaily(data.moodDaily);
   }
 
   // 只有真正导入了聊天记录时才替换 IndexedDB 里的历史；

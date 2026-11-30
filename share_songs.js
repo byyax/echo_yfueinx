@@ -35,7 +35,8 @@ const SHARE_ONLY_SONGS = [
   { title: '从头', artist: '陈粒', lyric: '拼什么图案，听谁的判断，我有我答案。我要我勇敢，自己才是彼岸。'},
   { title: '烂泥', artist: '草东没有派对', lyric: '我想要说的，前人们都说过了。我想要做的，有钱人都做过了。'},
   { title: 'Creep', artist: 'Radiohead', lyric: "But I'm a creep/但我只是一个怪人，I'm a weirdo/一个不合时宜的人。What the hell am I doing here/我到底在这里做什么？I don't belong here/我不属于这里。"},
-  { title: '曾经我也想过一了百了', artist: '中岛美嘉', lyric: '因为有像你这样的人出生，我对世界稍微有了好感。'}
+  { title: '曾经我也想过一了百了', artist: '中岛美嘉', lyric: '因为有像你这样的人出生，我对世界稍微有了好感。'},
+  { title: '전부 거짓말 (全是谎言)', artist: 'B.A.P', lyric: '전부 거짓말 잊을 수 있단 말/说能忘记你全部都是谎言，내가 널 제일 잘 알아 잘 알아/我最了解你 最了解，누구보다 더 잘 알아/比谁都了解你。우린 사랑했잖아/我们不是相爱吗？'},
 
 
 

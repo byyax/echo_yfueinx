@@ -1,6 +1,40 @@
 function applyDecorationsSetting() {
   document.documentElement.classList.toggle('decor-off', chatSettings.decorations === false);
 }
+function applyAnimationsSetting() {
+  document.documentElement.classList.toggle('anim-off', chatSettings.animations === false);
+}
+
+const SEASON_DECOR = {
+  spring: { chars: ['❀', '✿', '✦'], sig: [8, 12], chat: [10, 16] },
+  summer: { chars: ['✦', '✧', '·'], sig: [8, 12], chat: [9, 15] },
+  autumn: { chars: ['❧', '✦', '·'], sig: [8, 12], chat: [10, 16] },
+  winter: { chars: ['❄', '❅', '✧'], sig: [8, 12], chat: [10, 17] }
+};
+
+function seasonDecorParticles(el, count, chars, minSize, maxSize, signature) {
+  if (!el) return;
+  el.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const item = document.createElement('i');
+    item.textContent = chars[Math.floor(Math.random() * chars.length)];
+    item.style.setProperty('--x', (2 + Math.random() * 94).toFixed(1) + '%');
+    item.style.setProperty('--y', (signature ? -2 + Math.random() * 96 : 4 + Math.random() * 92).toFixed(1) + '%');
+    item.style.setProperty('--size', (minSize + Math.random() * (maxSize - minSize)).toFixed(1) + 'px');
+    const dur = signature ? 3.8 + Math.random() * 3.2 : 8 + Math.random() * 7;
+    item.style.setProperty('--dur', dur.toFixed(2) + 's');
+    item.style.setProperty('--delay', (-Math.random() * dur).toFixed(2) + 's');
+    item.style.setProperty('--dx', (Math.random() * (signature ? 18 : 30) - (signature ? 9 : 15)).toFixed(0) + 'px');
+    el.appendChild(item);
+  }
+}
+
+function renderSeasonDecor() {
+  const season = document.documentElement.dataset.season || 'winter';
+  const cfg = SEASON_DECOR[season] || SEASON_DECOR.winter;
+  seasonDecorParticles(document.getElementById('seasonDecor'), 5, cfg.chars, cfg.sig[0], cfg.sig[1], true);
+  seasonDecorParticles(document.getElementById('chatSeasonDecor'), 12, cfg.chars, cfg.chat[0], cfg.chat[1], false);
+}
 
 (function setSeason() {
   const m = new Date().getMonth() + 1;
@@ -9,6 +43,8 @@ function applyDecorationsSetting() {
     (m >= 6 && m <= 8) ? 'summer' :
     (m >= 9 && m <= 11) ? 'autumn' : 'winter';
   applyDecorationsSetting();
+  applyAnimationsSetting();
+  renderSeasonDecor();
 })();
 
 function switchPage(pageId) {
@@ -122,15 +158,28 @@ function applyBootTint(main) {
 function applyPalette(id) {
   const p = (typeof PALETTES !== 'undefined' && PALETTES.find(x => x.id === id)) || { id: 'olive', main: '#A4C639' };
   const main = p.main || '#A4C639';
-  // 撞色/渐变配色额外提供一个“环境色”，后台页面和卡片用它做第二层柔和渐变。
-  const accent = p.accent || p.me || p.bubble || main;
+  // 撞色/渐变配色额外提供环境色：渐变优先从配色小圆点的两个色标里取，
+  // 这样后台不会只拿主色同色系的两个颜色，而能真正用上渐变的两端。
+  const dotHexes = (String(p.dot || '').match(/#[0-9a-fA-F]{6}/g) || []);
+  const accent = dotHexes[0] || p.accent || p.me || p.bubble || main;
+  const accent2 = dotHexes[1] || p.me || p.bubble || accent;
   const accentRgb = hexToRgb(accent);
+  const accent2Rgb = hexToRgb(accent2);
+  const group = p.group || 'plain';
+  const strongAmbient = group === 'clash' || group === 'grad';
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const ambient = strongAmbient
+    ? `radial-gradient(120% 90% at 100% 0%, rgba(var(--primary-rgb), ${dark ? .16 : .22}), transparent 46%), radial-gradient(110% 90% at 0% 100%, rgba(var(--palette-accent-rgb), ${dark ? .11 : .20}), transparent 48%), radial-gradient(90% 75% at 55% 110%, rgba(var(--palette-accent2-rgb), ${dark ? .08 : .15}), transparent 56%)`
+    : `radial-gradient(120% 90% at 100% 0%, rgba(var(--primary-rgb), ${dark ? .14 : .18}), transparent 46%), radial-gradient(110% 90% at 0% 100%, rgba(var(--palette-accent-rgb), ${dark ? .09 : .16}), transparent 48%)`;
   document.documentElement.setAttribute('data-palette', p.id);
-  document.documentElement.setAttribute('data-palette-group', p.group || 'plain');
+  document.documentElement.setAttribute('data-palette-group', group);
   document.documentElement.style.setProperty('--palette-main', main);
   document.documentElement.style.setProperty('--palette-accent', accent);
   document.documentElement.style.setProperty('--palette-accent-rgb', `${accentRgb.r},${accentRgb.g},${accentRgb.b}`);
-  if (document.documentElement.getAttribute('data-theme') === 'dark') {
+  document.documentElement.style.setProperty('--palette-accent2', accent2);
+  document.documentElement.style.setProperty('--palette-accent2-rgb', `${accent2Rgb.r},${accent2Rgb.g},${accent2Rgb.b}`);
+  document.documentElement.style.setProperty('--page-ambient', ambient);
+  if (dark) {
     const dayIconFilter = readDayIconFilter();
     applyDarkPalette(main, dayIconFilter);
   } else {
@@ -284,6 +333,8 @@ const menuSettings = document.getElementById('menuSettings'); if(menuSettings) m
   if (bootTintBox) bootTintBox.checked = chatSettings.bootTint !== false;
   const decorationsBox = document.getElementById('setDecorations');
   if (decorationsBox) decorationsBox.checked = chatSettings.decorations !== false;
+  const animationsBox = document.getElementById('setAnimations');
+  if (animationsBox) animationsBox.checked = chatSettings.animations !== false;
   if (typeof renderIconTintSeg === 'function') renderIconTintSeg();
   if (typeof refreshFileLabels === 'function') refreshFileLabels();
 

@@ -189,12 +189,24 @@ function updateMusicBarUI() {
   if (musicArtistEl) {
     const tag = (song.kind === 'song' && !song.src) ? '暂无音频'
       : (song.trackId ? '本地导入' : (song.src ? '本地文件' : (song.kind === 'book' ? '听书' : '歌单')));
-    const loadText = musicLoadProgress >= 0 ? ` · 缓冲 ${musicLoadProgress}%` : ' · 加载中…';
+    const loadText = musicLoadProgress >= 0 ? ` · 加载 ${musicLoadProgress}%` : ' · 加载中…';
     const status = musicLoading ? loadText : (musicError ? ' · ' + musicError : '');
     musicArtistEl.textContent = `${song.artist} · ${tag}${lyricBadge(song)} · ${musicIndex + 1}/${MUSIC_PLAYLIST.length}${status}`;
   }
   if (musicPlayBtn) setIconText(musicPlayBtn, musicLoading ? '⏳' : (musicPlaying ? '⏸' : '▶'));
   if (musicBar) musicBar.classList.toggle('playing', musicPlaying);
+  const loadTrack = document.getElementById('musicLoadTrack');
+  const loadFill = document.getElementById('musicLoadFill');
+  if (loadTrack && loadFill) {
+    loadTrack.classList.toggle('show', !!musicLoading);
+    if (musicLoadProgress >= 0) {
+      loadFill.classList.remove('indeterminate');
+      loadFill.style.width = Math.max(0, Math.min(100, musicLoadProgress)) + '%';
+    } else {
+      loadFill.style.width = '';
+      loadFill.classList.add('indeterminate');
+    }
+  }
 }
 
 // ===== 歌词 =====
@@ -660,6 +672,27 @@ function autoAdvance() {
   musicGoto(((target - musicIndex + len) % len) || 1);
 }
 
+// 边下边播时用 buffered 计算真实加载进度；拿不到总时长就保持不确定进度条。
+function updateBufferedProgress() {
+  const dur = musicAudio.duration;
+  if (!isFinite(dur) || dur <= 0) return false;
+  try {
+    const ranges = musicAudio.buffered;
+    if (!ranges || !ranges.length) return false;
+    let end = 0;
+    for (let i = 0; i < ranges.length; i++) end = Math.max(end, ranges.end(i));
+    if (!end) return false;
+    musicLoadProgress = Math.min(99, Math.round(end / dur * 100));
+    updateMusicBarUI();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+musicAudio.addEventListener('loadedmetadata', () => {
+  if (musicLoading) updateBufferedProgress();
+});
 musicAudio.addEventListener('ended', autoAdvance);
 musicAudio.addEventListener('loadstart', () => {
   if (musicPlaying && isLocalSong(currentSong())) {
@@ -672,12 +705,14 @@ musicAudio.addEventListener('waiting', () => {
   if (musicPlaying) {
     musicLoading = true;
     startMusicLoadTimer();
+    updateBufferedProgress();
     updateMusicBarUI();
   }
 });
 musicAudio.addEventListener('progress', () => {
   // 数据还在持续到达就不算超时；只是慢，不是坏。
   if (musicPlaying && musicLoading && musicAudio.readyState < 3) startMusicLoadTimer();
+  if (musicPlaying && musicLoading) updateBufferedProgress();
 });
 musicAudio.addEventListener('canplay', () => {
   clearMusicLoadTimer();

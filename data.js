@@ -211,6 +211,7 @@ if (chatSettings.autoReplyTime === undefined) chatSettings.autoReplyTime = 0;
 if (chatSettings.autoReplyCount === undefined) chatSettings.autoReplyCount = 1;
 if (chatSettings.moodEnabled === undefined) chatSettings.moodEnabled = true;
 if (chatSettings.decorations === undefined) chatSettings.decorations = true;
+if (chatSettings.animations === undefined) chatSettings.animations = true;
 if (chatSettings.showTyping === undefined) chatSettings.showTyping = true;
 if (chatSettings.readReceipts === undefined) chatSettings.readReceipts = false;
 if (chatSettings.notifications === undefined) chatSettings.notifications = false;

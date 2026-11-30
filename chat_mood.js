@@ -2,6 +2,93 @@
 // 15 档情绪数据在 mood_pools.js；这里只负责抽签、权重、事件和渲染。
 // 第一格永远是情绪，第二、三格是进一步状态 / 通用补充 / 另一条情绪。
 
+// ===== 每日情绪计数：只存每天每档出现次数，不记录事件流 =====
+// 一天最多 32 个整数，保留 120 天；不跑定时器，只在情绪气泡真正出现/切换时 +1。
+const MOOD_DAILY_KEY = 'echo_mood_daily';
+const MOOD_DAILY_KEEP_DAYS = 120;
+let moodDailyData = null;
+let moodDailySaveTimer = null;
+
+function moodDayKey(date) {
+  const d = date || new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function moodDailyStore() {
+  if (moodDailyData) return moodDailyData;
+  let data = {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(MOOD_DAILY_KEY));
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) data = raw;
+  } catch (e) {}
+  moodDailyData = data;
+  return data;
+}
+
+function moodDailyPrune(data) {
+  const cutoff = moodDayKey(new Date(Date.now() - MOOD_DAILY_KEEP_DAYS * 86400000));
+  Object.keys(data).forEach(k => { if (k < cutoff) delete data[k]; });
+}
+
+function moodDailyFlush() {
+  if (moodDailySaveTimer) { clearTimeout(moodDailySaveTimer); moodDailySaveTimer = null; }
+  if (!moodDailyData) return;
+  moodDailyPrune(moodDailyData);
+  try { localStorage.setItem(MOOD_DAILY_KEY, JSON.stringify(moodDailyData)); } catch (e) {}
+}
+
+function moodDailySaveSoon() {
+  if (moodDailySaveTimer) return;
+  moodDailySaveTimer = setTimeout(moodDailyFlush, 1500);
+}
+
+function moodDailyCount(tier) {
+  if (!tier || typeof MOOD_POOLS === 'undefined' || !MOOD_POOLS[tier]) return;
+  const key = moodDayKey(new Date());
+  const data = moodDailyStore();
+  const day = data[key] || (data[key] = {});
+  day[tier] = (day[tier] || 0) + 1;
+  moodDailySaveSoon();
+}
+
+function moodDailyGet(key) {
+  const day = moodDailyStore()[key];
+  return day && typeof day === 'object' ? Object.assign({}, day) : null;
+}
+
+function exportMoodDaily() {
+  const data = moodDailyStore();
+  moodDailyPrune(data);
+  return data;
+}
+
+function importMoodDaily(obj) {
+  const data = {};
+  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+    Object.keys(obj).forEach(key => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !obj[key] || typeof obj[key] !== 'object') return;
+      const day = {};
+      Object.keys(obj[key]).forEach(tier => {
+        if (typeof MOOD_POOLS === 'undefined' || !MOOD_POOLS[tier]) return;
+        const n = Math.floor(Number(obj[key][tier]));
+        if (n > 0) day[tier] = n;
+      });
+      if (Object.keys(day).length) data[key] = day;
+    });
+  }
+  moodDailyData = data;
+  moodDailyPrune(moodDailyData);
+  try { localStorage.setItem(MOOD_DAILY_KEY, JSON.stringify(moodDailyData)); } catch (e) {}
+}
+
+window.moodDailyGet = moodDailyGet;
+window.moodDailyFlush = moodDailyFlush;
+window.exportMoodDaily = exportMoodDaily;
+window.importMoodDaily = importMoodDaily;
+window.addEventListener('pagehide', moodDailyFlush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) moodDailyFlush(); });
+
 // 消息里的情绪关键词。先匹配到什么就用什么。
 const MOOD_SENTIMENT = [
   {
@@ -973,6 +1060,7 @@ function moodPartHTML(part) {
 
 function paintMoodBubble(tier, pair, mode) {
   const pool = MOOD_POOLS[tier] || MOOD_POOLS.calm;
+  moodDailyCount(pool === MOOD_POOLS[tier] ? tier : 'calm');
   const slot = ensureMoodSlot();
   if (!slot) return;
   let b = slot.querySelector('.mood-bubble');

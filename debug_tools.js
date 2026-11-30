@@ -37,6 +37,10 @@
       ['echoDebug.calendarPopup()', '强制显示今日心情弹窗'],
       ['echoDebug.calendarReminder()', '预览日程提前提醒'],
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
+      ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
+      ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
+      ['echoDebug.season("winter")', '预览季节粒子：spring / summer / autumn / winter'],
+      ['echoDebug.seasonDecor()', '查看当前季节和粒子数量'],
       ['echoDebug.online()', '切成在线'],
       ['echoDebug.offlineAuto()', '立即发一条离线自动回复'],
       ['echoDebug.offlineReturn()', '立即模拟离线回来'],
@@ -131,10 +135,46 @@
     if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);
     return 'calendar.js 没有加载';
   };
+  E.anniversaryReminderCheck = function () {
+    if (typeof calendarCheckAnniversaryReminders === 'function') {
+      calendarCheckAnniversaryReminders();
+      return '已检查 7/3/1 天纪念日提醒；没有到日期就不会弹窗';
+    }
+    return 'calendar.js 没有加载';
+  };
+  E.moodDaily = function () {
+    if (typeof moodDailyGet !== 'function') return 'chat_mood.js 没有加载';
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    const key = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    const data = moodDailyGet(key);
+    console.log(key, data || {});
+    return data || {};
+  };
   E.calendarToday = function () {
     const day = (typeof calendarToday === 'function') ? calendarToday() : null;
     if (day) console.log(day);
     return day;
+  };
+  E.season = function (name) {
+    const labels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
+    const season = labels[name] ? name : 'winter';
+    document.documentElement.dataset.season = season;
+    if (typeof renderSeasonDecor === 'function') renderSeasonDecor();
+    return `已切换到${labels[season]}季粒子；设置里的“季节 / 纪念日装饰”和“界面动效”仍然生效`;
+  };
+  E.seasonDecor = function () {
+    const sig = document.getElementById('seasonDecor');
+    const chat = document.getElementById('chatSeasonDecor');
+    const data = {
+      season: document.documentElement.dataset.season || 'winter',
+      signature: sig ? sig.children.length : 0,
+      chat: chat ? chat.children.length : 0,
+      decorations: typeof chatSettings !== 'undefined' ? chatSettings.decorations !== false : true,
+      animations: typeof chatSettings !== 'undefined' ? chatSettings.animations !== false : true
+    };
+    console.log(data);
+    return data;
   };
 
   E.favorites = function () {
