@@ -122,8 +122,14 @@ function applyBootTint(main) {
 function applyPalette(id) {
   const p = (typeof PALETTES !== 'undefined' && PALETTES.find(x => x.id === id)) || { id: 'olive', main: '#A4C639' };
   const main = p.main || '#A4C639';
+  // 撞色/渐变配色额外提供一个“环境色”，后台页面和卡片用它做第二层柔和渐变。
+  const accent = p.accent || p.me || p.bubble || main;
+  const accentRgb = hexToRgb(accent);
   document.documentElement.setAttribute('data-palette', p.id);
+  document.documentElement.setAttribute('data-palette-group', p.group || 'plain');
   document.documentElement.style.setProperty('--palette-main', main);
+  document.documentElement.style.setProperty('--palette-accent', accent);
+  document.documentElement.style.setProperty('--palette-accent-rgb', `${accentRgb.r},${accentRgb.g},${accentRgb.b}`);
   if (document.documentElement.getAttribute('data-theme') === 'dark') {
     const dayIconFilter = readDayIconFilter();
     applyDarkPalette(main, dayIconFilter);

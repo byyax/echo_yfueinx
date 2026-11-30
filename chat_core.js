@@ -1036,7 +1036,7 @@ function sendMessage(val, type = 'text', isMe = true, customQuote = null) {
     else content.readByMe = !document.hidden && document.hasFocus();
   }
   // 先写历史再画 DOM：即使某个气泡渲染出错，消息也不会从存档里消失。
-  chatHistory.push({ role: isMe ? 'me' : 'other', type, content, time });
+  chatHistory.push({ id: 'm_' + time + '_' + Math.random().toString(36).slice(2, 8), role: isMe ? 'me' : 'other', type, content, time });
   saveAllData();
   addMessageDOM(content, isMe, type, time);
   if (!isMe) markMyMessagesRead();
@@ -1102,7 +1102,8 @@ function triggerPat(isMePatting) {
     setTimeout(() => targetAvatar.classList.remove('shake'), 500);
   }
 
-  chatHistory.push({ role: 'system', type: 'text', content: { val: patText }, time: Date.now() });
+  const patTime = Date.now();
+  chatHistory.push({ id: 'm_' + patTime + '_' + Math.random().toString(36).slice(2, 8), role: 'system', type: 'text', content: { val: patText }, time: patTime });
   saveAllData();
   const sys = document.createElement('div'); 
   sys.className = 'sys'; 

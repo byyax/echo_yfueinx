@@ -187,16 +187,25 @@ function getCardStats(limit = 10) {
   const textCards = contents.filter(c => c && c.type === 'text' && c.val);
   if (textCards.length === 0) return [];
 
-  const counts = new Map();
+  // 按“显示文本”归并统计：同一个句子的多张重复字卡会合成一条，
+  // 不会因为分散在两个 id 上而都进不了 TOP 10。
+  const groups = new Map();
   const byId = new Map();
-  const byText = new Map();
   textCards.forEach(c => {
-    const item = { val: c.val, count: 0 };
-    counts.set(c.id, item);
+    const key = normalizeCardText(c.val);
+    let item = groups.get(key);
+    if (!item) {
+      item = { val: c.val, count: 0, ids: new Set() };
+      groups.set(key, item);
+    }
+    item.ids.add(c.id);
     byId.set(c.id, item);
-    const text = normalizeCardText(c.val);
-    if (text && !byText.has(text)) byText.set(text, item);
   });
+
+  const findGroup = (text) => {
+    const normalized = normalizeCardText(text);
+    return groups.get(normalized) || groups.get(stripTrailingEmoji(text)) || null;
+  };
 
   chatHistory.forEach(msg => {
     if (!msg || msg.role !== 'other' || msg.type !== 'text') return;
@@ -204,17 +213,17 @@ function getCardStats(limit = 10) {
     const text = c && c.val !== undefined && c.val !== null ? String(c.val) : '';
     if (!text) return;
 
-    // 新消息带 cardId 时直接按 id 统计，避免“好”“我”这类短卡误吞整句。
+    // cardId 能精确指向当时那张卡；找不到时（旧消息/卡被删）再按文本兜底。
     let item = c && c.cardId ? byId.get(c.cardId) : null;
-    if (!item) item = byText.get(normalizeCardText(text)) || null;
-    if (!item) item = byText.get(stripTrailingEmoji(text)) || null;
+    if (!item) item = findGroup(text);
     if (item) item.count++;
   });
 
-  return Array.from(counts.values())
+  return Array.from(groups.values())
     .filter(x => x.count > 0)
     .sort((a, b) => b.count - a.count)
-    .slice(0, limit);
+    .slice(0, limit)
+    .map(x => ({ val: x.val, count: x.count }));
 }
 
 // 如果用户在 IndexedDB 还没读完时已经打开了历史页，就绪后补画一次。

@@ -17,7 +17,8 @@ let calendarDraft = null;
 let scheduleReminderQueue = [];
 let scheduleReminderOpen = false;
 
-const CALENDAR_MOOD_ORDER = ['calm', 'happy', 'excited', 'intimate', 'jealous', 'irritated', 'sad', 'anxious', 'anxiety', 'waiting', 'sleepy', 'clingy', 'playful', 'proud', 'thoughtful', 'restrained'];
+const CALENDAR_MOOD_ORDER = ['calm', 'happy', 'excited', 'intimate', 'jealous', 'irritated', 'sad', 'anxious', 'anxiety', 'waiting', 'sleepy', 'clingy', 'playful', 'proud', 'thoughtful', 'restrained', 'shy', 'soft', 'touched', 'flustered', 'lonely', 'lazy', 'sulky', 'guilty', 'amused', 'nervous', 'relieved', 'eager', 'vulnerable', 'content', 'lovesick', 'embarrassed'];
+const CALENDAR_MOOD_PAGE_SIZE = 16;
 
 const CALENDAR_WEATHER = {
   sunny: { label: '晴', emoji: '☀️' },
@@ -745,13 +746,47 @@ function calendarEnsureDay(key) {
   return calendarData[k];
 }
 
+function calendarMoodPagerEl(box) {
+  return document.getElementById(box.id.replace('MoodPicker', 'MoodPager'));
+}
+
+function calendarMoodUpdatePager(box) {
+  const pager = calendarMoodPagerEl(box);
+  if (!pager || box.clientWidth <= 0) return;
+  const pages = box.querySelectorAll('.mood-page');
+  if (pages.length < 2) return;
+  const idx = Math.max(0, Math.min(pages.length - 1, Math.round(box.scrollLeft / box.clientWidth)));
+  box.dataset.page = String(idx);
+  pager.querySelectorAll('button').forEach((dot, i) => dot.classList.toggle('active', i === idx));
+}
+
+function calendarMoodSyncPage(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box || box.clientWidth <= 0) return;
+  const pages = box.querySelectorAll('.mood-page');
+  if (pages.length < 2) return;
+  const idx = Math.max(0, Math.min(pages.length - 1, Number(box.dataset.page) || 0));
+  box.scrollLeft = idx * box.clientWidth;
+  calendarMoodUpdatePager(box);
+}
+
 function calendarMoodPicker(containerId, side) {
   const box = document.getElementById(containerId);
   if (!box || !calendarDraft) return;
   box.innerHTML = '';
   const current = (calendarDraft[side] && calendarDraft[side].mood) || '';
-  CALENDAR_MOOD_ORDER.forEach(tier => {
-    if (typeof MOOD_POOLS === 'undefined' || !MOOD_POOLS[tier]) return;
+  const tiers = CALENDAR_MOOD_ORDER.filter(tier => typeof MOOD_POOLS !== 'undefined' && MOOD_POOLS[tier]);
+  const pageSize = CALENDAR_MOOD_PAGE_SIZE || 16;
+  const pageCount = Math.max(1, Math.ceil(tiers.length / pageSize));
+
+  tiers.forEach((tier, index) => {
+    if (index % pageSize === 0) {
+      const page = document.createElement('div');
+      page.className = 'mood-page';
+      page.dataset.page = String(Math.floor(index / pageSize));
+      box.appendChild(page);
+    }
+    const page = box.lastElementChild;
     const info = calendarMoodInfo(tier);
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -760,11 +795,47 @@ function calendarMoodPicker(containerId, side) {
     btn.innerHTML = `<span>${info.emoji}</span><small>${info.label}</small>`;
     btn.onclick = () => {
       calendarDraft[side] = Object.assign({}, calendarDraft[side], info);
-      calendarMoodPicker('myMoodPicker', 'me');
-      calendarMoodPicker('hisMoodPicker', 'him');
+      // 只切换当前选择器的选中态，不重建列表，避免选第二页时被弹回第一页。
+      box.querySelectorAll('.calendar-mood-choice').forEach(item => {
+        item.classList.toggle('active', item.dataset.mood === tier);
+      });
     };
-    box.appendChild(btn);
+    page.appendChild(btn);
   });
+
+  const pager = calendarMoodPagerEl(box);
+  if (pager) {
+    pager.innerHTML = '';
+    pager.style.display = pageCount > 1 ? 'flex' : 'none';
+    for (let i = 0; i < pageCount; i++) {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'mood-page-dot' + (i === 0 ? ' active' : '');
+      dot.setAttribute('aria-label', `第 ${i + 1} 页心情`);
+      dot.onclick = () => {
+        box.scrollTo({ left: i * box.clientWidth, behavior: 'smooth' });
+      };
+      pager.appendChild(dot);
+    }
+  }
+
+  const currentIndex = tiers.indexOf(current);
+  box.dataset.page = String(currentIndex >= 0 ? Math.floor(currentIndex / pageSize) : 0);
+  box.onscroll = () => calendarMoodUpdatePager(box);
+  // PC：鼠标停在心情区时，垂直滚轮用来翻页；到第一/最后一页就放行，让弹窗正常滚动。
+  box.onwheel = (e) => {
+    const pages = box.querySelectorAll('.mood-page').length;
+    if (pages < 2 || Math.abs(e.deltaY) < 6 || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    const currentPage = Math.round(box.scrollLeft / Math.max(1, box.clientWidth));
+    const nextPage = Math.max(0, Math.min(pages - 1, currentPage + (e.deltaY > 0 ? 1 : -1)));
+    if (nextPage === currentPage) return;
+    e.preventDefault();
+    const now = Date.now();
+    if (now - (box.__moodWheelAt || 0) < 420) return;
+    box.__moodWheelAt = now;
+    box.scrollTo({ left: nextPage * box.clientWidth, behavior: 'smooth' });
+  };
+  requestAnimationFrame(() => calendarMoodSyncPage(containerId));
 }
 
 function calendarRenderEvents() {
@@ -811,6 +882,9 @@ function setCalendarDayTab(tab) {
     const el = document.getElementById(show[k]);
     if (el) el.style.display = k === name ? 'block' : 'none';
   });
+  // 切回心情页时，把左右翻页的位置同步到当前心情所在的那一页
+  if (name === 'me') calendarMoodSyncPage('myMoodPicker');
+  if (name === 'him') calendarMoodSyncPage('hisMoodPicker');
 }
 
 function calendarOpenDay(key) {

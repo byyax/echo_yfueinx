@@ -356,7 +356,7 @@ function endCall(state, who) {
   if (bubbleText) {
     const time = Date.now();
     const content = { val: bubbleText, callState: callStateKey };
-    chatHistory.push({ role: bubbleIsMe ? 'me' : 'other', type: 'call', content, time });
+    chatHistory.push({ id: 'm_' + time + '_' + Math.random().toString(36).slice(2, 8), role: bubbleIsMe ? 'me' : 'other', type: 'call', content, time });
     saveAllData();
     addMessageDOM(content, bubbleIsMe, 'call', time);
     lastInteractionTime = Date.now();
