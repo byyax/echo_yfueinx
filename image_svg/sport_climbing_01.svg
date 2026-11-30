@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">室内攀岩墙</title>
+  <desc id="desc">室内攀岩墙的局部，墙上分布着彩色岩点，下面放着攀岩鞋和镁粉袋。</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9E1D3"/><stop offset="1" stop-color="#D2C5B2"/></linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C8F9C"/><stop offset=".5" stop-color="#667983"/><stop offset="1" stop-color="#4A5A64"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B88F66"/><stop offset="1" stop-color="#8F6747"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#wall)"/>
+  <rect y="450" width="800" height="150" fill="url(#floor)"/>
+  <path d="M0 450h800v12H0z" fill="#E4CFB2" opacity=".65"/>
+  <g stroke="#9F7A55" stroke-width="2" opacity=".2"><path d="M0 506h800M0 562h800M130 450v150M410 450v150M670 450v150"/></g>
+
+  <!-- 攀岩墙 -->
+  <path d="M96 40h608l-30 430H124z" fill="url(#board)"/>
+  <path d="M96 40h608l-8 42H104z" fill="#9EAFB7" opacity=".5"/>
+  <g stroke="#3E4D55" stroke-width="3" opacity=".28">
+    <path d="M168 68v360M248 68v385M328 68v402M408 68v412M488 68v402M568 68v385M648 68v360"/>
+    <path d="M116 136h568M110 220h578M104 304h590M98 388h602"/>
+  </g>
+
+  <!-- 彩色岩点 -->
+  <g>
+    <g fill="#E27462"><path d="M210 142l30-18 28 20-6 34-38 8z"/><path d="M548 260l34-10 22 28-18 30-36-10z"/></g>
+    <g fill="#F2C85B"><path d="M324 110l36 2 12 34-28 24-32-18z"/><path d="M164 338l30-8 24 24-12 30-34-4z"/><path d="M620 152l28-6 24 22-10 32-34-6z"/></g>
+    <g fill="#72A7C4"><path d="M430 180l36-12 26 26-12 34-38-4z"/><path d="M260 282l28-10 30 20-8 34-36-2z"/><path d="M526 372l32-6 22 26-14 30-34-8z"/></g>
+    <g fill="#9ABF74"><path d="M360 342l30-6 24 24-12 30-34-6z"/><path d="M598 64l28-4 22 24-10 30-34-6z"/><path d="M150 238l30-8 22 24-10 30-34-4z"/></g>
+    <g fill="#C38AB8"><path d="M468 92l28-6 22 24-10 30-32-4z"/><path d="M318 412l34-8 24 24-12 32-36-6z"/></g>
+    <g fill="#F2A85E"><path d="M640 302l30-8 20 26-12 30-32-10z"/><path d="M218 190l26-6 22 20-10 28-30-4z"/></g>
+  </g>
+
+  <!-- 绳子 -->
+  <path d="M390 -10c8 120-12 240 8 360" fill="none" stroke="#E8D9BF" stroke-width="9" opacity=".8"/>
+  <g transform="translate(398 350)">
+    <path d="M0 0c-34 10-48 38-38 68 8 24 36 34 58 18 20-14 20-44 4-60" fill="none" stroke="#D7C7AD" stroke-width="7"/>
+    <rect x="-16" y="48" width="28" height="46" rx="10" fill="#B5A88F"/>
+    <path d="M-10 68h16" stroke="#7E7462" stroke-width="4"/>
+  </g>
+
+  <!-- 攀岩鞋和镁粉袋 -->
+  <g transform="translate(188 492) rotate(-8)">
+    <path d="M-62 12c22-26 56-34 82-20 22 12 30 30 24 48-20 8-58 10-92 0-10-8-16-18-14-28z" fill="#3F4B52"/>
+    <path d="M-46 8c18-14 40-16 58-6" fill="none" stroke="#7E8C90" stroke-width="4" opacity=".6"/>
+    <path d="M-36 28h46" stroke="#D08A4A" stroke-width="7"/>
+  </g>
+  <g transform="translate(584 500)">
+    <ellipse cx="0" cy="34" rx="48" ry="12" fill="#4B3321" opacity=".25" filter="url(#soft)"/>
+    <path d="M-44-12c0-30 20-46 44-46s44 16 44 46l-10 46q-34 16-68 0z" fill="#D8C6A6"/>
+    <path d="M-34-12c0-22 14-34 34-34s34 12 34 34" fill="none" stroke="#AD9674" stroke-width="5" opacity=".6"/>
+    <path d="M-28 0h56" stroke="#B89F7E" stroke-width="4" opacity=".55"/>
+  </g>
+
+  <rect width="800" height="600" filter="url(#grain)" opacity=".1" style="mix-blend-mode:soft-light"/>
+</svg>

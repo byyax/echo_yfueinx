@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">室内篮球场</title>
+  <desc id="desc">室内篮球场的一角，木地板上放着一颗篮球，远处是篮球架和边线。</desc>
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E7E0D2"/><stop offset="1" stop-color="#CFC3B0"/></linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D5A66B"/><stop offset="1" stop-color="#A97743"/></linearGradient>
+    <radialGradient id="ball" cx="35%" cy="28%" r="72%"><stop offset="0" stop-color="#F19A4B"/><stop offset=".55" stop-color="#D96E2D"/><stop offset="1" stop-color="#A8431D"/></radialGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="13"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#wall)"/>
+  <rect y="306" width="800" height="294" fill="url(#floor)"/>
+  <g stroke="#8E5E33" stroke-width="3" opacity=".24"><path d="M0 370h800M0 438h800M0 506h800M0 574h800"/><path d="M150 306v294M404 306v294M658 306v294"/></g>
+  <g stroke="#F8EDDA" stroke-width="6" opacity=".65">
+    <path d="M72 520c144-28 290-28 436 0s170 22 220 10"/>
+    <path d="M560 350v214"/>
+  </g>
+
+  <!-- 篮球架 -->
+  <g>
+    <path d="M606 96v300" stroke="#5B5F61" stroke-width="15" stroke-linecap="round"/>
+    <path d="M606 112h-94" stroke="#5B5F61" stroke-width="12" stroke-linecap="round"/>
+    <rect x="426" y="80" width="112" height="74" rx="4" fill="#E8E4D9" stroke="#5B5F61" stroke-width="5"/>
+    <rect x="446" y="98" width="68" height="38" fill="none" stroke="#C85743" stroke-width="4"/>
+    <path d="M446 136h68l-8 42h-52z" fill="#F5F2E9" opacity=".55"/>
+    <g stroke="#F5F2E9" stroke-width="2" opacity=".7"><path d="M452 136l-4 42M466 136l-2 42M480 136v42M494 136l2 42M508 136l4 42"/></g>
+    <ellipse cx="480" cy="184" rx="28" ry="7" fill="none" stroke="#C85743" stroke-width="5"/>
+  </g>
+
+  <!-- 篮球 -->
+  <g transform="translate(320 464)">
+    <ellipse cx="0" cy="78" rx="106" ry="18" fill="#4E2E18" opacity=".28" filter="url(#soft)"/>
+    <circle cx="0" cy="0" r="96" fill="url(#ball)"/>
+    <path d="M-78 -50c34 34 44 92 26 148M78 -50c-34 34-44 92-26 148" fill="none" stroke="#612D18" stroke-width="5" opacity=".7"/>
+    <path d="M-92 0h184M0 -94v188" fill="none" stroke="#612D18" stroke-width="5" opacity=".7"/>
+    <path d="M-58 -72c18-10 40-8 56 4" fill="none" stroke="#F7B77C" stroke-width="7" opacity=".4"/>
+    <g fill="#7A3A20" opacity=".55"><circle cx="-36" cy="32" r="3"/><circle cx="42" cy="-18" r="2.5"/><circle cx="18" cy="52" r="2.5"/></g>
+  </g>
+
+  <!-- 场边椅子/水瓶 -->
+  <g transform="translate(694 406)">
+    <rect x="-34" y="0" width="68" height="12" rx="4" fill="#5B6C72"/>
+    <path d="M-28 12l-8 74M28 12l8 74" stroke="#5B6C72" stroke-width="7"/>
+    <path d="M-28 12v-62" stroke="#5B6C72" stroke-width="7"/>
+    <path d="M-28-50h48" stroke="#5B6C72" stroke-width="7"/>
+    <rect x="8" y="-26" width="26" height="38" rx="8" fill="#9DC6D0" opacity=".8"/>
+    <rect x="12" y="-18" width="18" height="20" rx="5" fill="#4D8FA8" opacity=".65"/>
+  </g>
+
+  <rect width="800" height="600" filter="url(#grain)" opacity=".11" style="mix-blend-mode:soft-light"/>
+</svg>

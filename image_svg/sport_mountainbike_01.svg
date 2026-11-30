@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">山地自行车</title>
+  <desc id="desc">山间土路旁停着一辆山地自行车，背景是树和石头，车身上有骑过泥路的痕迹。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#A9CDD8"/><stop offset="1" stop-color="#E7EDE2"/></linearGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C7A574"/><stop offset="1" stop-color="#8D6843"/></linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D45A3F"/><stop offset=".55" stop-color="#B23E2A"/><stop offset="1" stop-color="#7F2A20"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="14"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <path d="M0 300c100-46 190-40 280 8 96-50 190-48 280 0 90-30 170-22 240 12v280H0z" fill="#7E9464"/>
+  <path d="M0 365c120-32 240-28 360 4s280 30 440-6v237H0z" fill="url(#trail)"/>
+  <g fill="#5E774D" opacity=".85">
+    <circle cx="92" cy="276" r="56"/><circle cx="146" cy="246" r="48"/><circle cx="198" cy="290" r="42"/>
+    <circle cx="684" cy="266" r="58"/><circle cx="736" cy="306" r="44"/><circle cx="632" cy="302" r="38"/>
+  </g>
+  <g fill="#48603F" opacity=".55"><path d="M56 366l-22-86 18-8 28 90zM744 374l20-92 18 6-26 94z"/></g>
+  <g fill="#8E7A5D" opacity=".55"><ellipse cx="114" cy="420" rx="34" ry="15"/><ellipse cx="688" cy="444" rx="42" ry="18"/></g>
+
+  <!-- 自行车 -->
+  <g transform="translate(398 382)">
+    <ellipse cx="0" cy="164" rx="240" ry="28" fill="#3D2A1A" opacity=".25" filter="url(#soft)"/>
+    <g fill="none" stroke="#2C2D2D" stroke-width="12">
+      <circle cx="-150" cy="100" r="86"/><circle cx="156" cy="100" r="86"/>
+    </g>
+    <g fill="none" stroke="#73797A" stroke-width="4" opacity=".7">
+      <circle cx="-150" cy="100" r="77"/><circle cx="156" cy="100" r="77"/>
+      <path d="M-150 14v172M-227 100h154M156 14v172M79 100h154"/>
+    </g>
+    <g fill="none" stroke="url(#frame)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M-150 100l74-86h112l120 86M-76 14l-28 86 104 0 28-86M0 100l156 0M-4 100L-48 14M-48 14L-150 100"/>
+    </g>
+    <path d="M-58 4h112" stroke="#303233" stroke-width="10" stroke-linecap="round"/>
+    <path d="M-80 0h34" stroke="#232526" stroke-width="13" stroke-linecap="round"/>
+    <path d="M92 14l8-52" stroke="#303233" stroke-width="9" stroke-linecap="round"/>
+    <path d="M72 -46h58" stroke="#303233" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-20 100l18 54 52-1" fill="none" stroke="#303233" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="0" cy="100" r="18" fill="none" stroke="#3A3B3B" stroke-width="6"/>
+    <path d="M-76 14h-54" stroke="#303233" stroke-width="8" stroke-linecap="round"/>
+    <path d="M36 14h44" stroke="#303233" stroke-width="8" stroke-linecap="round"/>
+    <g fill="#3B3027" opacity=".6">
+      <path d="M-150 18c24 12 42 36 48 66M156 18c-24 12-42 36-48 66"/>
+      <path d="M-108 160l-18 20M120 160l20 20"/>
+    </g>
+    <g fill="#7D5B3B" opacity=".7"><circle cx="-120" cy="78" r="4"/><circle cx="128" cy="78" r="3.5"/><circle cx="-40" cy="30" r="3"/></g>
+  </g>
+
+  <!-- 头盔 -->
+  <g transform="translate(644 488) rotate(-8)">
+    <ellipse cx="0" cy="38" rx="64" ry="14" fill="#3D2A1A" opacity=".22" filter="url(#soft)"/>
+    <path d="M-58 12c4-36 28-54 58-54s54 18 58 54c-32 14-84 14-116 0z" fill="#E8E3D7"/>
+    <path d="M-44 4c6-22 20-34 44-34s38 12 44 34" fill="none" stroke="#B9B2A5" stroke-width="4" opacity=".7"/>
+    <path d="M-34 18c22 8 46 8 68 0" fill="none" stroke="#2D3031" stroke-width="5" opacity=".55"/>
+  </g>
+
+  <rect width="800" height="600" filter="url(#grain)" opacity=".11" style="mix-blend-mode:soft-light"/>
+</svg>
