@@ -65,6 +65,7 @@ const MOOD_AXIS_EMOJI = {
 };
 let moodTrendExpanded = false;
 let moodTrendSelectedKey = '';
+let moodTrendShowJournal = false;
 
 const CALENDAR_WEATHER = {
   sunny: { label: '晴', emoji: '☀️' },
@@ -84,6 +85,10 @@ const CALENDAR_SEASON_WEATHER = {
 };
 
 function calPad(n) { return String(n).padStart(2, '0'); }
+function calendarTimeMinutes(time) {
+  const match = String(time || '').match(/^(\d{1,2}):(\d{2})$/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+}
 function calDateKey(d) { return `${d.getFullYear()}-${calPad(d.getMonth() + 1)}-${calPad(d.getDate())}`; }
 function calendarTodayKey() { return calDateKey(new Date()); }
 function calendarParseKey(key) {
@@ -821,14 +826,27 @@ function calendarHisNote(tier) {
   return parts.join('，') || '今天也还好。';
 }
 
+function calendarIsFutureKey(key) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const date = calendarParseKey(key);
+  date.setHours(0, 0, 0, 0);
+  return date > today;
+}
+
+function calendarEmptyHim() {
+  return { mood: '', label: '', emoji: '', note: '', auto: false };
+}
+
 function calendarMakeDay(key) {
   const date = calendarParseKey(key);
-  const his = calendarRandomMood();
+  const future = calendarIsFutureKey(key);
+  const his = future ? null : calendarRandomMood();
   return {
     date: key,
     weather: calendarSimulateWeather(date),
     me: { mood: '', label: '', emoji: '', note: '' },
-    him: { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true },
+    him: his ? { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true } : calendarEmptyHim(),
     events: [],
     createdAt: Date.now()
   };
@@ -836,6 +854,7 @@ function calendarMakeDay(key) {
 
 function calendarEnsureDay(key) {
   const k = key || calendarTodayKey();
+  const future = calendarIsFutureKey(k);
   if (!calendarData[k]) {
     calendarData[k] = calendarMakeDay(k);
     calendarSave();
@@ -844,8 +863,11 @@ function calendarEnsureDay(key) {
     if (!day.weather) day.weather = calendarSimulateWeather(calendarParseKey(k));
     if (!day.me) day.me = { mood: '', label: '', emoji: '', note: '' };
     if (!day.him) {
-      const his = calendarRandomMood();
-      day.him = { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true };
+      const his = future ? null : calendarRandomMood();
+      day.him = his ? { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true } : calendarEmptyHim();
+    } else if (future && day.him.auto) {
+      // 修掉旧版本可能提前写进未来日期的“他的心情”。
+      day.him = calendarEmptyHim();
     }
     if (!Array.isArray(day.events)) day.events = [];
   }
@@ -876,11 +898,32 @@ function calendarMoodSyncPage(containerId) {
   calendarMoodUpdatePager(box);
 }
 
+function calendarMoodEditable(side) {
+  if (side === 'him') return false;
+  if (!calendarSelectedDate) return true;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = calendarParseKey(calendarSelectedDate);
+  day.setHours(0, 0, 0, 0);
+  const diff = Math.floor((today - day) / 86400000);
+  if (diff < 0) return false; // 未来的日期不能提前写心情
+  return diff <= 6; // 今天和之前 6 天可改；更早的只读
+}
+
 function calendarMoodPicker(containerId, side) {
   const box = document.getElementById(containerId);
   if (!box || !calendarDraft) return;
-  box.innerHTML = '';
   const current = (calendarDraft[side] && calendarDraft[side].mood) || '';
+  const editable = calendarMoodEditable(side);
+  if (!editable) {
+    const info = current ? calendarMoodInfo(current) : { emoji: '💭', label: '未记录' };
+    const oldMe = side === 'me' && calendarSelectedDate && !calendarIsFutureKey(calendarSelectedDate);
+    box.innerHTML = `<div class="calendar-mood-readonly"><span>${info.emoji}</span><small>${calEscape(info.label)}</small>${oldMe ? '<em>只能修改最近 7 天的心情</em>' : ''}</div>`;
+    const pager = calendarMoodPagerEl(box);
+    if (pager) { pager.innerHTML = ''; pager.style.display = 'none'; }
+    return;
+  }
+  box.innerHTML = '';
   const tiers = CALENDAR_MOOD_ORDER.filter(tier => typeof MOOD_POOLS !== 'undefined' && MOOD_POOLS[tier]);
   const pageSize = CALENDAR_MOOD_PAGE_SIZE || 16;
   const pageCount = Math.max(1, Math.ceil(tiers.length / pageSize));
@@ -945,8 +988,34 @@ function calendarMoodPicker(containerId, side) {
 }
 
 function calendarRenderEvents() {
+  if (!calendarDraft) return;
+  const hisBox = document.getElementById('calendarHisEvents');
+  if (hisBox) {
+    hisBox.innerHTML = '';
+    const list = Array.isArray(calendarDraft.hisSchedule) ? calendarDraft.hisSchedule : [];
+    if (!list.length) {
+      const empty = document.createElement('div');
+      empty.className = 'calendar-events-empty';
+      empty.textContent = '这天他没什么特别安排';
+      hisBox.appendChild(empty);
+    } else {
+      list.forEach(ev => {
+        const row = document.createElement('div');
+        row.className = 'calendar-event-row his-event' + (ev.rare ? ' rare' : '');
+        const icon = document.createElement('span');
+        icon.className = 'calendar-his-event-icon';
+        icon.textContent = ev.icon || '🗓';
+        const text = document.createElement('span');
+        text.className = 'calendar-event-text';
+        text.textContent = (ev.time ? ev.time + ' ' : '') + (ev.title || '');
+        row.appendChild(icon); row.appendChild(text);
+        hisBox.appendChild(row);
+      });
+    }
+  }
+
   const box = document.getElementById('calendarEvents');
-  if (!box || !calendarDraft) return;
+  if (!box) return;
   box.innerHTML = '';
   if (!calendarDraft.events.length) {
     const empty = document.createElement('div');
@@ -996,6 +1065,7 @@ function setCalendarDayTab(tab) {
 function calendarOpenDay(key) {
   const k = key || calendarTodayKey();
   calendarSelectedDate = k;
+  if (typeof ensureHisSchedule === 'function') ensureHisSchedule(k);
   calendarDraft = JSON.parse(JSON.stringify(calendarEnsureDay(k)));
   const date = calendarParseKey(k);
   const title = document.getElementById('calendarDayTitle');
@@ -1009,7 +1079,7 @@ function calendarOpenDay(key) {
     sub.appendChild(chip);
     const tag = document.createElement('span');
     tag.className = 'calendar-day-tag';
-    tag.textContent = k === calendarTodayKey() ? '今天' : '心情记录';
+    tag.textContent = k === calendarTodayKey() ? '今天' : (calendarIsFutureKey(k) ? '日程' : '心情记录');
     sub.appendChild(tag);
   }
   const myNote = document.getElementById('calendarMyNote');
@@ -1186,7 +1256,9 @@ function renderCalendarTodayCard() {
     const me = (day.me && day.me.emoji) ? `我 ${day.me.emoji}` : '我未记录';
     const his = (day.him && day.him.emoji) ? `对方 ${day.him.emoji}` : '对方未记录';
     const w = day.weather ? `${day.weather.emoji || ''}${day.weather.label || ''}` : '';
-    const ev = (day.events && day.events.length) ? `${day.events.length} 个安排` : '没有安排';
+    const hisPlans = typeof ensureHisSchedule === 'function' ? ensureHisSchedule(calendarTodayKey()) : [];
+    const myCount = Array.isArray(day.events) ? day.events.length : 0;
+    const ev = `他 ${hisPlans.length} 项 · 我 ${myCount} 项`;
     meta.textContent = `${w} · ${me} · ${his} · ${ev}`;
   }
 }
@@ -1311,7 +1383,7 @@ function calendarMoodRank(tier) {
   return index < 0 ? Math.floor(MOOD_SCALE_ORDER.length / 2) : index;
 }
 
-function calendarMoodTrendSvg(series) {
+function calendarMoodTrendSvg(series, journalSeries) {
   const expanded = moodTrendExpanded;
   const W = 360;
   const H = expanded ? 460 : 170;
@@ -1395,6 +1467,20 @@ function calendarMoodTrendSvg(series) {
   flushArea();
   const guide = selectedX == null ? '' : `<line class="mood-trend-selguide" x1="${selectedX.toFixed(1)}" y1="${padT}" x2="${selectedX.toFixed(1)}" y2="${bottom.toFixed(1)}"/>`;
 
+  let journalPath = '';
+  let journalDots = '';
+  if (journalSeries && journalSeries.length) {
+    let open = false;
+    journalSeries.forEach((p, i) => {
+      if (!p.tier) { open = false; return; }
+      const x = padL + i * step;
+      const y = yFor(p.tier);
+      journalPath += (open ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
+      open = true;
+      journalDots += `<circle class="mood-trend-journal-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.4"><title>${p.short} · 当日心情：${calEscape(p.label || '')}</title></circle>`;
+    });
+  }
+
   // 横轴按天数自适应：7 天每天标，8～16 天隔一天，更长的范围每 5 天标一次。
   const labelEvery = series.length <= 8 ? 1 : (series.length <= 16 ? 2 : 5);
   const labelIdx = [];
@@ -1408,7 +1494,7 @@ function calendarMoodTrendSvg(series) {
     return `<text class="mood-trend-axis" x="${x.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${calEscape(p.short)}</text>`;
   }).join('');
 
-  return `<div class="mood-trend-chart${expanded ? ' expanded' : ''}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="心情趋势">${grid}${area}${guide}<path class="mood-trend-line" d="${path.trim()}"/>${dots}${axis}${labels}</svg></div>`;
+  return `<div class="mood-trend-chart${expanded ? ' expanded' : ''}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="心情趋势">${grid}${area}${guide}${journalPath ? `<path class="mood-trend-journal-line" d="${journalPath.trim()}"/>` : ''}<path class="mood-trend-line" d="${path.trim()}"/>${journalDots}${dots}${axis}${labels}</svg></div>`;
 }
 
 let moodTrendClickTimer = null;
@@ -1424,34 +1510,45 @@ function calendarMoodChips(rows, unit) {
 
 function calendarMoodStatsHtml(dates) {
   const side = moodTrendSide;
-  const sideLabel = side === 'him' ? '他' : '我';
-  const top = calendarMoodTopFromDates(dates, side);
-  const streak = calendarMoodStreak(dates, side);
   const selected = moodTrendSelectedKey || calendarTodayKey();
   const rec = calendarMoodDayRecord(selected);
-  const day = calendarData[selected] || {};
   const d = calendarParseKey(selected);
   const dateLabel = `${d.getMonth() + 1}月${d.getDate()}日`;
-  const unit = side === 'him' ? ' 次' : ' 天';
-  let html = `<div class="mood-trend-section-title">${calendarMoodRangeLabel()}${sideLabel}最常出现</div>`;
-  html += `<div class="mood-trend-meta">${calendarMoodChips(top, unit)}</div>`;
-  html += `<div class="mood-trend-streak">${sideLabel}最近连续记录 ${streak} 天 · 每个点位是当天出现最多的情绪</div>`;
+  const streak = calendarMoodStreak(dates, side);
+
+  // 我的页面只有手账，不显示情绪池统计。
+  if (side === 'me') {
+    const item = rec.me || {};
+    const chip = item.tier
+      ? `<span class="mood-trend-chip">${calendarMoodAxisEmoji(item.tier)} ${calEscape(item.label)}</span>`
+      : '<span class="mood-trend-none">这一天没有记录</span>';
+    return `<div class="mood-trend-section-title">${dateLabel} · 我的当日心情</div>
+      <div class="mood-trend-meta">${chip}</div>
+      <div class="mood-trend-streak">我最近连续记录 ${streak} 天 · 每个点位是当天手账记录的心情</div>`;
+  }
+
+  const top = calendarMoodTopFromDates(dates, side);
+  let html = `<div class="mood-trend-section-title">${calendarMoodRangeLabel()}他最常出现</div>`;
+  html += `<div class="mood-trend-meta">${calendarMoodChips(top, ' 次')}</div>`;
+  html += `<div class="mood-trend-streak">他最近连续记录 ${streak} 天 · 每个点位是当天即时情绪里出现最多的一项</div>`;
 
   let poolRows = [];
   let poolTotal = 0;
-  if (side === 'him' && rec.tracked) {
+  if (rec.tracked) {
     poolRows = Object.keys(rec.tracked)
       .filter(t => MOOD_POOLS[t] && Number(rec.tracked[t]) > 0)
       .map(t => ({ tier: t, count: Number(rec.tracked[t]), ...calendarMoodInfo(t) }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 6);
+      .sort((a, b) => b.count - a.count);
     poolTotal = Object.keys(rec.tracked).reduce((sum, t) => sum + (Number(rec.tracked[t]) || 0), 0);
-  } else if (rec[side] && rec[side].tier) {
-    poolRows = [{ tier: rec[side].tier, count: 1, ...calendarMoodInfo(rec[side].tier) }];
+  } else if (rec.him && rec.him.tier) {
+    poolRows = [{ tier: rec.him.tier, count: 1, ...calendarMoodInfo(rec.him.tier) }];
     poolTotal = 1;
   }
   html += `<div class="mood-trend-pool"><div class="mood-trend-pool-head"><span class="mood-trend-pool-title">${dateLabel} · ${rec.tracked ? '情绪池' : '当天记录'}</span><span class="mood-trend-pool-total">${poolTotal ? '共 ' + poolTotal + ' 次' : ''}</span></div>`;
   html += `<div class="mood-trend-meta">${calendarMoodChips(poolRows, ' 次')}</div>`;
+  if (!rec.tracked) {
+    html += '<div class="mood-trend-note">这一天只有手账记录，没有情绪池计数；聊天时他的情绪气泡出现后才会累计。</div>';
+  }
   html += '</div>';
   return html;
 }
@@ -1479,6 +1576,11 @@ function renderMoodTrend() {
     expandBtn.textContent = moodTrendExpanded ? '收起大图' : '查看大图';
     expandBtn.classList.toggle('active', moodTrendExpanded);
   }
+  const journalToggle = document.getElementById('moodTrendJournalToggle');
+  if (journalToggle) {
+    journalToggle.style.display = moodTrendSide === 'him' ? 'inline-flex' : 'none';
+    journalToggle.classList.toggle('active', moodTrendSide === 'him' && moodTrendShowJournal);
+  }
   const dates = calendarMoodRangeDates(moodTrendRange);
   const series = dates.map(key => {
     const rec = calendarMoodDayRecord(key);
@@ -1492,6 +1594,21 @@ function renderMoodTrend() {
       emoji: item.emoji || ''
     };
   });
+  let journalSeries = null;
+  if (moodTrendSide === 'him' && moodTrendShowJournal) {
+    journalSeries = dates.map(key => {
+      const day = calendarData[key] || {};
+      const tier = day.him && day.him.mood && MOOD_POOLS[day.him.mood] ? day.him.mood : '';
+      const info = tier ? calendarMoodInfo(tier) : null;
+      const d = calendarParseKey(key);
+      return {
+        key,
+        short: `${d.getMonth() + 1}/${d.getDate()}`,
+        tier,
+        label: info ? info.label : ''
+      };
+    });
+  }
   const hasData = series.some(p => p.tier);
   if (!hasData) {
     body.innerHTML = '<div class="mood-trend-empty">这段还没有心情记录。<br>聊天时他的情绪气泡会按天计数，记下来就会出现在这里。</div>';
@@ -1503,8 +1620,11 @@ function renderMoodTrend() {
     const last = series.slice().reverse().find(p => p.tier);
     moodTrendSelectedKey = last ? last.key : dates[dates.length - 1];
   }
-  body.innerHTML = `<div class="mood-trend-caption">单击圆点切换日期，双击看详情。</div>`
-    + calendarMoodTrendSvg(series)
+  const caption = moodTrendSide === 'him' && moodTrendShowJournal
+    ? '单击即时情绪圆点切换日期，双击看详情 · 浅色线是当日心情'
+    : '单击圆点切换日期，双击看详情。';
+  body.innerHTML = `<div class="mood-trend-caption">${caption}</div>`
+    + calendarMoodTrendSvg(series, journalSeries)
     + `<div id="moodTrendStats">${calendarMoodStatsHtml(dates)}</div>`;
 
   body.querySelectorAll('.mood-trend-dot[data-key]').forEach(dot => {
@@ -1550,24 +1670,30 @@ function openMoodTrendDetail(key) {
   const source = side === 'him' && rec.him.source === 'pool' ? '情绪池统计' : '手账记录';
   const me = day.me || {};
   const him = day.him || {};
+  const isMe = side === 'me';
+  const rowsHtml = isMe ? '' : `
+    <div class="mood-detail-section-title">出现最多的情绪</div>
+    <div class="mood-detail-rows">
+      ${rows.slice(0, 3).map(x => `<div class="mood-detail-row"><span class="mood-detail-row-emoji">${calendarMoodAxisEmoji(x.tier)}</span><span class="mood-detail-row-label">${calEscape(x.label)}</span><span class="mood-detail-row-count">${x.count} 次</span><span class="mood-detail-row-bar"><i style="width:${Math.max(5, Math.round(x.count / max * 100))}%"></i></span></div>`).join('') || '<div class="mood-trend-none">没有详细计数</div>'}
+    </div>`;
+  const manualHtml = isMe
+    ? `<div class="mood-detail-manual"><div><span>我</span>${me.emoji || '·'} ${calEscape(me.label || '未记录')}${me.note ? ` · ${calEscape(me.note)}` : ''}</div></div>`
+    : `<div class="mood-detail-manual">
+        <div><span>我</span>${me.emoji || '·'} ${calEscape(me.label || '未记录')}${me.note ? ` · ${calEscape(me.note)}` : ''}</div>
+        <div><span>他</span>${him.emoji || '·'} ${calEscape(him.label || '未记录')}${him.note ? ` · ${calEscape(him.note)}` : ''}</div>
+      </div>`;
   body.innerHTML = `
     <div class="mood-detail-hero">
       <div class="mood-detail-emoji">${item.tier ? calendarMoodAxisEmoji(item.tier) : '💭'}</div>
       <div class="mood-detail-hero-copy">
         <div class="mood-detail-source">${source}</div>
         <div class="mood-detail-name">${calEscape(item.label || '没有记录')}</div>
-        <div class="mood-detail-total">${rows.length ? '共出现 ' + rows.reduce((s, x) => s + x.count, 0) + ' 次' : '这一天还没有情绪计数'}</div>
+        <div class="mood-detail-total">${isMe ? (item.tier ? '当天手账心情' : '这一天没有记录') : (rows.length ? '共出现 ' + rows.reduce((s, x) => s + x.count, 0) + ' 次' : '这一天还没有情绪计数')}</div>
       </div>
     </div>
-    <div class="mood-detail-section-title">出现最多的情绪</div>
-    <div class="mood-detail-rows">
-      ${rows.slice(0, 3).map(x => `<div class="mood-detail-row"><span class="mood-detail-row-emoji">${calendarMoodAxisEmoji(x.tier)}</span><span class="mood-detail-row-label">${calEscape(x.label)}</span><span class="mood-detail-row-count">${x.count} 次</span><span class="mood-detail-row-bar"><i style="width:${Math.max(5, Math.round(x.count / max * 100))}%"></i></span></div>`).join('') || '<div class="mood-trend-none">没有详细计数</div>'}
-    </div>
+    ${rowsHtml}
     <div class="mood-detail-section-title">当天手账</div>
-    <div class="mood-detail-manual">
-      <div><span>我</span>${me.emoji || '·'} ${calEscape(me.label || '未记录')}${me.note ? ` · ${calEscape(me.note)}` : ''}</div>
-      <div><span>他</span>${him.emoji || '·'} ${calEscape(him.label || '未记录')}${him.note ? ` · ${calEscape(him.note)}` : ''}</div>
-    </div>`;
+    ${manualHtml}`;
   modal.classList.add('show');
 }
 
@@ -1581,6 +1707,20 @@ function calendarMonthDates(y, m) {
   const days = new Date(y, m + 1, 0).getDate();
   for (let d = 1; d <= days; d++) dates.push(`${y}-${calPad(m + 1)}-${calPad(d)}`);
   return dates;
+}
+
+// 月度小结只统计手账里的“当日心情”，不混入情绪池计数。
+function calendarJournalMoodTop(dates, side) {
+  const counts = {};
+  dates.forEach(key => {
+    const day = calendarData[key];
+    const tier = day && day[side] && day[side].mood;
+    if (tier && MOOD_POOLS[tier]) counts[tier] = (counts[tier] || 0) + 1;
+  });
+  return Object.keys(counts)
+    .map(tier => ({ tier, count: counts[tier], ...calendarMoodInfo(tier) }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 3);
 }
 
 function renderMonthSummary() {
@@ -1624,8 +1764,8 @@ function renderMonthSummary() {
     .map(text => ({ text, count: cardCounts[text] }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 3);
-  const meTop = calendarMoodTopFromDates(dates, 'me');
-  const himTop = calendarMoodTopFromDates(dates, 'him');
+  const meTop = calendarJournalMoodTop(dates, 'me');
+  const himTop = calendarJournalMoodTop(dates, 'him');
   const annivCount = calendarAnniversaries().filter(item => {
     if (!item || !item.month) return false;
     return calendarAnniversaryRepeats(item)
@@ -1634,16 +1774,17 @@ function renderMonthSummary() {
   }).length;
 
   const tile = (label, value, detail) => `<div class="month-stat"><div class="month-stat-label">${label}</div><div class="month-stat-value">${value}</div>${detail ? `<div class="month-stat-detail">${detail}</div>` : ''}</div>`;
-  const moodText = list => list.length ? `${list[0].emoji} ${calEscape(list[0].label)}` : '—';
-  const moodDetail = list => list.length ? list.slice(0, 3).map(x => `${calEscape(x.label)} ${x.count}`).join(' · ') : '还没有记录';
-  const cardText = topCards.length ? calEscape(topCards[0].text.length > 16 ? topCards[0].text.slice(0, 16) + '…' : topCards[0].text) : '—';
-  const cardDetail = topCards.length ? topCards.map(x => `${calEscape(x.text.length > 10 ? x.text.slice(0, 10) + '…' : x.text)} ${x.count}`).join(' · ') : '这个月还没有字卡消息';
+  const moodText = list => list.length ? `${calendarMoodAxisEmoji(list[0].tier)} ${calEscape(list[0].label)}` : '—';
+  const moodDetail = list => list.length ? list.slice(0, 3).map(x => `${calEscape(x.label)} ${x.count} 天`).join(' · ') : '还没有记录';
+  const cardRankHtml = topCards.length
+    ? `<div class="month-card-rank">${topCards.map((x, i) => `<div class="month-card-row"><span class="month-card-rank-num">${i + 1}</span><span class="month-card-rank-text">${calEscape(x.text.length > 18 ? x.text.slice(0, 18) + '…' : x.text)}</span><span class="month-card-rank-count">${x.count} 次</span></div>`).join('')}</div>`
+    : '<div class="month-stat-detail">这个月还没有字卡消息</div>';
 
   const moodHalf = (label, list) => `<div class="month-mood-half"><div class="month-stat-label">${label}</div><div class="month-stat-value">${moodText(list)}</div><div class="month-stat-detail">${moodDetail(list)}</div></div>`;
   body.innerHTML = `<div class="month-summary-grid">
     ${tile('一起记录', recorded + ' 天', recorded ? '有心情、随记或日程的天数' : '这个月还没有记录')}
     ${tile('聊天消息', msgCount + ' 条', msgCount ? '包含文字、图片和互动' : '这个月还没有聊天')}
-    <div class="month-stat month-stat-wide"><div class="month-stat-label">最常发字卡</div><div class="month-stat-value">${cardText}</div><div class="month-stat-detail">${cardDetail}</div></div>
+    <div class="month-stat month-stat-wide"><div class="month-stat-label">最常发字卡</div>${cardRankHtml}</div>
     <div class="month-stat month-mood-pair">${moodHalf('我的心情', meTop)}${moodHalf('他的心情', himTop)}</div>
     <div class="month-stat month-stat-wide"><div class="month-stat-label">本月纪念日</div><div class="month-stat-value">${annivCount} 个</div><div class="month-stat-detail">${annivCount ? '生日、纪念日和倒数日' : '这个月没有纪念日'}</div></div>
   </div>`;
@@ -1659,9 +1800,159 @@ function calendarSyncInsightHeight() {
   track.style.height = panels[index].offsetHeight + 'px';
 }
 
+function calendarScheduleDefaultTime(key) {
+  const today = calendarTodayKey();
+  if (key !== today) return '09:00';
+  const now = new Date();
+  now.setMinutes(now.getMinutes() + 30);
+  const h = Math.ceil(now.getMinutes() / 30) * 30;
+  const hour = (now.getHours() + (h >= 60 ? 1 : 0)) % 24;
+  return `${calPad(hour)}:${calPad(h % 60)}`;
+}
+
+function calendarScheduleMyItemsHtml(day) {
+  const events = (day && Array.isArray(day.events)) ? day.events.slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))) : [];
+  if (!events.length) return '<span class="schedule-empty">没有安排</span>';
+  return events.map(ev => `<div class="schedule-item${ev.done ? ' done' : ''}">
+    <span class="schedule-item-time">${calEscape(ev.time || '全天')}</span>
+    <span class="schedule-item-text">${calEscape(ev.text || '')}</span>
+    <button type="button" class="schedule-item-del" data-schedule-del="${calEscape(ev.id || '')}" aria-label="删除">×</button>
+  </div>`).join('');
+}
+
+function calendarScheduleHisItemsHtml(items) {
+  if (!items || !items.length) return '<span class="schedule-empty">没什么特别安排</span>';
+  return items.map(ev => `<div class="schedule-item his${ev.rare ? ' rare' : ''}">
+    <span class="schedule-item-icon">${ev.icon || '🗓'}</span>
+    <span class="schedule-item-time">${calEscape(ev.time || '')}</span>
+    <span class="schedule-item-text">${calEscape(ev.title || '')}</span>
+  </div>`).join('');
+}
+
+function renderCalendarSchedule() {
+  const body = document.getElementById('calendarScheduleBody');
+  if (!body) return;
+  const now = new Date();
+  const today = calendarTodayKey();
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const key = calDateKey(d);
+    if (typeof ensureHisSchedule === 'function') ensureHisSchedule(key);
+    const day = calendarData[key] || calendarEnsureDay(key);
+    const items = Array.isArray(day.hisSchedule) ? day.hisSchedule : [];
+    const emptyDay = !items.length && !(Array.isArray(day.events) && day.events.length);
+    const date = calendarParseKey(key);
+    days.push(`<div class="schedule-day${key === today ? ' today' : ''}${emptyDay ? ' empty' : ''}" data-schedule-day="${key}">
+      <div class="schedule-day-head">
+        <div class="schedule-day-date">
+          <b>${date.getMonth() + 1}/${date.getDate()}</b>
+          <span>周${calendarWeekday(key)}</span>
+          ${key === today ? '<em>今天</em>' : ''}
+        </div>
+        <button type="button" class="schedule-add-btn" data-schedule-add="${key}">＋ 我的安排</button>
+      </div>
+      <div class="schedule-groups">
+        <div class="schedule-group">
+          <span class="schedule-who him">他</span>
+          <div class="schedule-items">${calendarScheduleHisItemsHtml(items)}</div>
+        </div>
+        <div class="schedule-group">
+          <span class="schedule-who me">我</span>
+          <div class="schedule-items">${calendarScheduleMyItemsHtml(day)}</div>
+        </div>
+      </div>
+      <div class="schedule-add-form" data-schedule-form="${key}" hidden>
+        <input type="time" data-schedule-time value="${calendarScheduleDefaultTime(key)}">
+        <input type="text" maxlength="40" data-schedule-text placeholder="要做什么？">
+        <button type="button" class="btn-small-outline primary" data-schedule-save="${key}">添加</button>
+      </div>
+    </div>`);
+  }
+  body.innerHTML = days.join('');
+  body.onclick = event => {
+    const add = event.target.closest('[data-schedule-add]');
+    if (add) {
+      const card = add.closest('.schedule-day');
+      const form = card && card.querySelector('[data-schedule-form]');
+      if (!form) return;
+      form.hidden = !form.hidden;
+      if (!form.hidden) {
+        const input = form.querySelector('[data-schedule-text]');
+        if (input) input.focus();
+      }
+      return;
+    }
+    const save = event.target.closest('[data-schedule-save]');
+    if (save) {
+      const card = save.closest('.schedule-day');
+      const timeEl = card && card.querySelector('[data-schedule-time]');
+      const textEl = card && card.querySelector('[data-schedule-text]');
+      const text = textEl ? textEl.value.trim() : '';
+      if (!text) return showToast('先写一下要做什么');
+      const key = save.dataset.scheduleSave;
+      let day = calendarData[key];
+      if (!day) {
+        day = calendarData[key] = {
+          weather: calendarSimulateWeather(calendarParseKey(key)),
+          me: null,
+          him: null,
+          events: [],
+          createdAt: Date.now()
+        };
+      }
+      if (!Array.isArray(day.events)) day.events = [];
+      day.events.push({
+        id: 'cal_ev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        time: timeEl ? timeEl.value : '',
+        text,
+        done: false
+      });
+      calendarSave();
+      renderCalendarGrid();
+      showToast('已加到我的安排');
+      return;
+    }
+    const del = event.target.closest('[data-schedule-del]');
+    if (del) {
+      const id = del.dataset.scheduleDel;
+      const card = del.closest('.schedule-day');
+      const dayKey = card ? card.dataset.scheduleDay : '';
+      if (!dayKey) return;
+      const day = calendarData[dayKey];
+      if (!day) return;
+      day.events = (day.events || []).filter(ev => ev.id !== id);
+      calendarSave();
+      renderCalendarGrid();
+    }
+  };
+}
+
+function calendarOpenScheduleTab() {
+  openCalendarPage();
+  setTimeout(() => {
+    const btn = document.querySelector('[data-insight="1"]');
+    if (btn) btn.click();
+  }, 80);
+}
+
+function calendarClearFutureAutoMoods() {
+  let changed = false;
+  Object.keys(calendarData).forEach(key => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key) || !calendarIsFutureKey(key)) return;
+    const day = calendarData[key];
+    if (day && day.him && day.him.auto && (day.him.mood || day.him.label || day.him.emoji)) {
+      day.him = calendarEmptyHim();
+      changed = true;
+    }
+  });
+  if (changed) calendarSave();
+}
+
 function renderCalendarGrid() {
   const grid = document.getElementById('calendarGrid');
   if (!grid) return;
+  calendarClearFutureAutoMoods();
   const y = calendarView.getFullYear();
   const m = calendarView.getMonth();
   const title = document.getElementById('calendarMonthTitle');
@@ -1680,11 +1971,12 @@ function renderCalendarGrid() {
     const day = calendarData[key];
     const me = day && day.me ? day.me : {};
     const him = day && day.him ? day.him : {};
-    const weather = day && day.weather ? day.weather.emoji : '';
+    const hasEntry = !!(day && ((me.mood) || (him.mood) || (Array.isArray(day.events) && day.events.length)));
+    const weather = hasEntry && day && day.weather ? day.weather.emoji : '';
     const hasEvents = day && Array.isArray(day.events) && day.events.length;
     const hasAnniv = anns.some(a => calendarAnniversaryMatches(a, key));
     const moods = `${me.emoji || ''}${him.emoji || ''}`;
-    cells.push(`<button class="calendar-day${key === today ? ' today' : ''}${day ? ' has-entry' : ''}${hasAnniv ? ' has-anniv' : ''}" data-cal-date="${key}">
+    cells.push(`<button class="calendar-day${key === today ? ' today' : ''}${hasEntry ? ' has-entry' : ''}${hasAnniv ? ' has-anniv' : ''}" data-cal-date="${key}">
       <span class="calendar-day-num">${d}</span>
       <span class="calendar-day-weather">${weather}</span>
       <span class="calendar-day-moods">${moods}</span>
@@ -1699,6 +1991,7 @@ function renderCalendarGrid() {
   });
   renderMoodTrend();
   renderMonthSummary();
+  renderCalendarSchedule();
   requestAnimationFrame(calendarSyncInsightHeight);
 }
 
@@ -1726,15 +2019,37 @@ function maybeShowCalendarPopup(force) {
   const weather = document.getElementById('calendarPopupWeather');
   const note = document.getElementById('calendarPopupNote');
   const events = document.getElementById('calendarPopupEvents');
+  const schedule = document.getElementById('calendarPopupSchedule');
   const dateEl = document.getElementById('calendarPopupDate');
   if (dateEl) dateEl.textContent = `${date.getMonth() + 1}月${date.getDate()}日 · 周${calendarWeekday(today)}`;
   if (emoji) emoji.textContent = day.him.emoji || '💭';
   if (mood) mood.textContent = day.him.label || '今天';
   if (weather) weather.textContent = `${day.weather.emoji || ''} ${day.weather.label || ''}`.trim();
   if (note) note.textContent = day.him.note || '今天没有写什么。';
-  if (events) events.textContent = day.events && day.events.length
-    ? `🗓 今天有 ${day.events.length} 个安排`
-    : '☁️ 今天没有安排';
+
+  if (schedule) {
+    const hisItems = typeof ensureHisSchedule === 'function' ? ensureHisSchedule(today) : [];
+    const hisRows = hisItems.length
+      ? hisItems.map(ev => `<div class="calendar-popup-schedule-item${ev.rare ? ' rare' : ''}">
+          <span>${ev.icon || '🗓'}</span><em>${calEscape(ev.time || '')}</em><b>${calEscape(ev.title || '')}</b>
+        </div>`).join('')
+      : '<div class="calendar-popup-schedule-empty">今天没什么特别安排。</div>';
+    schedule.innerHTML = `<div class="calendar-popup-schedule-head">
+      <span>他今天的安排</span>
+      <button type="button" id="calendarPopupScheduleBtn">看日程 ›</button>
+    </div>${hisRows}`;
+  }
+
+  if (events) {
+    const mine = (Array.isArray(day.events) ? day.events : [])
+      .filter(ev => ev && !ev.done && ev.text)
+      .sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+    const next = mine.find(ev => calendarTimeMinutes(ev.time) >= nowMin) || mine[0];
+    events.innerHTML = next
+      ? `🗓 我的下一项：${calEscape(next.time || '')} ${calEscape(next.text || '')}`
+      : '☁️ 我今天没有别的安排';
+  }
   const modal = document.getElementById('calendarPopupModal');
   if (modal) modal.classList.add('show');
 }
@@ -1761,6 +2076,8 @@ function bindCalendarUI() {
   });
   const moodTrendExpand = document.getElementById('moodTrendExpand');
   if (moodTrendExpand) moodTrendExpand.onclick = () => { moodTrendExpanded = !moodTrendExpanded; renderMoodTrend(); };
+  const moodTrendJournal = document.getElementById('moodTrendJournalToggle');
+  if (moodTrendJournal) moodTrendJournal.onclick = () => { moodTrendShowJournal = !moodTrendShowJournal; renderMoodTrend(); };
   const closeMoodDetail = document.getElementById('closeMoodTrendDetail');
   if (closeMoodDetail) closeMoodDetail.onclick = closeMoodTrendDetail;
   const summaryPrev = document.getElementById('monthSummaryPrev');
@@ -1811,6 +2128,12 @@ function bindCalendarUI() {
     document.getElementById('calendarPopupModal').classList.remove('show');
     openCalendarPage();
     calendarOpenDay(calendarTodayKey());
+  };
+  const popupSchedule = document.getElementById('calendarPopupSchedule');
+  if (popupSchedule) popupSchedule.onclick = event => {
+    if (!event.target.closest('#calendarPopupScheduleBtn')) return;
+    document.getElementById('calendarPopupModal').classList.remove('show');
+    calendarOpenScheduleTab();
   };
   const reminderLater = document.getElementById('scheduleReminderLater');
   if (reminderLater) reminderLater.onclick = () => closeScheduleReminder(false);
@@ -1894,6 +2217,8 @@ window.exportCalendar = exportCalendar;
 window.importCalendar = importCalendar;
 window.clearCalendar = clearCalendar;
 window.openCalendarPage = openCalendarPage;
+window.calendarOpenScheduleTab = calendarOpenScheduleTab;
+window.renderCalendarSchedule = renderCalendarSchedule;
 window.calendarOpenDay = calendarOpenDay;
 window.maybeShowCalendarPopup = maybeShowCalendarPopup;
 window.calendarToday = calendarToday;

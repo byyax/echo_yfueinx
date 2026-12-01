@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261130ac">
+    <link rel="stylesheet" href="style.css?v=20261201h">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -516,7 +516,7 @@
                 <li><b>书签整理 / 歌词：</b>长按聊天气泡可以收藏；后台「书签整理」里可以写备注、按类型筛选，文字和歌词卡带双引号装饰。</li>
                 <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；来信时聊天页会浮出黑色提示。</li>
                 <li><b>心情日历：</b>后台可以按月查看和编辑双方心情、随记和单日日程；每天第一次打开会弹一次他的今日心情卡。</li>
-                <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、字卡与表情库、聊天记录、聊天设置、书签、信件或日历。导出前可选择是否包含图片和语音；导入会覆盖对应类别的现有数据，操作前建议先备份。</li>
+                <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、全部自定义回复、字卡库、状态库、主字卡、Emoji、表情包、拍一拍、个性签名、对方位置、聊天记录、聊天设置、书签、信件或日历。字卡库/状态库导入会覆盖对应库；主字卡、Emoji、表情包、拍一拍、个性签名、对方位置导入时会按内容去重追加，不覆盖其他库。操作前建议先备份。</li>
                 <li><b>清理：</b>「清理图片/语音」下面依次是清空收藏、清空信箱、清空日历 / 心情，再下面是清空聊天记录和清空全部数据。清理图片/语音只移除图片和语音，文字消息保留。</li>
               </ul>
               <p>数据管理里会显示「上次备份」的日期和时间（例如 2026-11-17 21:30 · 15 天前）。如果已经备份过，超过 7 天会提醒一次，超过 14 天会再提醒一次，数字变红；从未备份过时只显示「还没有备份过」，不弹窗。</p>
@@ -554,10 +554,12 @@
                 <li>点纪念日卡片会先进入详情卡，可以看封面、文案和天数；编辑页可以选内置 SVG 或上传图片做封面。</li>
                 <li>添加或编辑纪念日时可以单独勾选「提前 7 / 3 / 1 天提醒」，默认勾选提前 1 天；不想提醒就把三个都取消。</li>
                 <li>纪念日可以选生日、在一起纪念日或其他；当天第一次打开会弹一张专属贺卡，左侧是他的头像和双引号文案，同一天同一项只弹一次。</li>
-                <li>日历下方三个卡片（纪念日 / 心情趋势 / 月度小结）改成上方标签 + 左右滑动切换，卡片高度会跟随当前页内容，纪念日多时自动变长；每个卡片仍保留自己的内容。</li>
-                <li>日历下半部分新增「心情趋势」：可以在 7 天 / 30 天 / 本月、我 / 他之间切换；他在线时情绪气泡每次出现或切换都会按天计数。纵轴按情绪强烈程度排列，平静在中间作为分界；每个点是当天出现最多的情绪。</li>
-                <li>单击圆点会切换下面的「当日情绪池」，双击圆点会打开详情：当天最常出现的情绪、前三名次数和当天手账；点「查看大图」会展开完整纵轴和 emoji。</li>
-                <li>趋势下面会显示这段时间最常出现的情绪和连续记录天数；再往下是「月度小结」，统计一起记录的天数、聊天消息、最常发的字卡、双方最常出现的心情和当月纪念日，可以切换月份。</li>
+                <li>日历下方四个卡片（纪念日 / 日程 / 心情趋势 / 月度小结）改成上方标签 + 左右滑动切换，卡片高度会跟随当前页内容，纪念日多时自动变长；每个卡片仍保留自己的内容。</li>
+                <li>「日程」显示今天起 7 天，按他的安排和我的安排分开；我的安排可以在这里添加，也可以点某一天进详情添加。他的安排只读。</li>
+                <li>日历下半部分新增「心情趋势」：可以在 7 天 / 30 天 / 本月、我 / 他之间切换。他的线默认是即时情绪；可以再打开「当日心情」，叠一条更淡的手账线对照波动。我的线只显示手账心情。</li>
+                <li>单击圆点会切换下面的「当日情绪池」，双击圆点会打开详情：他的详情有情绪池前三名和当天手账；我的详情只显示手账心情。点「查看大图」会展开完整纵轴和 emoji。</li>
+                <li>心情手账里他的心情只读；我的心情只能修改今天及之前 6 天，未来和更早的日期只读。</li>
+                <li>趋势下面会显示这段时间最常出现的情绪和连续记录天数；再往下是「月度小结」，统计一起记录的天数、聊天消息、最常发的字卡、双方当月手账里最多的前三种当日心情和当月纪念日，可以切换月份。</li>
               </ul>
             </section>
 
@@ -651,13 +653,77 @@
                 <button class="btn-small-outline" data-action="import" data-type="all">导入</button>
               </div>
             </div>
+          </div>
+          <div class="setting-group">
+            <div class="setting-row clickable" id="customReplyToggle">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">📚</span><label>自定义回复</label></div>
+              <span id="customReplyToggleText" style="font-size:11px; color:#9aa3ad;">展开 ›</span>
+            </div>
             <div class="setting-row">
-              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">📇</span><label>字卡/表情库</label></div>
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">📦</span><label>全部自定义回复</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="custom_all">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="custom_all">导入</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">📇</span><label>字卡库</label></div>
               <div style="display:flex; gap: 8px;">
                 <button class="btn-small-outline primary" data-action="export" data-type="cards">导出</button>
                 <button class="btn-small-outline" data-action="import" data-type="cards">导入</button>
               </div>
             </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">🗂️</span><label>状态库</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="status">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="status">导入</button>
+              </div>
+            </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">✍️</span><label>主字卡</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="main_cards">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="main_cards">导入</button>
+              </div>
+            </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">😊</span><label>Emoji</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="emoji_cards">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="emoji_cards">导入</button>
+              </div>
+            </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">🖼️</span><label>表情包</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="image_cards">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="image_cards">导入</button>
+              </div>
+            </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">👆</span><label>拍一拍</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="pat">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="pat">导入</button>
+              </div>
+            </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">🖊️</span><label>个性签名</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="signature">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="signature">导入</button>
+              </div>
+            </div>
+            <div class="setting-row" data-custom-extra="1" style="display:none;">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">📍</span><label>对方位置</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="location">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="location">导入</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-group">
             <div class="setting-row">
               <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">💬</span><label>聊天记录</label></div>
               <div style="display:flex; gap: 8px;">
@@ -830,8 +896,9 @@
         <div class="calendar-insights" id="calendarInsights">
           <div class="calendar-insights-tabs" id="calendarInsightsTabs">
             <button type="button" data-insight="0" class="active">纪念日</button>
-            <button type="button" data-insight="1">心情趋势</button>
-            <button type="button" data-insight="2">月度小结</button>
+            <button type="button" data-insight="1">日程</button>
+            <button type="button" data-insight="2">心情趋势</button>
+            <button type="button" data-insight="3">月度小结</button>
           </div>
           <div class="calendar-insights-track" id="calendarInsightsTrack">
             <div class="calendar-extra calendar-insight-panel" id="calendarExtra">
@@ -843,6 +910,15 @@
                 <button class="btn-small-outline primary" id="calendarAddAnniversaryBtn">＋ 添加</button>
               </div>
               <div class="anniversary-list" id="anniversaryList"></div>
+            </div>
+            <div class="calendar-extra calendar-insight-panel schedule-panel" id="calendarSchedulePanel">
+              <div class="calendar-extra-head">
+                <div>
+                  <div class="calendar-extra-kicker">今天起 7 天</div>
+                  <h3>日程</h3>
+                </div>
+              </div>
+              <div class="schedule-board" id="calendarScheduleBody"></div>
             </div>
             <div class="calendar-extra calendar-insight-panel mood-trend-card" id="moodTrendCard">
               <div class="calendar-extra-head mood-trend-head">
@@ -861,6 +937,7 @@
                     <button type="button" data-moodrange="month">本月</button>
                   </div>
                   <button type="button" class="mood-trend-expand" id="moodTrendExpand">查看大图</button>
+                  <button type="button" class="mood-trend-journal" id="moodTrendJournalToggle">当日心情</button>
                 </div>
               </div>
               <div id="moodTrendBody"></div>
@@ -1123,11 +1200,18 @@
             </div>
             <div class="calendar-section" id="calendarSectionEvents" style="display:none;">
               <h4>当天日程</h4>
-              <div class="calendar-events" id="calendarEvents"></div>
-              <div class="calendar-event-add">
-                <input type="time" id="calendarEventTime">
-                <input type="text" id="calendarEventText" placeholder="要做什么？">
-                <button class="btn-small-outline primary" id="calendarAddEvent">添加</button>
+              <div class="calendar-event-group">
+                <div class="calendar-event-group-head"><span>他的安排</span></div>
+                <div class="calendar-events" id="calendarHisEvents"></div>
+              </div>
+              <div class="calendar-event-group">
+                <div class="calendar-event-group-head"><span>我的安排</span></div>
+                <div class="calendar-events" id="calendarEvents"></div>
+                <div class="calendar-event-add">
+                  <input type="time" id="calendarEventTime">
+                  <input type="text" id="calendarEventText" placeholder="要做什么？">
+                  <button class="btn-small-outline primary" id="calendarAddEvent">添加</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1158,6 +1242,7 @@
             <div class="calendar-popup-note" id="calendarPopupNote"></div>
             <span class="calendar-popup-quote-close">”</span>
           </div>
+          <div class="calendar-popup-schedule" id="calendarPopupSchedule"></div>
           <div class="calendar-popup-events" id="calendarPopupEvents"></div>
           <div class="btns calendar-popup-actions">
             <button class="btn-cancel" id="calendarPopupClose">知道了</button>
@@ -1650,35 +1735,40 @@
       <button id="letterNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261130ac"></script>
-    <script src="version.js?v=20261130ac"></script>
-    <script src="favorites.js?v=20261130ac"></script>
-    <script src="letters.js?v=20261130ac"></script>
+    <script src="data.js?v=20261130ah"></script>
+    <script src="version.js?v=20261130ah"></script>
+    <script src="favorites.js?v=20261130ah"></script>
+    <script src="letters.js?v=20261130ah"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261130ac"></script>
-    <script src="game_result_replies.js?v=20261130ac"></script>
-    <script src="chat_games.js?v=20261130ac"></script>
+    <script src="chat_core.js?v=20261201e"></script>
+    <script src="game_result_replies.js?v=20261130ah"></script>
+    <script src="chat_games.js?v=20261130ah"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
-    <script src="chat_call.js?v=20261130ac"></script>
+    <script src="choice_pool.js?v=20261201j"></script>
+    <script src="chat_choice_proactive.js?v=20261201i"></script>
+    <script src="chat_call.js?v=20261130ah"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261130ac"></script>
-    <script src="manage_settings.js?v=20261130ac"></script>
-    <script src="manage_history.js?v=20261130ac"></script>
-    <script src="manage_data.js?v=20261130ac"></script>
+    <script src="manage_cards.js?v=20261130ah"></script>
+    <script src="manage_settings.js?v=20261130ah"></script>
+    <script src="manage_history.js?v=20261130ah"></script>
+    <script src="manage_data.js?v=20261201m"></script>
     <script src="music_lyrics.js"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261130ac"></script>
+    <script src="chat_music.js?v=20261130ah"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261130ac"></script>
-    <script src="chat_mood.js?v=20261130ac"></script>
-    <script src="calendar.js?v=20261130ac"></script>
-    <script src="router.js?v=20261130ac"></script>
-    <script src="debug_tools.js?v=20261130ac"></script>
+    <script src="mood_pools.js?v=20261130ah"></script>
+    <script src="chat_mood.js?v=20261130ah"></script>
+    <script src="calendar.js?v=20261201d"></script>
+    <script src="his_schedule.js?v=20261201k"></script>
+    <script src="schedule_lines.js?v=20261201k"></script>
+    <script src="schedule_reminders.js?v=20261201k"></script>
+    <script src="router.js?v=20261130ah"></script>
+    <script src="debug_tools.js?v=20261201i"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

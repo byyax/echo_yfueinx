@@ -129,7 +129,7 @@ if(menuData) menuData.onclick = () => {
   const modeEl = document.getElementById('dataStorageMode');
   if (modeEl) modeEl.textContent = window.__historyStoreMode === 'localstorage' ? '浏览器本地存储' : 'IndexedDB';
   document.getElementById('dataMsgCount').textContent = chatHistory.length + ' 条';
-  document.getElementById('dataCardCount').textContent = (contents.length + locLibrary.length + pokeLibrary.length + signatureLibrary.length) + ' 项';
+  document.getElementById('dataCardCount').textContent = (contents.length + locLibrary.length + pokeLibrary.length + signatureLibrary.length + interactLibrary.length) + ' 项';
   const mediaEl = document.getElementById('dataMediaSize');
   if (mediaEl) mediaEl.textContent = formatSize(mediaBytesOf(chatHistory));
   const exportSw = document.getElementById('setExportMedia');
@@ -137,6 +137,20 @@ if(menuData) menuData.onclick = () => {
   renderLastBackup();
   backupReminderOnEnter();
 };
+
+// 自定义回复默认收起：只露出“全部自定义回复”和“字卡库”。
+const customReplyToggle = document.getElementById('customReplyToggle');
+if (customReplyToggle) {
+  let customReplyOpen = false;
+  customReplyToggle.onclick = () => {
+    customReplyOpen = !customReplyOpen;
+    document.querySelectorAll('[data-custom-extra]').forEach(row => {
+      row.style.display = customReplyOpen ? '' : 'none';
+    });
+    const text = document.getElementById('customReplyToggleText');
+    if (text) text.textContent = customReplyOpen ? '收起 ‹' : '展开 ›';
+  };
+}
 
 const exportMediaSwitch = document.getElementById('setExportMedia');
 if (exportMediaSwitch) {
@@ -303,6 +317,7 @@ function refreshAfterImport() {
   if (typeof renderFavoritesPage === 'function') renderFavoritesPage();
   if (typeof renderLettersPage === 'function') renderLettersPage();
   if (typeof renderCalendarGrid === 'function') renderCalendarGrid();
+  if (typeof refreshCardsUI === 'function') refreshCardsUI();
   if (typeof MUSIC_PLAYLIST !== 'undefined') {
     MUSIC_PLAYLIST.forEach(s => { s._lyr = null; s._lyrRaw = null; });
   }
@@ -323,9 +338,33 @@ function performExport(type) {
       theme: currentThemeName(), lyrics: collectCustomLyrics()
     };
     filename = exportWithMedia() ? '全部数据.json' : '全部数据(无图).json';
-  } else if (type === 'cards') {
+  } else if (type === 'custom_all') {
     data = { tags, contents, locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
-    filename = '字卡与表情库.json';
+    filename = '自定义回复.json';
+  } else if (type === 'cards') {
+    data = { tags, contents };
+    filename = '字卡库.json';
+  } else if (type === 'status') {
+    data = { locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
+    filename = '状态库.json';
+  } else if (type === 'main_cards') {
+    data = { tags, contents: contents.filter(c => c && c.type === 'text') };
+    filename = '主字卡.json';
+  } else if (type === 'emoji_cards') {
+    data = { contents: contents.filter(c => c && c.type === 'emoji') };
+    filename = 'Emoji.json';
+  } else if (type === 'image_cards') {
+    data = { contents: contents.filter(c => c && c.type === 'image') };
+    filename = '表情包.json';
+  } else if (type === 'pat') {
+    data = { pokeLibrary };
+    filename = '拍一拍.json';
+  } else if (type === 'signature') {
+    data = { signatureLibrary };
+    filename = '个性签名.json';
+  } else if (type === 'location') {
+    data = { locLibrary };
+    filename = '对方位置.json';
   } else if (type === 'chat') {
     data = { chatHistory: historyForExport };
     filename = exportWithMedia() ? '聊天记录.json' : '聊天记录(无图).json';
@@ -374,10 +413,97 @@ function triggerImport(type) {
   }
 }
 
+// 分类导入时只追加对应类型，不碰其他字卡。
+function mergeTextCardsFromData(data) {
+  const incomingTags = Array.isArray(data && data.tags) ? data.tags : [];
+  const tagNameById = new Map();
+  incomingTags.forEach(t => { if (t && t.id) tagNameById.set(String(t.id), String(t.name || '').trim()); });
+  const tagByName = new Map();
+  tags.forEach(t => { if (t && t.name) tagByName.set(String(t.name).trim(), t.id); });
+  const seen = new Set(contents.filter(c => c && c.type === 'text').map(c => String(c.val)));
+  const list = (Array.isArray(data && data.contents) ? data.contents : [])
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim());
+  const stamp = Date.now();
+  let added = 0, newTags = 0;
+  list.forEach((card, index) => {
+    const text = String(card.val || '').trim();
+    if (!text || seen.has(text)) return;
+    seen.add(text);
+    const cat = tagNameById.get(String(card.tagId || '')) || '';
+    let tagId = 'unclassified';
+    if (cat) {
+      if (tagByName.has(cat)) tagId = tagByName.get(cat);
+      else {
+        const id = 't_imp_' + stamp + '_' + newTags;
+        const colors = (typeof TAG_COLORS !== 'undefined' && TAG_COLORS.length) ? TAG_COLORS : ['#8c8c8c'];
+        tags.push({ id, name: cat, color: colors[newTags % colors.length] });
+        tagByName.set(cat, id);
+        tagId = id;
+        newTags++;
+      }
+    }
+    contents.push({ id: 'c_imp_' + stamp + '_' + index, type: 'text', val: text, tagId });
+    added++;
+  });
+  return { added, newTags };
+}
+
+function mergeCardTypeFromData(data, type) {
+  const list = (Array.isArray(data && data.contents) ? data.contents : [])
+    .filter(c => c && c.type === type && String(c.val || '').trim());
+  const seen = new Set(contents.filter(c => c && c.type === type).map(c => String(c.val)));
+  const stamp = Date.now();
+  let added = 0;
+  list.forEach((card, index) => {
+    const val = String(card.val || '');
+    if (seen.has(val)) return;
+    seen.add(val);
+    contents.push(Object.assign({}, card, { id: 'c_imp_' + stamp + '_' + index, type }));
+    added++;
+  });
+  return added;
+}
+
+function mergeSimpleLibrary(current, incoming) {
+  const seen = new Set(current.map(x => String((x && x.val) || '')));
+  const stamp = Date.now();
+  let added = 0;
+  (Array.isArray(incoming) ? incoming : []).forEach((item, index) => {
+    const val = String((item && item.val) || '').trim();
+    if (!val || seen.has(val)) return;
+    seen.add(val);
+    current.push({ id: 'imp_' + stamp + '_' + index, val });
+    added++;
+  });
+  return added;
+}
+
+function mergeInteractFromData(data) {
+  const seen = new Set(interactLibrary.map(x => String((x && x.name) || '')));
+  const stamp = Date.now();
+  let added = 0;
+  (Array.isArray(data && data.interactLibrary) ? data.interactLibrary : []).forEach((item, index) => {
+    const name = String((item && item.name) || '').trim();
+    if (!name || seen.has(name)) return;
+    seen.add(name);
+    interactLibrary.push(Object.assign({}, item, {
+      id: 'i_imp_' + stamp + '_' + index,
+      name,
+      replies: Array.isArray(item.replies) ? item.replies.slice() : []
+    }));
+    added++;
+  });
+  return added;
+}
+
 function processImportedData(data) {
   let parsedItems = [];
   if (data.tags) parsedItems.push('标签');
   if (data.contents) parsedItems.push('字卡');
+  if (data.locLibrary) parsedItems.push('位置');
+  if (data.pokeLibrary) parsedItems.push('拍一拍');
+  if (data.signatureLibrary) parsedItems.push('个性签名');
+  if (data.interactLibrary) parsedItems.push('互动回复');
   if (data.chatSettings) parsedItems.push('设置');
   if (data.chatHistory) parsedItems.push('聊天记录');
   if (data.favorites) parsedItems.push('收藏');
@@ -407,10 +533,33 @@ function processImportedData(data) {
         try { localStorage.setItem('echo_lyric_' + t, data.lyrics[t]); } catch (e) {}
       });
     }
-  } else if (currentImportType === 'cards') {
-    if (data.tags) tags = data.tags; if (data.contents) contents = data.contents; if (data.locLibrary) locLibrary = data.locLibrary;
-    if (data.pokeLibrary) pokeLibrary = data.pokeLibrary; if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
+  } else if (currentImportType === 'custom_all') {
+    if (data.tags) tags = data.tags;
+    if (data.contents) contents = data.contents;
+    if (data.locLibrary) locLibrary = data.locLibrary;
+    if (data.pokeLibrary) pokeLibrary = data.pokeLibrary;
+    if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
+  } else if (currentImportType === 'cards') {
+    if (data.tags) tags = data.tags;
+    if (data.contents) contents = data.contents;
+  } else if (currentImportType === 'status') {
+    if (data.locLibrary) locLibrary = data.locLibrary;
+    if (data.pokeLibrary) pokeLibrary = data.pokeLibrary;
+    if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
+    if (data.interactLibrary) interactLibrary = data.interactLibrary;
+  } else if (currentImportType === 'main_cards') {
+    mergeTextCardsFromData(data);
+  } else if (currentImportType === 'emoji_cards') {
+    mergeCardTypeFromData(data, 'emoji');
+  } else if (currentImportType === 'image_cards') {
+    mergeCardTypeFromData(data, 'image');
+  } else if (currentImportType === 'pat') {
+    mergeSimpleLibrary(pokeLibrary, data.pokeLibrary);
+  } else if (currentImportType === 'signature') {
+    mergeSimpleLibrary(signatureLibrary, data.signatureLibrary);
+  } else if (currentImportType === 'location') {
+    mergeSimpleLibrary(locLibrary, data.locLibrary);
   } else if (currentImportType === 'chat') {
     if (data.chatHistory) chatHistory = normalizeChatHistoryList(data.chatHistory);
   } else if (currentImportType === 'settings') {

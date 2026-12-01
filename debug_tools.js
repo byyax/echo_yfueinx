@@ -35,7 +35,16 @@
       ['echoDebug.calendar()', '打开心情日历页'],
       ['echoDebug.calendarDay("2026-11-29")', '打开某一天的详情'],
       ['echoDebug.calendarPopup()', '强制显示今日心情弹窗'],
+      ['echoDebug.firstCard()', '预览每天首次进入的卡片（含他的日程）'],
+      ['echoDebug.schedule()', '打开日历下方的日程区'],
+      ['echoDebug.hisSchedule("2026-12-01")', '查看某天他的日程；不填就是今天'],
+      ['echoDebug.scheduleReroll()', '重新生成今天的他的日程，方便测试'],
       ['echoDebug.calendarReminder()', '预览日程提前提醒'],
+      ['echoDebug.myScheduleReminder()', '生成我的测试日程，立即演练弹窗和引用提醒'],
+      ['echoDebug.hisScheduleReminder("client_dinner")', '生成他的测试日程并演练引用；可换 meeting / trip / family_home 等'],
+      ['echoDebug.proactiveChoice("food_dinner")', '让他立即发一张主动选择卡；不填 id 就随机'],
+      ['echoDebug.proactiveChoiceList()', '查看主动选择题库'],
+      ['echoDebug.proactiveChoiceReset()', '清除今天的主动选择限制'],
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
       ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
@@ -127,9 +136,125 @@
     if (typeof maybeShowCalendarPopup === 'function') { maybeShowCalendarPopup(true); return '已强制显示今日心情弹窗'; }
     return 'calendar.js 没有加载';
   };
+  E.firstCard = function () {
+    if (typeof maybeShowCalendarPopup === 'function') { maybeShowCalendarPopup(true); return '已强制显示首次进入卡片'; }
+    return 'calendar.js 没有加载';
+  };
+  E.schedule = function () {
+    if (typeof calendarOpenScheduleTab === 'function') {
+      calendarOpenScheduleTab();
+      return '已打开日历的日程区';
+    }
+    return 'calendar.js 没有加载';
+  };
+  E.hisSchedule = function (key) {
+    if (typeof ensureHisSchedule !== 'function') return 'his_schedule.js 没有加载';
+    const k = key || (typeof calendarTodayKey === 'function' ? calendarTodayKey() : new Date().toISOString().slice(0, 10));
+    const items = ensureHisSchedule(k);
+    console.table(items);
+    return items;
+  };
+  E.scheduleReroll = function (key) {
+    if (typeof regenerateHisSchedule !== 'function') return 'his_schedule.js 没有加载';
+    const k = key || (typeof calendarTodayKey === 'function' ? calendarTodayKey() : new Date().toISOString().slice(0, 10));
+    const items = regenerateHisSchedule(k);
+    if (typeof renderCalendarGrid === 'function') renderCalendarGrid();
+    const dayModal = document.getElementById('calendarDayModal');
+    if (dayModal && dayModal.classList.contains('show') && typeof calendarSelectedDate !== 'undefined' && calendarSelectedDate === k && calendarDraft) {
+      calendarDraft.hisSchedule = items;
+      if (typeof calendarRenderEvents === 'function') calendarRenderEvents();
+    }
+    console.table(items);
+    return items;
+  };
   E.calendarReminder = function () {
     if (typeof calendarReminderPreview === 'function') return calendarReminderPreview();
     return 'calendar.js 没有加载';
+  };
+  E.myScheduleReminder = function () {
+    if (typeof calendarEnsureDay !== 'function' || typeof sendMyScheduleChatReminder !== 'function') {
+      return '日程提醒脚本没有加载';
+    }
+    const key = calendarTodayKey();
+    const day = calendarEnsureDay(key);
+    const d = new Date(Date.now() + 10 * 60000);
+    const p = n => String(n).padStart(2, '0');
+    const time = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    day.events = (day.events || []).filter(ev => !String(ev.text || '').startsWith('测试：我的日程'));
+    const ev = { id: 'cal_ev_debug_' + Date.now(), time, text: '测试：我的日程', done: false };
+    day.events.push(ev);
+    calendarSave();
+    if (typeof calendarReminderMark === 'function') calendarReminderMark(calendarReminderKey(key, ev));
+    if (typeof scheduleReminderShow === 'function') scheduleReminderShow(ev, 10);
+    sendMyScheduleChatReminder(key, ev, true);
+    if (typeof renderCalendarSchedule === 'function') renderCalendarSchedule();
+    return `已生成 ${time} 的我的测试日程，并立即触发弹窗和引用提醒`;
+  };
+  E.hisScheduleReminder = function (kind, transport) {
+    if (typeof ensureHisSchedule !== 'function' || typeof sendHisScheduleChatReminder !== 'function') {
+      return '日程提醒脚本没有加载';
+    }
+    const k = kind || 'meeting';
+    const titles = {
+      meeting: '集团周会',
+      client_dinner: '客户饭局',
+      project: '项目进度汇报',
+      site: '去新项目现场看看',
+      family_home: '回家吃家宴',
+      social: '朋友生日局',
+      personal: '体检',
+      sport: '和朋友去打球',
+      trip: '出差 · 去上海',
+      travel: '短途旅行 · 去杭州'
+    };
+    const key = calendarTodayKey();
+    const day = calendarEnsureDay(key);
+    const d = new Date(Date.now() + 10 * 60000);
+    const p = n => String(n).padStart(2, '0');
+    const time = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    const items = (ensureHisSchedule(key) || []).filter(ev => !String(ev.title || '').startsWith('测试：'));
+    const ev = {
+      time,
+      title: '测试：' + (titles[k] || '他的日程'),
+      type: k === 'trip' ? 'trip' : (k === 'travel' ? 'travel' : 'work'),
+      kind: k,
+      transport: transport || (k === 'trip' ? 'flight' : (k === 'travel' ? 'train' : '')),
+      icon: k === 'trip' ? '✈️' : (k === 'travel' ? '🧳' : '📋'),
+      rare: k === 'trip' || k === 'travel'
+    };
+    items.push(ev);
+    items.sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    day.hisSchedule = items;
+    day.hisScheduleGenerated = true;
+    day.hisScheduleAt = Date.now();
+    calendarSave();
+    sendHisScheduleChatReminder(key, ev, true);
+    if (typeof renderCalendarSchedule === 'function') renderCalendarSchedule();
+    return `已生成 ${time} 的他的测试日程（${k}），并立即触发引用提醒`;
+  };
+  E.proactiveChoice = function (id) {
+    if (typeof sendProactiveChoice !== 'function') return 'choice_pool.js / chat_choice_proactive.js 没有加载';
+    const item = sendProactiveChoice(true, id);
+    if (!item) return id ? '没有找到这个 id，先用 proactiveChoiceList() 看看' : '选择题库是空的';
+    if (typeof switchPage === 'function') switchPage('pageChat');
+    return `已发来一张主动选择卡：${item.title}`;
+  };
+  E.proactiveChoiceList = function () {
+    if (typeof PROACTIVE_CHOICE_POOL === 'undefined') return 'choice_pool.js 没有加载';
+    const rows = PROACTIVE_CHOICE_POOL.map(item => ({
+      id: item.id,
+      category: item.category,
+      title: item.title,
+      options: item.options
+        ? item.options.map(opt => opt.text).join(' / ')
+        : `从 ${item.optionsFrom} 随机抽 ${item.minOptions || 2}-${item.maxOptions || 4} 个`
+    }));
+    console.table(rows);
+    return rows;
+  };
+  E.proactiveChoiceReset = function () {
+    try { localStorage.removeItem('echo_proactive_choice_date'); } catch (e) {}
+    return '已清除今天的主动选择限制，下次打开或等待自动触发时会重新判断';
   };
   E.anniversaryPreview = function (kind) {
     if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);

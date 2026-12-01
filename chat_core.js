@@ -655,23 +655,40 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
     
     if (content.quote) {
       const quoteDiv = document.createElement('div');
-      quoteDiv.className = 'quote-box';
-      quoteDiv.innerHTML = `<b>${content.quote.sender}:</b> ${content.quote.text}`;
-      // 单击/双击引用框都回溯到原消息（双向通用；老数据没时间戳就按发送者+文本反查）
-      const jumpToQuote = (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        let t = content.quote.time;
-        if (!t) {
-          const wantOther = content.quote.sender === chatSettings.otherName;
-          const found = chatHistory.find(m => (m.role === 'other') === wantOther && m.content && String(m.content.val || '') === String(content.quote.text || ''));
-          if (found) t = found.time;
-        }
-        if (t) scrollToMessage(t);
-        else showToast('找不到原消息了');
-      };
-      quoteDiv.onclick = jumpToQuote;
-      quoteDiv.ondblclick = jumpToQuote;
+      if (content.quote.kind === 'schedule') {
+        const mine = content.quote.scheduleSide === 'me';
+        quoteDiv.className = 'quote-box quote-schedule' + (mine ? ' mine' : ' his');
+        quoteDiv.innerHTML = `<span class="quote-schedule-icon">${mine ? '🗓️' : '📅'}</span><span class="quote-schedule-copy"><small></small><b></b></span><span class="quote-schedule-arrow">›</span>`;
+        quoteDiv.querySelector('small').textContent = content.quote.sender || (mine ? '我的日程' : '他的日程');
+        quoteDiv.querySelector('b').textContent = content.quote.text || '';
+        const openSchedule = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (typeof calendarOpenScheduleTab === 'function') calendarOpenScheduleTab();
+          else showToast('先去日历页看看日程');
+        };
+        quoteDiv.onclick = openSchedule;
+        quoteDiv.ondblclick = openSchedule;
+        quoteDiv.title = '查看日程';
+      } else {
+        quoteDiv.className = 'quote-box';
+        quoteDiv.innerHTML = `<b>${content.quote.sender}:</b> ${content.quote.text}`;
+        // 单击/双击引用框都回溯到原消息（双向通用；老数据没时间戳就按发送者+文本反查）
+        const jumpToQuote = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          let t = content.quote.time;
+          if (!t) {
+            const wantOther = content.quote.sender === chatSettings.otherName;
+            const found = chatHistory.find(m => (m.role === 'other') === wantOther && m.content && String(m.content.val || '') === String(content.quote.text || ''));
+            if (found) t = found.time;
+          }
+          if (t) scrollToMessage(t);
+          else showToast('找不到原消息了');
+        };
+        quoteDiv.onclick = jumpToQuote;
+        quoteDiv.ondblclick = jumpToQuote;
+      }
       bubble.appendChild(quoteDiv);
     }
 
@@ -832,9 +849,10 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         if (bottom) bodyDiv.insertBefore(noteEl, bottom); else bodyDiv.appendChild(noteEl);
       }
 
-      // 选择卡：选项默认收起，点卡片展开；选过的选项打勾
+      // 选择卡：我发出的默认收起；他发来的直接展开，点选项就是回答。
       if (type === 'choice') {
         bubble.classList.add('choice-card');
+        if (!isMe) bubble.classList.add('incoming-choice', 'expanded');
         const optsBox = document.createElement('div');
         optsBox.className = 'choice-options';
         const chosen = Array.isArray(content.chosen) ? content.chosen : [];
@@ -847,6 +865,22 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
           const txt = document.createElement('span');
           txt.textContent = opt.text;
           rowEl.appendChild(num); rowEl.appendChild(txt);
+          if (!isMe) {
+            rowEl.onclick = (e) => {
+              e.stopPropagation();
+              e.preventDefault();
+              if (Array.isArray(content.chosen) && content.chosen.length) return;
+              content.chosen = [opt.text];
+              if (typeof saveAllData === 'function') saveAllData();
+              optsBox.querySelectorAll('.choice-opt').forEach(item => {
+                item.classList.toggle('picked', item === rowEl);
+              });
+              refreshChoiceBottom();
+              if (typeof handleIncomingChoicePick === 'function') {
+                handleIncomingChoicePick(content, opt, time);
+              }
+            };
+          }
           optsBox.appendChild(rowEl);
         });
         const bottomEl = bodyDiv.querySelector('.card-bottom');
@@ -854,14 +888,20 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         const refreshChoiceBottom = () => {
           if (!bottomEl) return;
           const hasChoice = Array.isArray(content.chosen) && content.chosen.length > 0;
+          if (!isMe) {
+            bottomEl.textContent = hasChoice ? '已选择' : '选一个';
+            return;
+          }
           const expanded = bubble.classList.contains('expanded');
-          const base = hasChoice ? '已选择' : (isMe ? '等待对方选择' : '');
+          const base = hasChoice ? '已选择' : '等待对方选择';
           bottomEl.textContent = (base ? base + ' · ' : '') + (expanded ? '点击收起' : '点击展开');
         };
-        bodyDiv.onclick = () => {
-          bubble.classList.toggle('expanded');
-          refreshChoiceBottom();
-        };
+        if (isMe) {
+          bodyDiv.onclick = () => {
+            bubble.classList.toggle('expanded');
+            refreshChoiceBottom();
+          };
+        }
         refreshChoiceBottom();
       }
 
