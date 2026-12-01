@@ -9,6 +9,7 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: "글쎄 (I Don't Know)", artist: 'SEVENTEEN', src: 'music/stream/track01_seventeen.mp3?v=20261128j', fallbackSrc: 'music/SEVENTEEN - 글쎄.mp3', lrc: 'music/SEVENTEEN - 글쎄.lrc' },
   { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
   { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
+  { kind: 'song', title: 'first snow', artist: '松下優也', src: 'music/stream/track03b_first_snow.mp3?v=20261202a', fallbackSrc: 'music/松下優也 - first snow.mp3', lrc: 'music/松下優也 - first snow.lrc' },
   { kind: 'song', title: 'I NEED U', artist: 'BTS (防弹少年团)', src: 'music/stream/track04_bts_i_need_u.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - I NEED U.mp3', lrc: 'music/BTS (防弹少年团) - I NEED U.lrc' },
   { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128j', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
   { kind: 'song', title: '明知故犯', artist: 'Max李玄', src: 'music/stream/track06_max.mp3?v=20261128j', fallbackSrc: 'music/Max李玄 - 明知故犯.mp3', lrc: 'music/Max李玄 - 明知故犯.lrc' },
@@ -22,21 +23,14 @@ const MUSIC_LIBRARY = [
   // —— 白噪音（96kbps 压缩版，原始文件作兜底）——
   { kind: 'song', title: '白噪音_雨声', artist: '白噪音', src: 'music/stream/white_noise_rain.mp3?v=20261128j', fallbackSrc: 'music/white_noise_rain.mp3?v=20261124' },
   { kind: 'song', title: '白噪音_壁炉', artist: '白噪音', src: 'music/stream/white_noise_fireplace.mp3?v=20261128j', fallbackSrc: 'music/white_noise_fireplace.mp3?v=20261124' },
-  { kind: 'song', title: '白噪音_沸腾', artist: '白噪音', src: 'music/stream/white_noise_boiling.mp3?v=20261128j', fallbackSrc: 'music/white_noise_boiling.mp3?v=20261124' },
-
-  // —— music 文件夹里还没有音频文件的歌，放最后 ——
-  { kind: 'song', title: '无意', artist: '加木 / Demxntia' },
-  { kind: 'song', title: 'Bedroom Trip', artist: 'Luke Christopher' },
-  { kind: 'song', title: 'Too Late', artist: 'After 7' },
-  { kind: 'song', title: '121', artist: 'ICE杨长青 / 邹沛沛' },
-  { kind: 'song', title: '都市问题', artist: 'Capper / LEGGO' }
+  { kind: 'song', title: '白噪音_沸腾', artist: '白噪音', src: 'music/stream/white_noise_boiling.mp3?v=20261128j', fallbackSrc: 'music/white_noise_boiling.mp3?v=20261124' }
 ];
 
 // 运行时歌单：内置在前，本地导入追加在后
 const MUSIC_PLAYLIST = MUSIC_LIBRARY.map(s => Object.assign({}, s));
 
 // ===== 曲库排序 / 隐藏（后台批量管理用） =====
-const MUSIC_ORDER_KEY = 'echo_music_order_v2';
+const MUSIC_ORDER_KEY = 'echo_music_order_v3';
 const MUSIC_HIDDEN_KEY = 'echo_music_hidden';
 
 function musicKey(s) {

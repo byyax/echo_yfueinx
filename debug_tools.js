@@ -44,7 +44,7 @@
       ['echoDebug.hisScheduleReminder("client_dinner")', '生成他的测试日程并演练引用；可换 meeting / trip / family_home 等'],
       ['echoDebug.proactiveChoice("food_dinner")', '让他立即发一张主动选择卡；不填 id 就随机'],
       ['echoDebug.proactiveChoiceList()', '查看主动选择题库'],
-      ['echoDebug.proactiveChoiceReset()', '清除今天的主动选择限制'],
+      ['echoDebug.proactiveChoiceReset()', '清除主动选择的当天和 18 小时间隔限制'],
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
       ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
@@ -253,8 +253,11 @@
     return rows;
   };
   E.proactiveChoiceReset = function () {
-    try { localStorage.removeItem('echo_proactive_choice_date'); } catch (e) {}
-    return '已清除今天的主动选择限制，下次打开或等待自动触发时会重新判断';
+    try {
+      localStorage.removeItem('echo_proactive_choice_date');
+      localStorage.removeItem('echo_proactive_choice_last_at');
+    } catch (e) {}
+    return '已清除主动选择的日期和间隔限制，下次打开或等待自动触发时会重新判断';
   };
   E.anniversaryPreview = function (kind) {
     if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);

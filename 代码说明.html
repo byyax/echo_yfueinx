@@ -89,7 +89,7 @@
 <p>就是普通网页：<code>index.html</code> 引入 CSS 和一堆 <code>.js</code>，浏览器直接执行。所有 js <strong>共享同一个全局作用域</strong>：<code>data.js</code> 里定义的 <code>saveAllData()</code>，<code>chat_core.js</code> 可以直接调用。</p>
 <h3>2. 加载顺序很重要</h3>
 <p><code>index.html</code> 底部按顺序加载：</p>
-<pre><code>data.js → chat_sound.js → chat_images.js → chat_core.js → ... → mood_pools.js → chat_mood.js → router.js → custom_icons.js → pwa.js</code></pre>
+<pre><code>data.js → chat_sound.js → chat_images.js → chat_core.js → chat_choice.js → choice_pool.js → chat_choice_proactive.js → ... → calendar.js → his_schedule.js → schedule_lines.js → schedule_reminders.js → router.js → custom_icons.js → pwa.js</code></pre>
 <ul>
 <li><code>data.js</code> 必须最先，因为它定义 <code>chatSettings</code>、<code>chatHistory</code>、<code>PALETTES</code>；</li>
 <li><code>router.js</code> 靠后，负责初始化渲染；</li>
@@ -175,7 +175,7 @@
 </ol>
 <hr>
 <h2>三、文件结构</h2>
-<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、51 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>书签整理、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>收信存笺、12～17 小时延迟回信、自动来信</td></tr><tr><td><code>game_result_replies.js</code></td><td>游戏邀请的接受/拒绝后续</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>calendar.js</code></td><td>心情日历、单日日程、每日弹窗</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>32 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、51 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>书签整理、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>收信存笺、12～17 小时延迟回信、自动来信</td></tr><tr><td><code>game_result_replies.js</code></td><td>游戏邀请的接受/拒绝后续</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>calendar.js</code></td><td>心情日历、单日日程、每日弹窗、日程面板</td></tr><tr><td><code>his_schedule.js</code></td><td>他的日程库、分类/交通方式、稀疏生成</td></tr><tr><td><code>schedule_lines.js</code></td><td>我的/他的日程提醒文案</td></tr><tr><td><code>schedule_reminders.js</code></td><td>日程到点前的聊天引用提醒</td></tr><tr><td><code>choice_pool.js</code></td><td>他主动发来的选择题库、选项池、颜色/礼物选项</td></tr><tr><td><code>chat_choice_proactive.js</code></td><td>主动选择卡的发送、选项抽取、我选完后的回复</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>32 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
 <hr>
 <h2>四、数据模型</h2>
 <h3>1. localStorage 键</h3>
@@ -447,7 +447,7 @@ location.reload();</code></pre>
 <li>实际抽取时先按分类权重选分类，再在该分类里按「时间权重 × 月份/季节权重」（天气再乘天气月份权重）抽具体图片；会避开上一张刚刚发过的图片；</li>
 <li>发送前 <code>pickCaption()</code> 从这张图的 <code>captions</code> 里随机抽一句，并尽量避开上一句；然后 <code>sendSvgImageEntry()</code> 调 <code>sendMessage({ val, caption }, 'image', ...)</code>；</li>
 <li><code>chat_core.js</code> 发现 <code>content.caption</code> 时，把图片和 <code>&lt;div class="img-caption"&gt;</code> 一起放进 <code>.img-card.has-caption</code>，固定 4:3 显示；引用、复制时 <code>getQuoteDisplayText()</code> 会返回「[图片] + 配文」；</li>
-<li><code>IMAGE_SVG_COOLDOWN_MS</code> 是 8 分钟冷却；<code>randomReply()</code> 的图片事件约占剩余回复 12%，其中 <code>IMAGE_SVG_SHARE</code>（0.25）抽内置 SVG，抽不到时回退到上传图库。</li>
+<li><code>IMAGE_SVG_COOLDOWN_MS</code> 是 8 分钟冷却；<code>randomReply()</code> 的图片事件占字卡库的 10%（总约 7.5%），其中 <code>IMAGE_SVG_SHARE</code>（0.25）抽内置 SVG，抽不到时回退到上传图库。</li>
 </ul>
 <p><strong>加一张图</strong>：</p>
 <ol start="1">
@@ -820,11 +820,17 @@ if (toolDiary) toolDiary.onclick = () =&gt; {
 <h3>10.3 消息、回复节奏</h3>
 <table><thead><tr><th>项目</th><th>规则</th></tr></thead><tbody><tr><td>他回你的延迟</td><td>0 到设置里的「回复延迟」之间随机，均匀分布；默认 0–30 秒</td></tr><tr><td>正在输入</td><td>延迟大于 2 秒才显示；在延迟的一半（最多 1 秒）时出现</td></tr><tr><td>回复条数</td><td>默认 1 条；设置页可改</td></tr><tr><td>2G 附加延迟</td><td>在正常随机延迟上再加约 10 秒</td></tr><tr><td>2G 文字回复</td><td>55% 内置慢网短句 / 45% 字卡库；图片、拍一拍、音乐、礼物仍先按原概率判定</td></tr><tr><td>2G 恢复补话</td><td>2G 持续至少 10 秒且有未回复消息时，65% 概率在恢复后 1.2–3 秒补一句；90 秒冷却</td></tr><tr><td>2G 恢复情绪</td><td>1 条偏平静/抱歉，2–3 条偏期待/抱歉，4 条以上偏不安/焦急；事件约 3 分钟</td></tr><tr><td>离线自动回复</td><td>约 2 秒后发出，80% 内置短句 / 20% 字卡库，带 <code>[自动回复]</code> 标记</td></tr><tr><td>离线真正回来</td><td>约 90–240 秒后，先说回来文案，不带自动回复标记</td></tr><tr><td>定时回复</td><td>每 5 秒检查一次；你超过设定分钟没说话，他主动发</td></tr><tr><td>定时回复条数</td><td><code>autoReplyCount</code>，每条间隔 1.5 秒</td></tr><tr><td>💌 让他主动</td><td>按回复条数发；每条延迟累加随机回复时间 + 1 秒</td></tr><tr><td>离线延迟</td><td>90–240 秒，然后先发一句离线回复</td></tr><tr><td>离线回复后的正式回复</td><td>1.2–2.7 秒后</td></tr><tr><td>拍一拍反应</td><td>1 秒后回一句</td></tr><tr><td>你发红包/转账/礼物</td><td>2–5 秒后自动“对方已收”；离线时等上线后再收</td></tr><tr><td>你发互动</td><td>1.5–3 秒后回应；离线时等上线后再接受</td></tr><tr><td>互动回应</td><td>1.5–3 秒后</td></tr><tr><td>邀请一起听的回应</td><td>1.6–3 秒后</td></tr></tbody></table>
 <h3>10.4 他随机回什么（<code>chat_core.js</code> → <code>randomReply()</code>）</h3>
-<p>依次判定，前面的命中就不再往后走：</p>
-<table><thead><tr><th>顺序</th><th>内容</th><th>概率</th></tr></thead><tbody><tr><td>1</td><td>拍一拍</td><td>6%</td></tr><tr><td>2</td><td>小游戏邀请</td><td>3%；30 分钟冷却</td></tr><tr><td>3</td><td>分享/邀请听歌</td><td>3%；分享约 1.95%、邀请约 1.05%；8 分钟冷却</td></tr><tr><td>4</td><td>礼物/红包/转账</td><td>5%</td></tr><tr><td>5</td><td>肢体互动邀请</td><td>5%</td></tr><tr><td>6</td><td>引用你最近的话</td><td>20%</td></tr><tr><td>7</td><td>回图片</td><td>12%（图库非空时）</td></tr><tr><td>8</td><td>从字卡抽一条文字</td><td>剩余概率</td></tr><tr><td>9</td><td>文字后附带 Emoji</td><td>30%（有 Emoji 库时）</td></tr></tbody></table>
-<p>音乐事件有 8 分钟冷却，避免连续听歌；随机分享/邀请只会挑选有音频文件的歌。邀请一起听时，50% 指定一首歌、50% 只发“一起听”不指定。引用是从最近 20 条你的文字里随机挑一条。字卡为空时，普通聊天会弹出提示并可跳转「自定义回复」。</p>
+<p>现在分两层判定，不再是一条条顺序掷特殊事件。</p>
+<table><thead><tr><th>第一层</th><th>概率</th></tr></thead><tbody><tr><td>字卡库</td><td>75%</td></tr><tr><td>特殊互动</td><td>25%</td></tr></tbody></table>
+<p><strong>字卡库内部</strong></p>
+<table><thead><tr><th>内容</th><th>占字卡库</th><th>总概率</th></tr></thead><tbody><tr><td>主字卡</td><td>75%</td><td>56.25%</td></tr><tr><td>拍一拍</td><td>15%</td><td>11.25%</td></tr><tr><td>表情包</td><td>10%</td><td>7.5%</td></tr></tbody></table>
+<p><strong>特殊互动内部</strong></p>
+<table><thead><tr><th>内容</th><th>占特殊互动</th><th>总概率</th></tr></thead><tbody><tr><td>礼物/红包/转账</td><td>30%</td><td>7.5%</td></tr><tr><td>肢体互动邀请</td><td>25%</td><td>6.25%</td></tr><tr><td>小游戏邀请</td><td>15%</td><td>3.75%；30 分钟冷却</td></tr><tr><td>音乐分享/一起听</td><td>15%</td><td>3.75%；8 分钟冷却</td></tr><tr><td>主动选择卡</td><td>15%</td><td>3.75%；同日最多 1 张、间隔至少 18 小时、有未选完的卡时不发</td></tr></tbody></table>
+<p>特殊互动如果因为冷却、选项为空或当前不能发而失败，会回落到主字卡；所以主字卡实际占比会更高。</p>
+<p>主字卡命中后：约 20% 引用你最近的一句话（从最近 20 条你的文字里随机挑），约 30% 在末尾追加一个 Emoji。图片事件里约 25% 抽内置 SVG，其余抽上传图库；内置 SVG 有 8 分钟冷却。字卡为空时，普通聊天会弹出提示，可直接跳转「自定义回复」。</p>
+<p>概率常量在 <code>chat_core.js</code> 顶部：<code>RANDOM_CARD_LIBRARY_CHANCE</code>、<code>RANDOM_CARD_TEXT_RATIO</code>、<code>RANDOM_CARD_PAT_RATIO</code>、<code>RANDOM_CARD_IMAGE_RATIO</code>、<code>RANDOM_SPECIAL_*_RATIO</code>。</p>
 <h3>10.5 红包、转账、礼物</h3>
-<p><strong>触发</strong>：每条回复 5% 概率进入金钱事件。</p>
+<p><strong>触发</strong>：先抽到特殊互动后，30% 概率进入金钱事件（实际约每次随机回复 7.5%）。</p>
 <table><thead><tr><th>类型</th><th>占金钱事件</th></tr></thead><tbody><tr><td>礼物</td><td>55%</td></tr><tr><td>红包</td><td>30%</td></tr><tr><td>转账</td><td>15%</td></tr></tbody></table>
 <p><strong>礼物档位</strong>：便宜 55%、中档 30%、高档 12%、奢侈 3%；同一档内再均匀随机。</p>
 <p><strong>红包/转账金额</strong></p>
@@ -1199,6 +1205,79 @@ debugMoodWeights()</code></pre>
 <li>动效开关：<code>chatSettings.animations</code> 默认 <code>true</code>，<code>applyAnimationsSetting()</code> 切换 <code>html.anim-off</code>；新增的卡片入场、图标悬浮、日历格淡入、标签弹跳都写在 <code>html:not(.anim-off)</code> 下，关闭后由 <code>anim-off</code> 统一停掉动画和过渡；设置页 <code>#setAnimations</code> 保存到设置；</li>
 <li>导出/导入类型增加 <code>calendar</code>，全部数据也包含；纪念日会跟着 <code>calendarData</code> 一起导出/导入/清空；</li>
 <li>调试：<code>echoDebug.calendar()</code>、<code>calendarDay('YYYY-MM-DD')</code>、<code>calendarPopup()</code>、<code>anniversaryPreview('birthday')</code>。</li>
+</ul>
+<h2>二十二、v18.8：日程、选择卡、提醒与字卡库</h2>
+<h3>1. 日程数据</h3>
+<ul>
+<li><code>calendarData[YYYY-MM-DD]</code> 新增 <code>hisSchedule</code>、<code>hisScheduleGenerated</code>、<code>hisScheduleAt</code>；</li>
+<li>日程条目结构：<code>{ time, title, type, kind, transport, icon, rare }</code>；</li>
+<li><code>type</code> 是大类：work / family / social / personal / leisure / trip / travel；</li>
+<li><code>kind</code> 是提醒用的细分：meeting / project / client_dinner / site / interview / family_home / family_out / social / personal / leisure / sport / trip / travel；</li>
+<li><code>transport</code> 是出差/旅行交通方式：flight / train / car；</li>
+<li>旧存档没有 <code>kind</code> 时，<code>hisScheduleKind()</code> 按标题反查，不需要重新生成；</li>
+<li>他的日程在 <code>his_schedule.js</code> 里生成，稀疏概率，只写例外事项；不会因为生成日程而提前生成未来日期的他的心情。</li>
+</ul>
+<h3>2. 日程生成</h3>
+<ul>
+<li><code>HIS_SCHEDULE_LIBRARY</code> 是文案库，带 <code>type</code> / <code>weight</code> / <code>days</code> / <code>outdoor</code> / <code>evening</code> / <code>rare</code>；</li>
+<li><code>ensureHisSchedule(key, force)</code> 生成某一天；<code>regenerateHisSchedule(key)</code> 重新生成；</li>
+<li><code>HIS_SCHEDULE_KIND_BY_TITLE</code> 和 <code>HIS_SCHEDULE_TRANSPORT_BY_TITLE</code> 负责旧数据推断；</li>
+<li>普通日程约一半日子为空；远行只允许在 10 天内出现，概率较低，且附近已有远行时不会重复。</li>
+</ul>
+<h3>3. 日程提醒</h3>
+<ul>
+<li>我的日程弹窗仍由 <code>calendar.js</code> 的 <code>calendarCheckReminders()</code> 负责，键是 <code>echo_calendar_reminded</code>；</li>
+<li>聊天引用提醒在 <code>schedule_reminders.js</code>，键是 <code>echo_schedule_chat_reminded</code>；</li>
+<li>我的日程到点前 10 分钟：弹窗 + 他引用「我的日程」；</li>
+<li>他的日程到点前 10 分钟：他引用「他的日程」，按 <code>kind</code> / <code>transport</code> 从 <code>schedule_lines.js</code> 选文案；</li>
+<li>引用对象多存 <code>kind: 'schedule'</code>、<code>scheduleSide</code>、<code>scheduleTime</code>、<code>scheduleTitle</code>，<code>chat_core.js</code> 画成独立引用卡；单击/双击打开 <code>calendarOpenScheduleTab()</code>。</li>
+</ul>
+<h3>4. 日程 UI</h3>
+<ul>
+<li>日历底部四个标签：纪念日 / 日程 / 心情趋势 / 月度小结；</li>
+<li><code>renderCalendarSchedule()</code> 渲染今天起 7 天，<code>ensureHisSchedule()</code> 缺失时生成；</li>
+<li>我的安排直接写 <code>calendarData[key].events</code>，不经过 <code>calendarEnsureDay</code>，避免添加未来日程时提前生成心情；</li>
+<li>首次进入卡片 <code>maybeShowCalendarPopup()</code> 显示他的今日日程和我的下一项，按钮进入日程页。</li>
+</ul>
+<h3>5. 主动选择卡</h3>
+<ul>
+<li><code>choice_pool.js</code>：<code>CHOICE_OPTION_POOLS</code> 放食物、颜色、礼物等选项池；<code>PROACTIVE_CHOICE_POOL</code> 放题面，支持固定 <code>options</code> 或 <code>optionsFrom + minOptions/maxOptions</code>；<code>choicePoolPickMany()</code> 按权重不放回抽选项。</li>
+<li><code>chat_choice_proactive.js</code>：<code>buildProactiveOptions()</code> 合并、去重、打乱；<code>sendProactiveChoice(force, id)</code> 发送；非 force 会检查 <code>proactiveChoiceCanSend()</code>；限制是同一天最多一张、至少 18 小时、已有未选完的卡时不发、离线/睡觉不发；<code>handleIncomingChoicePick()</code> 处理我点选项。</li>
+<li>触发入口在 <code>chat_core.js</code> 的 <code>randomReply()</code> 第二层特殊互动里，占特殊互动 15%。</li>
+</ul>
+<h3>6. 随机回复两层概率</h3>
+<ul>
+<li>第一层：<code>RANDOM_CARD_LIBRARY_CHANCE = 0.75</code> 字卡库，其余 0.25 特殊互动；</li>
+<li>字卡库内部：<code>RANDOM_CARD_TEXT_RATIO = 0.75</code>、<code>RANDOM_CARD_PAT_RATIO = 0.15</code>、<code>RANDOM_CARD_IMAGE_RATIO = 0.10</code>；</li>
+<li>特殊互动内部：<code>RANDOM_SPECIAL_MONEY_RATIO = 0.30</code>、<code>RANDOM_SPECIAL_INTERACT_RATIO = 0.25</code>、<code>RANDOM_SPECIAL_GAME_RATIO = 0.15</code>、<code>RANDOM_SPECIAL_MUSIC_RATIO = 0.15</code>、<code>RANDOM_SPECIAL_CHOICE_RATIO = 0.15</code>；</li>
+<li><code>sendRandomTextReply()</code>、<code>sendRandomImageReply()</code>、<code>sendRandomMusicReply()</code>、<code>sendRandomMoneyReply()</code> 是从原 <code>randomReply()</code> 拆出的分支；特殊互动失败时回落到 <code>sendRandomTextReply()</code>。</li>
+</ul>
+<h3>7. 自定义回复导出导入</h3>
+<ul>
+<li><code>manage_data.js</code> 新增导出类型：<code>custom_all</code>、<code>cards</code>、<code>status</code>、<code>main_cards</code>、<code>emoji_cards</code>、<code>image_cards</code>、<code>pat</code>、<code>signature</code>、<code>location</code>；</li>
+<li><code>cards</code> 导出只有 <code>tags + contents</code>；<code>status</code> 只有 <code>locLibrary/pokeLibrary/signatureLibrary/interactLibrary</code>；<code>main_cards</code> 只筛选 <code>contents</code> 里 <code>type === 'text'</code>；</li>
+<li>导入 <code>custom_all/cards/status</code> 是整库替换；<code>main_cards/emoji_cards/image_cards/pat/signature/location</code> 使用 <code>mergeTextCardsFromData()</code> / <code>mergeCardTypeFromData()</code> / <code>mergeSimpleLibrary()</code> 去重追加；</li>
+<li>「自定义回复」分组默认收起，<code>customReplyToggle</code> 控制 <code>[data-custom-extra]</code> 显示。</li>
+</ul>
+<h3>8. 字卡库/标签 UI</h3>
+<ul>
+<li><code>manage_cards.js</code> 的 <code>refreshCardsUI()</code> 现在同时控制标签栏和「🏷️ 标签」按钮的显示，不再只靠点击子分类；</li>
+<li><code>renderTagManager()</code> 生成 <code>.tag-manage-row</code>，数量按 <code>contents</code> 里文字字卡统计；标签编辑用 <code>updateTagPreview()</code> 实时更新预览；</li>
+<li><code>enableHorizontalScroll()</code> 给标签栏和子分类加滚轮横滑 + 鼠标拖动；</li>
+<li>字卡卡片、标签、工具栏、编辑器样式在 <code>style.css</code> 的「自定义回复：字卡库 / 标签 / 编辑器 精修」段。</li>
+</ul>
+<h3>9. 调试</h3>
+<ul>
+<li><code>echoDebug.firstCard()</code>、<code>echoDebug.schedule()</code>、<code>echoDebug.hisSchedule()</code>、<code>echoDebug.scheduleReroll()</code>；</li>
+<li><code>echoDebug.myScheduleReminder()</code>、<code>echoDebug.hisScheduleReminder(kind, transport)</code>；</li>
+<li><code>echoDebug.proactiveChoice()</code>、<code>echoDebug.proactiveChoice(id)</code>、<code>echoDebug.proactiveChoiceList()</code>、<code>echoDebug.proactiveChoiceReset()</code>。</li>
+</ul>
+<h3>10. 音乐</h3>
+<ul>
+<li><code>MUSIC_LIBRARY</code> 新增 <code>first snow</code>，位置在 <code>ANSWER</code> 后面，<code>src</code> 指向 <code>music/stream/track03b_first_snow.mp3</code>，原始 mp3 作 <code>fallbackSrc</code>；</li>
+<li>没有音频文件的占位歌已从 <code>MUSIC_LIBRARY</code> 删除；</li>
+<li><code>MUSIC_ORDER_KEY</code> 从 <code>echo_music_order_v2</code> 升到 <code>echo_music_order_v3</code>，旧的音乐自定义排序不会覆盖这次内置顺序；</li>
+<li><code>first snow</code> 的 LRC 已写入 <code>music_lyrics.js</code> 的 <code>BUILTIN_LYRICS</code>；<code>music_lyrics.js</code> 的缓存参数也同步更新。</li>
 </ul>
 </body>
 </html>

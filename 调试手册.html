@@ -100,7 +100,7 @@ echoDebug.calendarReminder()
 echoDebug.favorites()
 </code></pre>
 <p>礼物价格、红包金额和位置文字可以自己改。选择卡至少两个选项。</p>
-<p><code>echoDebug.version()</code> 会返回当前版本，例如 <code>26.11.30 - 18.7</code>，用来确认浏览器加载的是不是最新版本。</p>
+<p><code>echoDebug.version()</code> 会返回当前版本，例如 <code>26.12.02 - 18.8</code>，用来确认浏览器加载的是不是最新版本。</p>
 <p><code>sharePlayable('歌名')</code> 发可播放的音乐卡；<code>shareLyric('歌名')</code> 从 <code>share_songs.js</code> 发只分享歌词的卡片，点击不会播放。歌名不填就随机。</p>
 <p><code>echoDebug.interact('抱抱')</code> 会让对方主动发一张肢体互动请求。点「接受」或「拒绝」后，约 1～2.4 秒会收到对应动作的后续回复；检查后续文案是否和动作匹配，以及约 30% 概率是否改抽主字卡库（70% 使用内置后续）。</p>
 <p><code>echoDebug.interactReply('accept', '抱抱')</code> / <code>interactReply('reject', '抱抱')</code> 会绕过 70% 内置 / 30% 字卡的掷骰，直接发一条对应动作的接受/拒绝内置文案，用来检查最新文案是否已加载。</p>
@@ -245,7 +245,17 @@ debugLateNightMood()
 <tr><td><code>echoDebug.calendar()</code></td><td>打开心情日历页</td></tr>
 <tr><td><code>echoDebug.calendarDay('2026-11-29')</code></td><td>打开某一天的详情</td></tr>
 <tr><td><code>echoDebug.calendarPopup()</code></td><td>强制显示今日心情弹窗</td></tr>
-<tr><td><code>echoDebug.calendarReminder()</code></td><td>预览日程提前提醒</td></tr>
+<tr><td><code>echoDebug.calendarReminder()</code></td><td>预览我的日程弹窗提醒</td></tr>
+<tr><td><code>echoDebug.firstCard()</code></td><td>预览每天首次进入卡片（含他的今日日程）</td></tr>
+<tr><td><code>echoDebug.schedule()</code></td><td>打开日历下方的日程页</td></tr>
+<tr><td><code>echoDebug.hisSchedule()</code></td><td>查看今天他的日程</td></tr>
+<tr><td><code>echoDebug.scheduleReroll()</code></td><td>重新生成今天的他的日程</td></tr>
+<tr><td><code>echoDebug.myScheduleReminder()</code></td><td>生成我的测试日程，立即演练弹窗 + 聊天引用</td></tr>
+<tr><td><code>echoDebug.hisScheduleReminder('client_dinner')</code></td><td>生成他的测试日程并演练引用；可换 meeting / family_home / trip / travel 等</td></tr>
+<tr><td><code>echoDebug.proactiveChoice()</code></td><td>让他立即发一张主动选择卡</td></tr>
+<tr><td><code>echoDebug.proactiveChoice('food_dinner')</code></td><td>指定题目 id 发一张主动选择卡</td></tr>
+<tr><td><code>echoDebug.proactiveChoiceList()</code></td><td>查看主动选择题库</td></tr>
+<tr><td><code>echoDebug.proactiveChoiceReset()</code></td><td>清除主动选择的当天和 18 小时间隔限制</td></tr>
 <tr><td><code>echoDebug.anniversaryPreview('birthday')</code></td><td>预览纪念日贺卡：birthday / together / custom / countdown</td></tr>
 <tr><td><code>echoDebug.anniversaryReminderCheck()</code></td><td>检查 7 / 3 / 1 天纪念日提醒</td></tr>
 <tr><td><code>echoDebug.season('winter')</code></td><td>预览季节粒子：spring / summer / autumn / winter</td></tr>
@@ -323,7 +333,7 @@ echoDebug.letterReply()
 <h3>版本显示</h3>
 <pre><code class="language-js">echoDebug.version()
 </code></pre>
-<p>数据管理页最上方也会显示「上次更新」，格式例如 <code>26.11.30 - 18.7</code>。如果页面显示的不是 <code>version.js</code> 里的最新值，先强制刷新页面。</p>
+<p>数据管理页最上方也会显示「上次更新」，格式例如 <code>26.12.02 - 18.8</code>。如果页面显示的不是 <code>version.js</code> 里的最新值，先强制刷新页面。</p>
 <h3>字卡统计</h3>
 <p>统计现在只认完整字卡文本或 <code>cardId</code>，不再用包含匹配。刷新后如果还看到 <code>好</code>、<code>我</code>，先确认字卡库是否真的有它们：</p>
 <pre><code class="language-js">contents.filter(c => c.type === 'text' && (c.val === '好' || c.val === '我'))
@@ -347,6 +357,43 @@ echoDebug.imageFile('fastfood_burger_01.svg')
 echoDebug.images()
 </code></pre>
 <p>检查分类里是否有 <code>sport</code>、<code>dessert</code>、<code>fastfood</code>，以及月份/星期/时段权重是否正确。</p>
+<h3>v18.8：日程、主动选择卡、字卡库</h3>
+<h4>首次进入卡片 / 日程</h4>
+<pre><code class="language-js">echoDebug.firstCard()
+echoDebug.schedule()
+echoDebug.hisSchedule()
+echoDebug.scheduleReroll()
+</code></pre>
+<ul>
+<li><code>firstCard()</code>：强制今日首次进入卡片，检查「他今天的安排」和「我的下一项」；</li>
+<li><code>schedule()</code>：打开日历页并切到「日程」；</li>
+<li><code>hisSchedule()</code>：返回今天他的日程，带 <code>kind</code> / <code>transport</code>；</li>
+<li><code>scheduleReroll()</code>：重新生成今天的他的日程，换一组测试。</li>
+</ul>
+<h4>日程提醒</h4>
+<pre><code class="language-js">echoDebug.myScheduleReminder()
+echoDebug.hisScheduleReminder('meeting')
+echoDebug.hisScheduleReminder('client_dinner')
+echoDebug.hisScheduleReminder('family_home')
+echoDebug.hisScheduleReminder('trip', 'flight')
+echoDebug.hisScheduleReminder('travel', 'train')
+</code></pre>
+<p>我的测试日程会立即触发弹窗和「我的日程」聊天引用；他的测试日程会立即触发「他的日程」聊天引用。出差/旅行可以再传交通方式。</p>
+<h4>主动选择卡</h4>
+<pre><code class="language-js">echoDebug.proactiveChoice()
+echoDebug.proactiveChoice('food_takeout_pick')
+echoDebug.proactiveChoice('color_cup')
+echoDebug.proactiveChoice('gift_trip')
+echoDebug.proactiveChoiceList()
+echoDebug.proactiveChoiceReset()
+</code></pre>
+<p>现在的随机回复结构是两层：字卡库 75% / 特殊互动 25%；字卡库内主字卡 75%、拍一拍 15%、表情包 10%；特殊互动内礼物红包转账 30%、肢体互动 25%、小游戏 15%、音乐 15%、主动选择 15%。调试发卡会占用当天次数，想继续测试用 <code>proactiveChoiceReset()</code>。</p>
+<h4>字卡库 / 标签</h4>
+<ul>
+<li>进入「自定义回复」后应直接看到「🏷️ 标签」按钮；</li>
+<li>PC 上标签栏支持鼠标滚轮横滑、按住拖动；</li>
+<li>标签管理可以新建、改名、改色、删除；标签行会显示字卡数量。</li>
+</ul>
 <h2 id="sec-13">13. 注意事项</h2>
 <ul>
 <li>手机浏览器一般没有控制台，请在电脑上测；</li>

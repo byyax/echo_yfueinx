@@ -1297,15 +1297,21 @@ function promptEmptyCardLibrary() {
   }
 }
 
-// 随机回复里的特殊事件概率。音乐总概率低于其他互动，且邀请只占其中约 1/3。
-const RANDOM_PAT_CHANCE = 0.06;
-const RANDOM_GAME_INVITE_CHANCE = 0.03; // 他主动邀请玩小游戏，30 分钟冷却
-const RANDOM_MUSIC_CHANCE = 0.03;
-const RANDOM_MUSIC_INVITE_RATIO = 0.35; // 音乐事件中 35% 是邀请，约 1.05%
-const RANDOM_MONEY_CHANCE = 0.05;
-const RANDOM_INTERACT_INVITE_CHANCE = 0.05; // 他主动发肢体互动请求
+// 随机回复分两层：
+// 1. 字卡库 75%：主字卡 75%、拍一拍 15%、表情包 10%
+//    主字卡仍然占绝对大头，拍一拍其次，表情包再次。
+// 2. 特殊互动 25%：红包/礼物/转账 30%、肢体互动 25%、小游戏 15%、音乐 15%、主动选择 15%
+const RANDOM_CARD_LIBRARY_CHANCE = 0.75;
+const RANDOM_CARD_TEXT_RATIO = 0.75;
+const RANDOM_CARD_PAT_RATIO = 0.15;
+const RANDOM_CARD_IMAGE_RATIO = 0.10;
+const RANDOM_SPECIAL_MONEY_RATIO = 0.30;
+const RANDOM_SPECIAL_INTERACT_RATIO = 0.25;
+const RANDOM_SPECIAL_GAME_RATIO = 0.15;
+const RANDOM_SPECIAL_MUSIC_RATIO = 0.15;
+const RANDOM_SPECIAL_CHOICE_RATIO = 0.15;
+const RANDOM_MUSIC_INVITE_RATIO = 0.35; // 音乐事件中 35% 是邀请
 const INCOMING_INTERACT_COOLDOWN = 5 * 60 * 1000;
-const RANDOM_IMAGE_CARD_CHANCE = 0.12; // 图片事件总概率；低于互动事件合计（拍一拍 6% + 音乐 3% + 礼物/红包 5% + 肢体互动 5%）
 const IMAGE_SVG_SHARE = 0.25; // 图片事件里约 25% 用内置 SVG，其余用本地上传的表情/图片
 const MUSIC_EVENT_COOLDOWN = 8 * 60 * 1000;
 let lastIncomingInteractAt = 0;
@@ -1360,6 +1366,104 @@ function sendNetworkRecoveryLine() {
   sendMessage(line, 'text', false);
 }
 
+function randomReplyQuote() {
+  if (Math.random() >= 0.2) return null;
+  const recentMyMsgs = chatHistory.slice(-20).filter(m => m.role === 'me' && m.type === 'text');
+  if (!recentMyMsgs.length) return null;
+  const target = recentMyMsgs[Math.floor(Math.random() * recentMyMsgs.length)];
+  return { sender: chatSettings.myName, text: target.content.val, time: target.time };
+}
+
+function sendRandomMusicReply() {
+  // 可播放音乐 8 分钟内只出现一次，纯歌词分享不受限。
+  const canPlayable = !hasRecentMusicEvent();
+  const shareOnly = typeof pickShareOnlySong === 'function' ? pickShareOnlySong() : null;
+  if (shareOnly && (!canPlayable || Math.random() < 0.45)) {
+    sendMessage({
+      name: shareOnly.title,
+      artist: shareOnly.artist,
+      lyric: shareOnly.lyric || '',
+      noPlay: true,
+      val: shareOnly.title
+    }, 'musicshare', false);
+    return true;
+  }
+  if (canPlayable && typeof pickRandomSong === 'function') {
+    const song = pickRandomSong();
+    if (song) {
+      if (Math.random() >= RANDOM_MUSIC_INVITE_RATIO) {
+        const notes = ['这首好听，听听看', '今天的单曲循环', '歌词写得很像我们', '心情不好就听这个', '突然想到你，就发你了'];
+        sendMessage({
+          name: song.title,
+          artist: song.artist,
+          val: song.title,
+          note: notes[Math.floor(Math.random() * notes.length)]
+        }, 'musicshare', false);
+      } else {
+        // 有时候只是想和你一起听歌，不指定哪一首
+        const name = Math.random() < 0.5 ? song.title : '';
+        sendMessage({ name, artist: song.artist }, 'musicinvite', false);
+      }
+      return true;
+    }
+  }
+  return false;
+}
+
+function sendRandomMoneyReply() {
+  // 送礼 55% / 红包 30% / 转账 15%：礼物最常见，转账最少
+  const tr = Math.random();
+  const t = tr < 0.55 ? 'gift' : (tr < 0.85 ? 'redpacket' : 'transfer');
+  if (t === 'gift') {
+    const g = (typeof pickRandomGift === 'function') ? pickRandomGift() : null;
+    if (g) {
+      sendMessage({ name: g.name, icon: g.icon, price: g.price, val: `送了你${g.name}` }, 'gift', false);
+    } else {
+      sendMessage({ name: '神秘礼物', val: '送了你神秘礼物' }, 'gift', false);
+    }
+  } else if (t === 'redpacket') {
+    sendMessage(typeof randomMoneyPayload === 'function' ? randomMoneyPayload('redpacket') : { amount: '52.00', note: '给你个小红包' }, 'redpacket', false);
+  } else {
+    sendMessage(typeof randomMoneyPayload === 'function' ? randomMoneyPayload('transfer') : { amount: '520.00', note: '拿去花' }, 'transfer', false);
+  }
+  return true;
+}
+
+function sendRandomImageReply(quote) {
+  const canSvg = typeof sendRandomSvgImage === 'function';
+  const preferSvg = canSvg && Math.random() < IMAGE_SVG_SHARE;
+  if (preferSvg && sendRandomSvgImage({ quote })) return true;
+  const imageCards = contents.filter(item => item.type === 'image');
+  if (imageCards.length > 0) {
+    sendMessage(imageCards[Math.floor(Math.random() * imageCards.length)].val, 'image', false, quote);
+    return true;
+  }
+  return false;
+}
+
+function sendRandomTextReply() {
+  const quote = randomReplyQuote();
+  // 2G：文字回复不再全部抽字卡，先按比例说一句“卡死了”这类慢网短句。
+  if (typeof getOtherNetworkMode === 'function' && getOtherNetworkMode() === '2G' &&
+      Math.random() < SLOW_NETWORK_BUILTIN_RATE) {
+    sendSlowNetworkBuiltinReply();
+    return true;
+  }
+  const textCards = contents.filter(item => item.type === 'text');
+  if (textCards.length === 0) { promptEmptyCardLibrary(); return true; }
+  const pickedCard = textCards[Math.floor(Math.random() * textCards.length)];
+  // 他抽到带"吃醋/嫉妒"或"亲密"标签的字卡时，接下来一段时间的心情会往那边偏
+  if (typeof boostMoodFromCard === 'function') boostMoodFromCard(pickedCard);
+  let replyText = pickedCard.val;
+  const emojis = contents.filter(item => item.type === 'emoji');
+  if (emojis.length > 0 && Math.random() < 0.3) {
+    const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)].val;
+    replyText = replyText + ' ' + randomEmoji;
+  }
+  sendMessage({ val: replyText, cardId: pickedCard.id }, 'text', false, quote);
+  return true;
+}
+
 function randomReply() {
   // 离线时不能从在线回复池里抽；改成离线自动回复并安排回来。
   if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') {
@@ -1367,121 +1471,57 @@ function randomReply() {
     if (typeof scheduleOfflineReturn === 'function') scheduleOfflineReturn();
     return;
   }
-  // 偶尔拍一拍（约每 17 条回复一次）
-  if (Math.random() < RANDOM_PAT_CHANCE) {
-    triggerPat(false);
-    return;
-  }
 
-  // 偶尔邀请你玩小游戏；有待处理邀请或 30 分钟内刚邀请过就跳过。
-  if (Math.random() < RANDOM_GAME_INVITE_CHANCE &&
-      typeof sendRandomGameInvite === 'function' && sendRandomGameInvite()) return;
-
-  // 偶尔分享一首歌，或者邀请你一起听；可播放音乐 8 分钟内只出现一次，纯歌词分享不受限。
-  if (Math.random() < RANDOM_MUSIC_CHANCE) {
-    const canPlayable = !hasRecentMusicEvent();
-    const shareOnly = typeof pickShareOnlySong === 'function' ? pickShareOnlySong() : null;
-    if (shareOnly && (!canPlayable || Math.random() < 0.45)) {
-      sendMessage({
-        name: shareOnly.title,
-        artist: shareOnly.artist,
-        lyric: shareOnly.lyric || '',
-        noPlay: true,
-        val: shareOnly.title
-      }, 'musicshare', false);
+  // 第一层：字卡库。主字卡占大头，拍一拍其次，表情包再次。
+  if (Math.random() < RANDOM_CARD_LIBRARY_CHANCE) {
+    const r = Math.random();
+    if (r < RANDOM_CARD_TEXT_RATIO) {
+      sendRandomTextReply();
       return;
     }
-    if (canPlayable && typeof pickRandomSong === 'function') {
-      const song = pickRandomSong();
-      if (song) {
-        if (Math.random() >= RANDOM_MUSIC_INVITE_RATIO) {
-          const notes = ['这首好听，听听看', '今天的单曲循环', '歌词写得很像我们', '心情不好就听这个', '突然想到你，就发你了'];
-          sendMessage({
-            name: song.title,
-            artist: song.artist,
-            val: song.title,
-            note: notes[Math.floor(Math.random() * notes.length)]
-          }, 'musicshare', false);
-        } else {
-          // 有时候只是想和你一起听歌，不指定哪一首
-          const name = Math.random() < 0.5 ? song.title : '';
-          sendMessage({ name, artist: song.artist }, 'musicinvite', false);
-        }
-        return;
-      }
-    }
-  }
-
-  const r = Math.random();
-  if (r < RANDOM_MONEY_CHANCE) {
-    // 送礼 55% / 红包 30% / 转账 15%：礼物最常见，转账最少
-    const tr = Math.random();
-    const t = tr < 0.55 ? 'gift' : (tr < 0.85 ? 'redpacket' : 'transfer');
-
-    // 对方随机送礼：按价位加权，便宜的多、贵的少
-    if (t === 'gift') {
-      const g = (typeof pickRandomGift === 'function') ? pickRandomGift() : null;
-      if (g) {
-        sendMessage({ name: g.name, icon: g.icon, price: g.price, val: `送了你${g.name}` }, 'gift', false);
-      } else {
-        sendMessage({ name: '神秘礼物', val: '送了你神秘礼物' }, 'gift', false);
-      }
-    }
-    else if (t === 'redpacket') {
-      sendMessage(typeof randomMoneyPayload === 'function' ? randomMoneyPayload('redpacket') : { amount: '52.00', note: '给你个小红包' }, 'redpacket', false);
-    }
-    else if (t === 'transfer') {
-      sendMessage(typeof randomMoneyPayload === 'function' ? randomMoneyPayload('transfer') : { amount: '520.00', note: '拿去花' }, 'transfer', false);
-    }
-    return;
-  }
-
-  if (Math.random() < RANDOM_INTERACT_INVITE_CHANCE && sendRandomInteractionInvite()) return;
-
-  const textCards = contents.filter(item => item.type === 'text');
-  const imageCards = contents.filter(item => item.type === 'image');
-  
-  let quote = null;
-  if (Math.random() < 0.2) {
-    const recentMyMsgs = chatHistory.slice(-20).filter(m => m.role === 'me' && m.type === 'text');
-    if (recentMyMsgs.length > 0) {
-      const target = recentMyMsgs[Math.floor(Math.random() * recentMyMsgs.length)];
-      quote = { sender: chatSettings.myName, text: target.content.val, time: target.time };
-    }
-  }
-
-  if (Math.random() < RANDOM_IMAGE_CARD_CHANCE) {
-    const canSvg = typeof sendRandomSvgImage === 'function';
-    const preferSvg = canSvg && Math.random() < IMAGE_SVG_SHARE;
-    if (preferSvg && sendRandomSvgImage({ quote })) return;
-
-    if (imageCards.length > 0) {
-      sendMessage(imageCards[Math.floor(Math.random() * imageCards.length)].val, 'image', false, quote);
+    if (r < RANDOM_CARD_TEXT_RATIO + RANDOM_CARD_PAT_RATIO) {
+      triggerPat(false);
       return;
     }
-  }
-
-  // 2G：文字回复不再全部抽字卡，先按比例说一句“卡死了”这类慢网短句。
-  if (typeof getOtherNetworkMode === 'function' && getOtherNetworkMode() === '2G' &&
-      Math.random() < SLOW_NETWORK_BUILTIN_RATE) {
-    sendSlowNetworkBuiltinReply();
+    if (sendRandomImageReply(randomReplyQuote())) return;
+    sendRandomTextReply();
     return;
   }
 
-  if (textCards.length === 0) { promptEmptyCardLibrary(); return; }
+  // 第二层：没抽到字卡库，才进入特殊互动；特殊互动内部再按大小分配。
+  const s = Math.random();
+  let cursor = RANDOM_SPECIAL_MONEY_RATIO;
+  if (s < cursor) { sendRandomMoneyReply(); return; }
 
-  const pickedCard = textCards[Math.floor(Math.random() * textCards.length)];
-  // 他抽到带"吃醋/嫉妒"或"亲密"标签的字卡时，接下来一段时间的心情会往那边偏
-  if (typeof boostMoodFromCard === 'function') boostMoodFromCard(pickedCard);
-  let replyText = pickedCard.val;
-  
-  const emojis = contents.filter(item => item.type === 'emoji');
-  if (emojis.length > 0 && Math.random() < 0.3) {
-    const randomEmoji = emojis[Math.floor(Math.random() * emojis.length)].val;
-    replyText = replyText + ' ' + randomEmoji; 
+  cursor += RANDOM_SPECIAL_INTERACT_RATIO;
+  if (s < cursor) {
+    if (sendRandomInteractionInvite()) return;
+    sendRandomTextReply();
+    return;
   }
-  
-  sendMessage({ val: replyText, cardId: pickedCard.id }, 'text', false, quote);
+
+  cursor += RANDOM_SPECIAL_GAME_RATIO;
+  if (s < cursor) {
+    if (typeof sendRandomGameInvite === 'function' && sendRandomGameInvite()) return;
+    sendRandomTextReply();
+    return;
+  }
+
+  cursor += RANDOM_SPECIAL_MUSIC_RATIO;
+  if (s < cursor) {
+    if (sendRandomMusicReply()) return;
+    sendRandomTextReply();
+    return;
+  }
+
+  cursor += RANDOM_SPECIAL_CHOICE_RATIO;
+  if (s < cursor) {
+    if (typeof sendProactiveChoice === 'function' && sendProactiveChoice(false)) return;
+    sendRandomTextReply();
+    return;
+  }
+
+  sendRandomTextReply();
 }
 
 // 离线自动回复：80% 内置句，20% 抽字卡库；都带 [自动回复] 标记。

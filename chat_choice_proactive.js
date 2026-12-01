@@ -1,8 +1,11 @@
 // ===== 他主动发来的选择卡 =====
-// 题库在 choice_pool.js；这里只负责什么时候发、我点完以后怎么接。
+// 题库在 choice_pool.js；这里负责发卡、我点完以后怎么接。
+// 触发入口在 chat_core.js 的 randomReply()：和拍一拍/音乐/礼物/互动/图片共用特殊卡片概率。
 
 const PROACTIVE_CHOICE_DATE_KEY = 'echo_proactive_choice_date';
+const PROACTIVE_CHOICE_LAST_KEY = 'echo_proactive_choice_last_at';
 const PROACTIVE_CHOICE_RECENT_KEY = 'echo_proactive_choice_recent';
+const PROACTIVE_CHOICE_GAP_MS = 18 * 60 * 60 * 1000;
 
 function proactiveChoiceToday() {
   const d = new Date();
@@ -40,6 +43,8 @@ function proactiveChoiceCanSend() {
   if (proactiveChoiceHasPending()) return false;
   try {
     if (localStorage.getItem(PROACTIVE_CHOICE_DATE_KEY) === proactiveChoiceToday()) return false;
+    const lastAt = parseInt(localStorage.getItem(PROACTIVE_CHOICE_LAST_KEY) || '0', 10) || 0;
+    if (lastAt && Date.now() - lastAt < PROACTIVE_CHOICE_GAP_MS) return false;
   } catch (e) {}
   if (typeof getOtherStatusMain === 'function') {
     const status = getOtherStatusMain();
@@ -105,13 +110,17 @@ function buildProactiveOptions(item) {
 
 function sendProactiveChoice(force, choiceId) {
   if (typeof sendMessage !== 'function' || !Array.isArray(PROACTIVE_CHOICE_POOL)) return null;
+  if (!force && !proactiveChoiceCanSend()) return null;
   const item = choiceId
     ? PROACTIVE_CHOICE_POOL.find(x => x.id === choiceId)
     : proactiveChoicePick();
   if (!item) return null;
   const options = buildProactiveOptions(item);
   if (!options.length) return null;
-  try { localStorage.setItem(PROACTIVE_CHOICE_DATE_KEY, proactiveChoiceToday()); } catch (e) {}
+  try {
+    localStorage.setItem(PROACTIVE_CHOICE_DATE_KEY, proactiveChoiceToday());
+    localStorage.setItem(PROACTIVE_CHOICE_LAST_KEY, String(Date.now()));
+  } catch (e) {}
   proactiveChoiceRemember(item.id);
   const content = {
     title: item.title,
@@ -153,15 +162,7 @@ function handleIncomingChoicePick(content, opt, msgTime) {
   else think();
 }
 
-// 自动发起：刚打开时一次低概率，之后每 20 分钟一次很低概率；一天最多一张。
-window.addEventListener('app-revealed', () => {
-  setTimeout(() => maybeSendProactiveChoice(false, 0.24), 15000);
-}, { once: true });
-setInterval(() => maybeSendProactiveChoice(false, 0.045), 20 * 60 * 1000);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) setTimeout(() => maybeSendProactiveChoice(false, 0.08), 25000);
-});
-
+// 不再单独定时：由 chat_core.js 的 randomReply() 把它和其它特殊卡片放在同一个概率池里抽。
 window.sendProactiveChoice = sendProactiveChoice;
 window.maybeSendProactiveChoice = maybeSendProactiveChoice;
 window.handleIncomingChoicePick = handleIncomingChoicePick;

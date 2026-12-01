@@ -56,35 +56,86 @@ const closeTagManagerBtn = document.getElementById('closeTagManagerBtn');
 if(closeTagManagerBtn) closeTagManagerBtn.onclick = () => document.getElementById('tagManagerModal').classList.remove('show');
 
 function renderTagManager() {
-  const list = document.getElementById('tagManageList'); if(!list) return; list.innerHTML = '';
-  if (!tags || tags.length === 0) { list.innerHTML = '<div style="text-align: center; color: #999; margin-top: 20px;">暂无标签，请点击下方新建。</div>'; return; }
+  const list = document.getElementById('tagManageList'); if (!list) return; list.innerHTML = '';
+  if (!tags || tags.length === 0) {
+    list.innerHTML = '<div class="tag-manage-empty"><span>🏷️</span><b>还没有标签</b><small>新建一个标签，把字卡分开放吧。</small></div>';
+    return;
+  }
   tags.forEach(tag => {
-    const row = document.createElement('div'); 
-    row.style = "display:flex; justify-content:space-between; align-items:center; background:var(--bg-color); padding:12px 16px; border-radius:12px; margin-bottom:10px;";
-    row.innerHTML = `<div style="display:flex; align-items:center; gap:10px;"><span style="width:14px;height:14px;border-radius:50%;background:${tag.color}"></span><span>${tag.name}</span></div>`;
+    const count = contents.filter(c => c && c.type === 'text' && (tag.id === 'unclassified'
+      ? (!c.tagId || c.tagId === 'unclassified')
+      : c.tagId === tag.id)).length;
+    const row = document.createElement('div');
+    row.className = 'tag-manage-row';
+    row.style.setProperty('--tag-color', tag.color || '#8c8c8c');
+    const main = document.createElement('div');
+    main.className = 'tag-manage-main';
+    main.innerHTML = `<span class="tag-manage-dot"></span><span class="tag-manage-copy"><b></b><small></small></span>`;
+    main.querySelector('b').textContent = tag.name || '未命名标签';
+    main.querySelector('small').textContent = tag.id === 'unclassified' ? `默认分类 · ${count} 张字卡` : `${count} 张字卡`;
+    row.appendChild(main);
     const actions = document.createElement('div');
+    actions.className = 'tag-manage-actions';
     if (tag.id !== 'unclassified') {
-      const edit = document.createElement('button'); edit.textContent = '编辑'; edit.style = "background:none;border:none;cursor:pointer;color:#1890ff;margin-right:10px;font-size:14px;"; edit.onclick = () => openTagModal(true, tag.id);
-      const del = document.createElement('button'); del.textContent = '删除'; del.style = "background:none;border:none;cursor:pointer;color:#ff4d4f;font-size:14px;";
-      del.onclick = () => { showConfirm('删除标签', '删除该标签？字卡会归入未分类。', () => { tags = tags.filter(t => t.id !== tag.id); contents.forEach(c => { if(c.tagId === tag.id) c.tagId = 'unclassified'; }); saveAllData(); renderTagManager(); refreshCardsUI(); }); };
+      const edit = document.createElement('button');
+      edit.className = 'tag-mini-btn edit';
+      edit.textContent = '编辑';
+      edit.onclick = () => openTagModal(true, tag.id);
+      const del = document.createElement('button');
+      del.className = 'tag-mini-btn del';
+      del.textContent = '删除';
+      del.onclick = () => {
+        showConfirm('删除标签', '删除该标签？字卡会归入未分类。', () => {
+          tags = tags.filter(t => t.id !== tag.id);
+          contents.forEach(c => { if (c.tagId === tag.id) c.tagId = 'unclassified'; });
+          saveAllData(); renderTagManager(); refreshCardsUI();
+        });
+      };
       actions.appendChild(edit); actions.appendChild(del);
     }
-    row.appendChild(actions); list.appendChild(row);
+    row.appendChild(actions);
+    list.appendChild(row);
   });
 }
+function updateTagPreview() {
+  const input = document.getElementById('tagNameInput');
+  const name = document.getElementById('tagPreviewName');
+  const dot = document.getElementById('tagPreviewDot');
+  const preview = document.getElementById('tagPreview');
+  const text = input ? input.value.trim() : '';
+  if (name) name.textContent = text || '未命名标签';
+  if (dot) dot.style.background = pickingColor || '#8c8c8c';
+  if (preview) preview.style.setProperty('--tag-color', pickingColor || '#8c8c8c');
+}
+
 function openTagModal(isEdit, tagId) {
-  editingTagId = isEdit ? tagId : null; const picker = document.getElementById('colorPicker'); if(!picker) return; picker.innerHTML = ''; 
+  editingTagId = isEdit ? tagId : null;
+  const picker = document.getElementById('colorPicker'); if (!picker) return; picker.innerHTML = '';
   const tag = isEdit ? tags.find(t => t.id === tagId) : null;
   pickingColor = tag ? tag.color : TAG_COLORS[0];
+  const title = document.getElementById('tagModalTitle');
+  if (title) title.textContent = isEdit ? '编辑标签' : '新建标签';
   TAG_COLORS.forEach(color => {
-    const swatch = document.createElement('div'); swatch.className = 'color-swatch'; swatch.style = `width:30px;height:30px;border-radius:50%;display:inline-block;margin:5px;cursor:pointer;background:${color};border:2px solid ${color===pickingColor?'#333':'transparent'}`;
-    swatch.onclick = () => { document.querySelectorAll('.color-swatch').forEach(s=>s.style.border='2px solid transparent'); swatch.style.border = '2px solid #333'; pickingColor = color; };
+    const swatch = document.createElement('div');
+    swatch.className = 'color-swatch' + (color === pickingColor ? ' active' : '');
+    swatch.style.backgroundColor = color;
+    swatch.onclick = () => {
+      document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+      swatch.classList.add('active');
+      pickingColor = color;
+      updateTagPreview();
+    };
     picker.appendChild(swatch);
   });
-  document.getElementById('tagNameInput').value = tag ? tag.name : ''; document.getElementById('tagModal').classList.add('show');
+  const input = document.getElementById('tagNameInput');
+  if (input) input.value = tag ? tag.name : '';
+  updateTagPreview();
+  document.getElementById('tagModal').classList.add('show');
 }
 document.getElementById('openCreateTagBtn').onclick = () => openTagModal(false);
 document.getElementById('cancelTagBtn').onclick = () => document.getElementById('tagModal').classList.remove('show');
+const tagNameInputEl = document.getElementById('tagNameInput');
+if (tagNameInputEl) tagNameInputEl.oninput = updateTagPreview;
 document.getElementById('saveTagBtn').onclick = () => {
   const name = document.getElementById('tagNameInput').value.trim(); if(!name) return showToast('请输入名字');
   if(editingTagId) { const t = tags.find(t=>t.id===editingTagId); t.name = name; t.color = pickingColor; } else { tags.push({ id: 't_'+Date.now(), name, color: pickingColor }); }
@@ -128,6 +179,52 @@ function bindSubLibEvents() {
 }
 bindSubLibEvents();
 
+// 标签栏 / 子分类在 PC 上也支持滚轮横滑和鼠标拖动
+function enableHorizontalScroll(el) {
+  if (!el || el.__horizontalScrollReady) return;
+  el.__horizontalScrollReady = true;
+  el.addEventListener('wheel', (e) => {
+    if (e.deltaY === 0 && e.deltaX === 0) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if (max <= 0) return;
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    const next = Math.max(0, Math.min(max, el.scrollLeft + delta));
+    if (next !== el.scrollLeft) {
+      e.preventDefault();
+      el.scrollLeft = next;
+    }
+  }, { passive: false });
+
+  let down = false, startX = 0, startLeft = 0, dragged = false;
+  el.addEventListener('mousedown', (e) => {
+    if (e.button !== 0) return;
+    down = true; dragged = false;
+    startX = e.clientX;
+    startLeft = el.scrollLeft;
+    el.classList.add('dragging');
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!down) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 4) dragged = true;
+    el.scrollLeft = startLeft - dx;
+  });
+  window.addEventListener('mouseup', () => {
+    if (!down) return;
+    down = false;
+    el.classList.remove('dragging');
+    setTimeout(() => { dragged = false; }, 0);
+  });
+  el.addEventListener('click', (e) => {
+    if (!dragged) return;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+}
+
+enableHorizontalScroll(document.getElementById('tagBar'));
+enableHorizontalScroll(document.querySelector('#pageCards .lib-nav'));
+
 const searchInput = document.getElementById('searchInput');
 if(searchInput) searchInput.oninput = () => { query = searchInput.value.trim(); refreshCardsUI(); };
 
@@ -163,6 +260,9 @@ document.getElementById('checkDuplicateBtn').onclick = () => {
 
 function refreshCardsUI() {
   try {
+    if (tagBarEl) tagBarEl.style.display = currentLib === 'text' ? 'flex' : 'none';
+    const tagManagerBtn = document.getElementById('openTagManagerBtn');
+    if (tagManagerBtn) tagManagerBtn.style.display = currentLib === 'text' ? 'inline-block' : 'none';
     if (currentLib === 'text' && tagBarEl) {
       tagBarEl.innerHTML = `<div class="tag-item ${currentTagId === 'all' ? 'active' : ''}" onclick="currentTagId='all'; refreshCardsUI();">全部</div>`;
       tags.forEach(tag => {
@@ -203,7 +303,10 @@ function refreshCardsUI() {
       countLabel.textContent = query ? `找到 ${filtered.length} 项` : `${currentName} 共 ${filtered.length} 项`;
     }
     
-    if (filtered.length === 0) { list.innerHTML = `<div style="text-align:center; color:#999; padding: 40px 0; grid-column:1/-1;">这里空空如也</div>`; return; }
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="card-list-empty"><span>📭</span><b>这里空空如也</b><small>点右下角的「新建」添加一些内容吧。</small></div>';
+      return;
+    }
 
     filtered.forEach(item => {
       const row = document.createElement('div'); row.className = 'card-item';
@@ -245,8 +348,19 @@ function refreshCardsUI() {
           cb.style = "width:20px; height:20px; accent-color: var(--primary); cursor:pointer; margin-top:2px; flex-shrink:0;";
           cb.onchange = () => { cb.checked ? selected.add(item.id) : selected.delete(item.id); }; row.appendChild(cb);
         }
+        if (currentLib !== 'text') {
+          const badge = document.createElement('span');
+          badge.className = 'card-kind-badge';
+          badge.textContent = { emoji: 'Emoji', pat: '拍一拍', signature: '签名', location: '位置' }[currentLib] || '';
+          row.appendChild(badge);
+        }
         const text = document.createElement('div'); text.className = 'text'; text.textContent = item.val; row.appendChild(text);
-        const editBtn = document.createElement('button'); editBtn.innerHTML = '✏️'; editBtn.style = "background:none; border:none; cursor:pointer; font-size:16px; padding:5px; flex-shrink:0;"; editBtn.onclick = () => openEditModal(item); row.appendChild(editBtn);
+        const editBtn = document.createElement('button');
+        editBtn.className = 'card-edit-btn';
+        editBtn.innerHTML = '✎';
+        editBtn.title = '编辑';
+        editBtn.onclick = () => openEditModal(item);
+        row.appendChild(editBtn);
       }
       list.appendChild(row);
     });
@@ -255,6 +369,16 @@ function refreshCardsUI() {
 
 function updateAddModalHint() {
   const hint = document.getElementById('addModalHint');
+  const sub = document.getElementById('addModalSub');
+  if (sub) {
+    sub.textContent = currentLib === 'image'
+      ? '选择图片，长按可删除'
+      : (currentLib === 'signature'
+        ? '一行一条，后台会自动轮换'
+        : (currentLib === 'pat' || currentLib === 'location'
+          ? '一行一条，用 [我] 和 [他] 代替称呼'
+          : '一行一条，重复的会自动跳过'));
+  }
   if (!hint) return;
   if (currentLib === 'signature') {
     hint.innerHTML = '建议单条 8–20 个字，24 个字以内效果最佳；<br>更长会自动缩小字号，缓慢左右滚动。';

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261201h">
+    <link rel="stylesheet" href="style.css?v=20261202e">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -478,7 +478,8 @@
                 <li>「📥 导入」只追加文字字卡，不会覆盖现有字卡；有分类会自动复用或新建标签，重复文字会跳过。支持 JSON、TXT、CSV；TXT 可写「分类&lt;Tab&gt;内容」或「分类|内容」，CSV 默认分类,内容。</li>
                 <li>「查重」会找出重复的文字字卡，并可选择保留最早的一条。</li>
                 <li>「批量管理」用于多选、移动标签或删除。</li>
-                <li>标签用于区分不同语气或场景，例如日常、亲密、吃醋。对方抽到带特定标签的卡片时，情绪会短暂受到影响。</li>
+                <li>标签用于区分不同语气或场景，例如日常、亲密、吃醋。点工具栏的「🏷️ 标签」可以新建、改名、改色和删除；标签栏在 PC 上支持鼠标滚轮横滑和按住拖动。</li>
+                <li>手机端的字卡、标签、搜索和工具栏会自动压缩间距，一屏能多看到几张字卡。</li>
               </ul>
               <p>字卡库为空时，会弹出提示并可直接前往「自定义回复」添加字卡，不会发送空白消息。互动和推荐歌曲采用「内置回复 + 字卡」的混合模式：互动五五开，推荐歌曲约 40% 内置、60% 字卡。具体比例见第八节。</p>
             </section>
@@ -511,12 +512,12 @@
             <section class="manual-section" id="manual-data">
               <h2>七、数据管理</h2>
               <ul>
-                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.11.30 - 18.7</code>。</li>
+                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.12.02 - 18.8</code>。</li>
                 <li><b>占用空间：</b>显示当前浏览器中聊天数据、字卡和图片/语音的大致体积。</li>
                 <li><b>书签整理 / 歌词：</b>长按聊天气泡可以收藏；后台「书签整理」里可以写备注、按类型筛选，文字和歌词卡带双引号装饰。</li>
                 <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；来信时聊天页会浮出黑色提示。</li>
                 <li><b>心情日历：</b>后台可以按月查看和编辑双方心情、随记和单日日程；每天第一次打开会弹一次他的今日心情卡。</li>
-                <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、全部自定义回复、字卡库、状态库、主字卡、Emoji、表情包、拍一拍、个性签名、对方位置、聊天记录、聊天设置、书签、信件或日历。字卡库/状态库导入会覆盖对应库；主字卡、Emoji、表情包、拍一拍、个性签名、对方位置导入时会按内容去重追加，不覆盖其他库。操作前建议先备份。</li>
+                <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、全部自定义回复、字卡库、状态库、主字卡、Emoji、表情包、拍一拍、个性签名、对方位置、聊天记录、聊天设置、书签、信件或日历。「自定义回复」默认收起，只显示全部自定义回复和字卡库，点右侧「展开」显示更多分类。字卡库/状态库导入会覆盖对应库；主字卡、Emoji、表情包、拍一拍、个性签名、对方位置导入时会按内容去重追加，不覆盖其他库。操作前建议先备份。</li>
                 <li><b>清理：</b>「清理图片/语音」下面依次是清空收藏、清空信箱、清空日历 / 心情，再下面是清空聊天记录和清空全部数据。清理图片/语音只移除图片和语音，文字消息保留。</li>
               </ul>
               <p>数据管理里会显示「上次备份」的日期和时间（例如 2026-11-17 21:30 · 15 天前）。如果已经备份过，超过 7 天会提醒一次，超过 14 天会再提醒一次，数字变红；从未备份过时只显示「还没有备份过」，不弹窗。</p>
@@ -549,13 +550,14 @@
                 <li>心情共 32 种：第一页保留原来的 16 种、四排全部可见；第二页新增 16 种，左右滑动、点下方小圆点或 PC 鼠标滚轮翻页。</li>
                 <li>他的心情和随记每天自动生成一次；天气按季节模拟，不需要联网。</li>
                 <li>每天第一次打开网站会弹一次今日心情卡，随记带前后双引号；调试时可以用 <code>echoDebug.calendarPopup()</code> 强制预览。</li>
-                <li>如果网站开着，日程开始前 10 分钟会弹一次提醒卡，显示时间和事项；提醒语从 6 条内置句子里随机选，点「打开日历」直接进当天日程。同一日程只提醒一次。</li>
+                <li>如果网站开着，我的日程开始前 10 分钟会弹一次提醒卡，同时他会引用「我的日程」在聊天里提醒一句；他的日程开始前 10 分钟会引用「他的日程」，按会议、饭局、回主宅、去机场、上车或开车说。点引用卡可以直接进日程页。</li>
                 <li>日历下半部分可以添加「纪念日 / 倒数日」：生日和倒数日显示距离下一次还有多少天；在一起和其他纪念日大号显示已经过去多少天，并显示「第 N 天」和距离下次还有多久。</li>
                 <li>点纪念日卡片会先进入详情卡，可以看封面、文案和天数；编辑页可以选内置 SVG 或上传图片做封面。</li>
                 <li>添加或编辑纪念日时可以单独勾选「提前 7 / 3 / 1 天提醒」，默认勾选提前 1 天；不想提醒就把三个都取消。</li>
                 <li>纪念日可以选生日、在一起纪念日或其他；当天第一次打开会弹一张专属贺卡，左侧是他的头像和双引号文案，同一天同一项只弹一次。</li>
                 <li>日历下方四个卡片（纪念日 / 日程 / 心情趋势 / 月度小结）改成上方标签 + 左右滑动切换，卡片高度会跟随当前页内容，纪念日多时自动变长；每个卡片仍保留自己的内容。</li>
                 <li>「日程」显示今天起 7 天，按他的安排和我的安排分开；我的安排可以在这里添加，也可以点某一天进详情添加。他的安排只读。</li>
+                <li>他会偶尔主动发来选择卡，选项直接展开；点一个就会发送「我选X」，他再回一句。选项会从食物、颜色、礼物等池子里随机抽，不一定固定三个。</li>
                 <li>日历下半部分新增「心情趋势」：可以在 7 天 / 30 天 / 本月、我 / 他之间切换。他的线默认是即时情绪；可以再打开「当日心情」，叠一条更淡的手账线对照波动。我的线只显示手账心情。</li>
                 <li>单击圆点会切换下面的「当日情绪池」，双击圆点会打开详情：他的详情有情绪池前三名和当天手账；我的详情只显示手账心情。点「查看大图」会展开完整纵轴和 emoji。</li>
                 <li>心情手账里他的心情只读；我的心情只能修改今天及之前 6 天，未来和更早的日期只读。</li>
@@ -575,9 +577,11 @@
               <p>00:00～05:00 登录，或在深夜长时间停留在界面，会提高担心、不安、焦虑、生气的权重，并可能出现一次熬夜相关的情绪。深夜离线的概率会略高。对方切到 2G 或离线时会弹出「📶 对方网络不佳，回复可能会慢一点」或「📴 对方已掉线，消息可能会晚一点」提示；2G 每次回复约多等 10 秒，进入文字回复时约 55% 说「卡死了」这类慢网短句、45% 继续从字卡库抽取。网络恢复后，如果这段 2G 里你发过消息，他可能补一句「刚才太卡了，现在终于好了」，情绪也会按等待的消息数偏向抱歉、无奈或焦急。离线时一般同步显示 2G。状态持续期间，距上次提示约 5 秒后再次发消息还会看到一次提示，直到对方恢复。连续发多条消息会增加等待、焦虑、不安的权重；离线回来时会根据消息数量偏向等待、担心或焦急。离线时约 2 秒后先发一条带「[自动回复]」的消息：80% 从内置短句抽取（「你要好好吃饭」「喝水了吗？记得多喝水」「睡不够就好好休息」「我马上就会回来了」「正在朝你飞奔而来...」「转人工」），20% 从字卡库抽取。离线时发的互动、邀请、选择卡会等你上线后才接受；发消息、发互动、打电话都会让他更容易提前上线，离线时电话接通率更低；等待时间一部分约 2～10 秒、一部分约 10～20 秒；没接通保持离线，接通后才转上线并保持在线。离线攒下的互动、邀请、选择卡会在上线后一条条隔几秒回应，不会同时弹出。离线未接来电不会在他还离线时立刻回复，等他上线后才补一句；如果之后有电话接通，就不再补未接回复。显示「对方已挂断」说明他已经上线并主动挂断，会转为在线并用普通挂断回复。约 90～240 秒后才真正回来，并按睡觉、工作、手机关机/没看到等离线原因选择回来文案，深夜更容易抽到「刚睡醒」类；不再带自动回复标记。</p>
               <table class="manual-table">
                 <tr><th>项目</th><th>规则</th></tr>
-                <tr><td>普通文字回复</td><td>从字卡库随机抽取；约 20% 会引用你最近说过的一句话；约 30% 会在末尾附加一个 Emoji。</td></tr>
-                <tr><td>2G 文字回复</td><td>约 55% 说「卡死了」这类慢网短句，45% 继续抽字卡；拍一拍、音乐、礼物、图片仍先按原概率判定。网络恢复后可能补一句「刚才太卡了，现在终于好了」。</td></tr>
-                <tr><td>回复中的额外行为</td><td>约 6% 触发拍一拍；约 3% 分享或邀请一起听歌（其中邀请约 1.05%）；约 5% 发送礼物、红包或转账。</td></tr>
+                <tr><td>第一层：字卡库 / 特殊互动</td><td>字卡库约 75%，特殊互动约 25%。</td></tr>
+                <tr><td>字卡库内部</td><td>主字卡 75%、拍一拍 15%、表情包 10%。主字卡命中后约 20% 引用你最近的话，约 30% 末尾附加 Emoji。</td></tr>
+                <tr><td>特殊互动内部</td><td>礼物/红包/转账 30%、肢体互动 25%、小游戏 15%、音乐 15%、主动选择 15%。特殊互动失败时会回落到主字卡。</td></tr>
+                <tr><td>主动选择卡</td><td>同一天最多一张，至少间隔 18 小时，已有未选完的卡时不叠加。</td></tr>
+                <tr><td>2G 文字回复</td><td>走到主字卡时约 55% 说「卡死了」这类慢网短句，45% 继续抽字卡；其他特殊卡片按两层概率正常判定。网络恢复后可能补一句「刚才太卡了，现在终于好了」。</td></tr>
                 <tr><td>音乐事件冷却</td><td>分享歌曲或邀请一起听后，8 分钟内不会再次随机出现音乐事件，避免连续听歌。</td></tr>
                 <tr><td>互动回应</td><td>50% 使用该互动的内置回复，50% 抽取你的字卡；字卡库为空时使用内置回复；延迟约 1.5～3 秒。</td></tr>
                 <tr><td>接受 / 拒绝他的互动后的后续</td><td>70% 使用该动作的内置后续，30% 抽取你的字卡；字卡库为空时使用内置后续；延迟约 1～2.4 秒。</td></tr>
@@ -631,7 +635,7 @@
         <div class="navbar"><button class="back" id="backFromData">‹</button><div class="title">数据管理</div></div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group">
-            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.11.30 - 18.7</span></div>
+            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.12.02 - 18.8</span></div>
             <div class="setting-row"><label>占用空间</label><span id="dataSize">0 KB</span></div>
             <div class="setting-row"><label>聊天记录存储</label><span id="dataStorageMode">IndexedDB</span></div>
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
@@ -1465,26 +1469,35 @@
 
       <!-- 弹窗区 -->
       <div class="modal" id="tagManagerModal">
-        <div class="panel" style="height: 70vh; padding: 0; display: flex; flex-direction: column;">
-          <div style="padding: 16px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center;">
-            <h3 style="margin:0;">标签管理</h3>
+        <div class="panel tag-manager-panel">
+          <div class="tag-manager-head">
+            <div class="tag-manager-head-copy">
+              <span class="tag-manager-head-icon">🏷️</span>
+              <div>
+                <h3>标签管理</h3>
+                <p>给字卡分个类，找起来更快</p>
+              </div>
+            </div>
             <button class="close-btn" id="closeTagManagerBtn">✕</button>
           </div>
-          <div id="tagManageList" style="flex:1; overflow-y:auto; padding: 15px;"></div>
-          <div style="padding: 16px; border-top: 1px solid var(--border-color);">
-            <button class="btn-save" id="openCreateTagBtn" style="width:100%; height:44px; border-radius:12px;">＋ 新建标签</button>
+          <div id="tagManageList" class="tag-manage-list"></div>
+          <div class="tag-manager-foot">
+            <button class="btn-save" id="openCreateTagBtn">＋ 新建标签</button>
           </div>
         </div>
       </div>
 
       <div class="modal" id="addModal">
-        <div class="panel">
-          <h3 id="addModalTitle">添加</h3>
+        <div class="panel card-editor-panel">
+          <div class="card-editor-head">
+            <span>📇</span>
+            <div><h3 id="addModalTitle">添加</h3><p id="addModalSub">一行一条，重复的会自动跳过</p></div>
+          </div>
           <input type="hidden" id="editItemId">
           <div id="textAddArea"><textarea id="newCardsText" placeholder="一行一条"></textarea></div>
           <p id="addModalHint" class="dialog-note" style="display:none; margin-top:8px;"></p>
           <div id="stickerAddArea" style="display:none;"><input type="file" id="newStickersInput" accept="image/*" multiple style="width:100%;"></div>
-          
+
           <div class="select-row" id="addTagRow">
             <label>所属标签</label>
             <select id="contentTagSelect" class="custom-select"></select>
@@ -1494,17 +1507,24 @@
       </div>
 
       <div class="modal" id="tagModal">
-        <div class="panel">
-          <h3>新建标签</h3>
-          <div class="setting-row"><label>名字</label><input type="text" id="tagNameInput"></div>
-          <div style="margin-top:10px;"><label style="font-size:14px; color:#666;">颜色</label><div class="color-picker" id="colorPicker" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px 10px; margin-top: 12px;"></div></div>
+        <div class="panel tag-editor-panel">
+          <div class="tag-editor-head">
+            <span>🎨</span>
+            <div><h3 id="tagModalTitle">新建标签</h3><p>选一个名字和颜色</p></div>
+          </div>
+          <div class="tag-preview" id="tagPreview">
+            <span class="tag-preview-dot" id="tagPreviewDot"></span>
+            <b id="tagPreviewName">未命名标签</b>
+          </div>
+          <div class="tag-editor-field"><label>名字</label><input type="text" id="tagNameInput" maxlength="12" placeholder="例如：日常问候"></div>
+          <div class="tag-editor-field"><label>颜色</label><div class="color-picker tag-color-grid" id="colorPicker"></div></div>
           <div class="btns"><button class="btn-cancel" id="cancelTagBtn">取消</button><button class="btn-save" id="saveTagBtn">保存</button></div>
         </div>
       </div>
 
       <div class="modal" id="moveModal">
-        <div class="panel">
-          <h3>移动选中的项到</h3>
+        <div class="panel card-editor-panel">
+          <div class="card-editor-head"><span>📂</span><div><h3>移动选中的项</h3><p>选择要移动到的标签</p></div></div>
           <select id="moveTagSelect" class="custom-select" style="margin-top:15px;"></select>
           <div class="btns"><button class="btn-cancel" id="cancelMoveBtn">取消</button><button class="btn-save" id="saveMoveBtn">确认</button></div>
         </div>
@@ -1736,30 +1756,30 @@
     </div>
 
     <script src="data.js?v=20261130ah"></script>
-    <script src="version.js?v=20261130ah"></script>
+    <script src="version.js?v=20261202v"></script>
     <script src="favorites.js?v=20261130ah"></script>
     <script src="letters.js?v=20261130ah"></script>
     <script src="interact_result_replies.js?v=20261128a"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
     <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261201e"></script>
+    <script src="chat_core.js?v=20261202g"></script>
     <script src="game_result_replies.js?v=20261130ah"></script>
     <script src="chat_games.js?v=20261130ah"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
     <script src="choice_pool.js?v=20261201j"></script>
-    <script src="chat_choice_proactive.js?v=20261201i"></script>
+    <script src="chat_choice_proactive.js?v=20261202g"></script>
     <script src="chat_call.js?v=20261130ah"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261130ah"></script>
+    <script src="manage_cards.js?v=20261202c"></script>
     <script src="manage_settings.js?v=20261130ah"></script>
     <script src="manage_history.js?v=20261130ah"></script>
     <script src="manage_data.js?v=20261201m"></script>
-    <script src="music_lyrics.js"></script>
+    <script src="music_lyrics.js?v=20261202a"></script>
     <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261130ah"></script>
+    <script src="chat_music.js?v=20261202a"></script>
     <script src="manage_music.js"></script>
     <script src="mood_pools.js?v=20261130ah"></script>
     <script src="chat_mood.js?v=20261130ah"></script>
@@ -1768,7 +1788,7 @@
     <script src="schedule_lines.js?v=20261201k"></script>
     <script src="schedule_reminders.js?v=20261201k"></script>
     <script src="router.js?v=20261130ah"></script>
-    <script src="debug_tools.js?v=20261201i"></script>
+    <script src="debug_tools.js?v=20261202g"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>
