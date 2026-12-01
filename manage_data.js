@@ -72,27 +72,45 @@ function renderLastBackup() {
   el.classList.toggle('backup-overdue', days >= BACKUP_REMIND_DAYS);
 }
 
+function backupPromptStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(BACKUP_PROMPT_KEY) || '{}');
+    if (raw && typeof raw === 'object' && !Array.isArray(raw)) return raw;
+  } catch (e) {}
+  return {};
+}
+
 function markBackupDone() {
-  try { localStorage.setItem(BACKUP_LAST_KEY, String(Date.now())); } catch (e) {}
+  try {
+    localStorage.setItem(BACKUP_LAST_KEY, String(Date.now()));
+    localStorage.removeItem(BACKUP_PROMPT_KEY);
+  } catch (e) {}
   renderLastBackup();
 }
 
 function backupReminderOnEnter() {
-  let prompted = 0;
-  try { prompted = parseInt(localStorage.getItem(BACKUP_PROMPT_KEY) || '0', 10) || 0; } catch (e) {}
   const last = backupLastAt();
   // 没有备份过时不弹窗，只在数据管理里显示“还没有备份过”。
   if (!last) return;
   const days = Math.floor((Date.now() - last) / (24 * 60 * 60 * 1000));
-  if (days < BACKUP_REMIND_DAYS) return;
-  // 一天最多提醒一次
-  if (Date.now() - prompted < 24 * 60 * 60 * 1000) return;
-  try { localStorage.setItem(BACKUP_PROMPT_KEY, String(Date.now())); } catch (e) {}
+  if (days < 7) return;
+  const level = days >= BACKUP_REMIND_DAYS ? 'd14' : 'd7';
+  const store = backupPromptStore();
+  if (store[level]) return;
+  store[level] = Date.now();
+  try { localStorage.setItem(BACKUP_PROMPT_KEY, JSON.stringify(store)); } catch (e) {}
+  const isLate = level === 'd14';
   setTimeout(() => {
-    showConfirm('该备份了', `距离上次备份已经 ${days} 天了，超过 ${BACKUP_REMIND_DAYS} 天没有备份。数据只存在这台设备里，清理浏览器或换设备都可能丢失。现在导出全部数据吗？`, () => {
-      performExport('all');
-      markBackupDone();
-    });
+    showConfirm(
+      isLate ? '该认真备份了' : '该备份了',
+      isLate
+        ? `距离上次备份已经 ${days} 天了，超过 14 天没有备份。数据只存在这台设备里，清理浏览器或换设备都可能丢失。现在导出全部数据吗？`
+        : `距离上次备份已经 ${days} 天了。数据只存在这台设备里，清理浏览器或换设备都可能丢失。现在导出全部数据吗？`,
+      () => {
+        performExport('all');
+        markBackupDone();
+      }
+    );
   }, 350);
 }
 

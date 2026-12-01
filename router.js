@@ -6,22 +6,23 @@ function applyAnimationsSetting() {
 }
 
 const SEASON_DECOR = {
-  spring: { chars: ['❀', '✿', '✦'], sig: [8, 12], chat: [10, 16] },
-  summer: { chars: ['✦', '✧', '·'], sig: [8, 12], chat: [9, 15] },
-  autumn: { chars: ['❧', '✦', '·'], sig: [8, 12], chat: [10, 16] },
-  winter: { chars: ['❄', '❅', '✧'], sig: [8, 12], chat: [10, 17] }
+  spring: { chars: ['❀', '✿', '✦'], sig: [8, 12], chat: [10, 16], color: '#e6a4b8' },
+  summer: { chars: ['✦', '✧', '·'], sig: [8, 12], chat: [9, 15], color: '#8fc98a' },
+  autumn: { chars: ['❧', '✦', '·'], sig: [8, 12], chat: [10, 16], color: '#c98a5a' },
+  winter: { chars: ['❄', '❅', '✧'], sig: [8, 12], chat: [10, 17], color: '#9fc0e2' }
 };
 
-function seasonDecorParticles(el, count, chars, minSize, maxSize, signature) {
-  if (!el) return;
-  el.innerHTML = '';
+function seasonDecorParticles(el, count, chars, minSize, maxSize, signature, color, kind) {
+  if (!el || !count) return;
   for (let i = 0; i < count; i++) {
     const item = document.createElement('i');
     item.textContent = chars[Math.floor(Math.random() * chars.length)];
+    if (color) item.style.color = color;
+    if (kind) item.classList.add(kind);
     item.style.setProperty('--x', (2 + Math.random() * 94).toFixed(1) + '%');
     item.style.setProperty('--y', (signature ? -2 + Math.random() * 96 : 4 + Math.random() * 92).toFixed(1) + '%');
     item.style.setProperty('--size', (minSize + Math.random() * (maxSize - minSize)).toFixed(1) + 'px');
-    const dur = signature ? 3.8 + Math.random() * 3.2 : 8 + Math.random() * 7;
+    const dur = signature ? 3.8 + Math.random() * 3.2 : (kind === 'rain' ? 1.4 + Math.random() * 1.2 : 8 + Math.random() * 7);
     item.style.setProperty('--dur', dur.toFixed(2) + 's');
     item.style.setProperty('--delay', (-Math.random() * dur).toFixed(2) + 's');
     item.style.setProperty('--dx', (Math.random() * (signature ? 18 : 30) - (signature ? 9 : 15)).toFixed(0) + 'px');
@@ -29,11 +30,51 @@ function seasonDecorParticles(el, count, chars, minSize, maxSize, signature) {
   }
 }
 
+function todayWeatherKey() {
+  try {
+    if (typeof calendarData === 'undefined' || typeof calendarTodayKey !== 'function') return '';
+    const day = calendarData[calendarTodayKey()];
+    return day && day.weather ? day.weather.key : '';
+  } catch (e) {
+    return '';
+  }
+}
+
 function renderSeasonDecor() {
   const season = document.documentElement.dataset.season || 'winter';
   const cfg = SEASON_DECOR[season] || SEASON_DECOR.winter;
-  seasonDecorParticles(document.getElementById('seasonDecor'), 5, cfg.chars, cfg.sig[0], cfg.sig[1], true);
-  seasonDecorParticles(document.getElementById('chatSeasonDecor'), 12, cfg.chars, cfg.chat[0], cfg.chat[1], false);
+  const weather = todayWeatherKey();
+  const sigEl = document.getElementById('seasonDecor');
+  const chatEl = document.getElementById('chatSeasonDecor');
+  if (sigEl) sigEl.innerHTML = '';
+  if (chatEl) chatEl.innerHTML = '';
+  if (!sigEl || !chatEl) return;
+
+  let baseChars = cfg.chars;
+  let baseChatCount = cfg.chat[1];
+  // 冬天不下雪时只飘霜点/碎冰，不强行雪花。
+  if (season === 'winter' && weather && weather !== 'snow' && weather !== 'sleet') {
+    baseChars = ['✧', '·'];
+    baseChatCount = 8;
+  }
+  seasonDecorParticles(sigEl, 5, baseChars, cfg.sig[0], cfg.sig[1], true, cfg.color);
+  seasonDecorParticles(chatEl, baseChatCount, baseChars, cfg.chat[0], cfg.chat[1], false, cfg.color);
+
+  // 天气彩蛋：按今天的天气概率追加一组粒子；没有命中就只保留季节基础动画。
+  let extra = null;
+  const roll = Math.random();
+  if ((weather === 'rain' || weather === 'thunderstorm') && roll < 0.7) {
+    extra = { chars: ['💧', '│', '·'], color: '#8bb8d6', count: 8, kind: 'rain', min: 6, max: 11 };
+  } else if ((weather === 'snow' || weather === 'sleet') && roll < 0.8) {
+    extra = { chars: ['❄', '❅', '✧'], color: '#a8c8e8', count: 8, kind: 'snow', min: 9, max: 15 };
+  } else if (weather === 'windy' && roll < 0.6) {
+    extra = { chars: baseChars, color: cfg.color, count: 7, kind: 'wind', min: cfg.chat[0], max: cfg.chat[1] };
+  } else if (weather === 'sunny' && roll < 0.35) {
+    extra = { chars: ['✦', '✧'], color: season === 'summer' ? '#b7d98a' : '#e8cf8a', count: 5, kind: 'sun', min: 7, max: 12 };
+  }
+  if (extra) {
+    seasonDecorParticles(chatEl, extra.count, extra.chars, extra.min, extra.max, false, extra.color, extra.kind);
+  }
 }
 
 (function setSeason() {

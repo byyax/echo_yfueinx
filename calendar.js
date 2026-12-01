@@ -45,6 +45,26 @@ const MOOD_TONE_COLORS = {
   'mood-restrained': '#7c8b99',
   'mood-waiting': '#c2a04e'
 };
+// 纵轴顺序：从最兴奋/开心到最难受。吃醋、别扭等放在偏下但不垫底。
+const MOOD_SCALE_ORDER = [
+  'intimate', 'touched', 'excited', 'happy', 'lovesick', 'clingy', 'shy', 'soft',
+  'proud', 'playful', 'eager', 'waiting', 'lonely', 'amused', 'relieved', 'content',
+  'calm', 'lazy', 'thoughtful', 'guilty', 'nervous', 'embarrassed', 'restrained',
+  'jealous', 'anxious', 'sad', 'flustered', 'anxiety', 'sulky', 'sleepy', 'irritated',
+  'vulnerable'
+];
+// 折线和详情专用：32 档各用一个不重复的 emoji，避免纵轴出现重复图标。
+const MOOD_AXIS_EMOJI = {
+  intimate: '💓', touched: '🥹', excited: '🤩', happy: '😄', lovesick: '💌',
+  clingy: '🫂', shy: '😳', soft: '🥺', proud: '😌', playful: '😜',
+  eager: '⏳', waiting: '👀', lonely: '🌙', amused: '😆', relieved: '😮‍💨',
+  content: '🍵', calm: '☕', lazy: '🛋️', thoughtful: '💭', guilty: '😅',
+  nervous: '😬', embarrassed: '🫣', restrained: '😶', jealous: '😒',
+  anxious: '😰', sad: '😔', flustered: '😵‍💫', anxiety: '😟',
+  sulky: '😤', sleepy: '😴', irritated: '😡', vulnerable: '🌧️'
+};
+let moodTrendExpanded = false;
+let moodTrendSelectedKey = '';
 
 const CALENDAR_WEATHER = {
   sunny: { label: '晴', emoji: '☀️' },
@@ -1171,6 +1191,10 @@ function renderCalendarTodayCard() {
   }
 }
 
+function calendarMoodAxisEmoji(tier) {
+  return MOOD_AXIS_EMOJI[tier] || (calendarMoodInfo(tier).emoji || '💭');
+}
+
 function calendarMoodToneColor(tier) {
   const pool = (typeof MOOD_POOLS !== 'undefined') ? MOOD_POOLS[tier] : null;
   return (pool && MOOD_TONE_COLORS[pool.tone]) || '#b8a0a8';
@@ -1188,7 +1212,7 @@ function calendarMoodDayRecord(key) {
   const day = calendarData[key] || {};
   const meTier = day.me && day.me.mood && MOOD_POOLS[day.me.mood] ? day.me.mood : '';
   const tracked = (typeof moodDailyGet === 'function') ? moodDailyGet(key) : null;
-  let himTier = '', himScore = null, himCount = 0, himSource = '';
+  let himTier = '', himScore = null, himAvg = null, himCount = 0, himSource = '';
   if (tracked && Object.keys(tracked).length) {
     let total = 0, sum = 0, best = '', bestN = 0;
     Object.keys(tracked).forEach(t => {
@@ -1200,7 +1224,8 @@ function calendarMoodDayRecord(key) {
     });
     if (total > 0) {
       himTier = best;
-      himScore = sum / total;
+      himScore = calendarMoodScore(best);
+      himAvg = sum / total;
       himCount = total;
       himSource = 'pool';
     }
@@ -1208,6 +1233,7 @@ function calendarMoodDayRecord(key) {
   if (!himTier && day.him && day.him.mood && MOOD_POOLS[day.him.mood]) {
     himTier = day.him.mood;
     himScore = calendarMoodScore(himTier);
+    himAvg = himScore;
     himCount = 1;
     himSource = 'calendar';
   }
@@ -1215,7 +1241,7 @@ function calendarMoodDayRecord(key) {
   const himInfo = himTier ? calendarMoodInfo(himTier) : null;
   return {
     me: { tier: meTier, score: meTier ? calendarMoodScore(meTier) : null, label: meInfo ? meInfo.label : '', emoji: meInfo ? meInfo.emoji : '' },
-    him: { tier: himTier, score: himScore, label: himInfo ? himInfo.label : '', emoji: himInfo ? himInfo.emoji : '', count: himCount, source: himSource },
+    him: { tier: himTier, score: himScore, avgScore: himAvg, label: himInfo ? himInfo.label : '', emoji: himInfo ? himInfo.emoji : '', count: himCount, source: himSource },
     tracked
   };
 }
@@ -1280,30 +1306,100 @@ function calendarMoodStreak(dates, side) {
   return count;
 }
 
+function calendarMoodRank(tier) {
+  const index = MOOD_SCALE_ORDER.indexOf(tier);
+  return index < 0 ? Math.floor(MOOD_SCALE_ORDER.length / 2) : index;
+}
+
 function calendarMoodTrendSvg(series) {
-  const W = 320, H = 136, padL = 10, padR = 10, padT = 12, padB = 22;
+  const expanded = moodTrendExpanded;
+  const W = 360;
+  const H = expanded ? 460 : 170;
+  const padL = expanded ? 76 : 12;
+  const padR = 12;
+  const padT = expanded ? 12 : 12;
+  const padB = 22;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
   const step = series.length > 1 ? plotW / (series.length - 1) : 0;
-  const yFor = score => padT + (100 - Math.max(0, Math.min(100, score))) / 100 * plotH;
+  const yFor = tier => padT + (calendarMoodRank(tier) / (MOOD_SCALE_ORDER.length - 1)) * plotH;
+
+  const bottom = padT + plotH;
   let grid = '';
-  [25, 50, 75].forEach(v => {
-    const y = yFor(v).toFixed(1);
-    grid += `<line class="mood-trend-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`;
-  });
+  let axis = '';
+  if (expanded) {
+    const third = plotH / 3;
+    grid += `<rect class="mood-trend-zone zone-high" x="${padL}" y="${padT}" width="${plotW}" height="${third}" rx="5"/>`;
+    grid += `<rect class="mood-trend-zone zone-mid" x="${padL}" y="${(padT + third).toFixed(1)}" width="${plotW}" height="${third}" rx="5"/>`;
+    grid += `<rect class="mood-trend-zone zone-low" x="${padL}" y="${(padT + third * 2).toFixed(1)}" width="${plotW}" height="${third}" rx="5"/>`;
+    const tickEvery = series.length <= 10 ? 1 : (series.length <= 15 ? 2 : 5);
+    series.forEach((p, i) => {
+      if (i % tickEvery !== 0 && i !== series.length - 1) return;
+      const x = (padL + i * step).toFixed(1);
+      grid += `<line class="mood-trend-vgrid" x1="${x}" y1="${padT}" x2="${x}" y2="${bottom.toFixed(1)}"/>`;
+    });
+    MOOD_SCALE_ORDER.forEach((tier, i) => {
+      const info = calendarMoodInfo(tier);
+      const y = padT + (i / (MOOD_SCALE_ORDER.length - 1)) * plotH;
+      const calm = tier === 'calm';
+      axis += `<text class="mood-trend-y${calm ? ' calm' : ''}" x="${padL - 7}" y="${(y + 3.2).toFixed(1)}" text-anchor="end">${calendarMoodAxisEmoji(tier)} ${calEscape(info.label)}</text>`;
+      if (calm) {
+        grid += `<line class="mood-trend-calmline" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"/>`;
+      } else if (i % 4 === 0) {
+        grid += `<line class="mood-trend-grid" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}"/>`;
+      }
+    });
+    grid += `<line class="mood-trend-yaxis" x1="${padL}" y1="${padT}" x2="${padL}" y2="${bottom.toFixed(1)}"/>`;
+  } else {
+    [0, 0.5, 1].forEach(part => {
+      const y = (padT + part * plotH).toFixed(1);
+      grid += `<line class="mood-trend-grid" x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}"/>`;
+    });
+  }
+
+  // 分类情绪用直线段最忠实：能准确看出从哪一档跳到哪一档，也不会因为平滑曲线冲出纵轴。
+  const smoothPath = points => {
+    if (!points.length) return '';
+    return `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`
+      + points.slice(1).map(p => ` L${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
+  };
+
   let path = '';
-  let open = false;
+  let area = '';
   let dots = '';
+  let segment = [];
+  let selectedX = null;
+  const flushArea = () => {
+    if (segment.length) {
+      path += smoothPath(segment);
+      if (segment.length > 1) {
+        const first = segment[0];
+        const last = segment[segment.length - 1];
+        area += `<path class="mood-trend-area" d="${smoothPath(segment)} L${last.x.toFixed(1)} ${bottom.toFixed(1)} L${first.x.toFixed(1)} ${bottom.toFixed(1)} Z"/>`;
+      }
+    }
+    segment = [];
+  };
   series.forEach((p, i) => {
-    if (p.score == null) { open = false; return; }
+    if (!p.tier) { flushArea(); return; }
     const x = padL + i * step;
-    const y = yFor(p.score);
-    path += (open ? ' L' : ' M') + x.toFixed(1) + ' ' + y.toFixed(1);
-    open = true;
-    const r = series.length > 14 ? 2.2 : 3.2;
-    dots += `<circle class="mood-trend-dot" data-key="${p.key}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${calendarMoodToneColor(p.tier)}" style="cursor:pointer"><title>${calEscape(p.label || '')} ${Math.round(p.score)}</title></circle>`;
+    const y = yFor(p.tier);
+    segment.push({ x, y });
+    const r = series.length > 14 ? 2.4 : 3.4;
+    const selected = p.key === moodTrendSelectedKey ? ' selected' : '';
+    if (selected) selectedX = x;
+    const tone = calendarMoodToneColor(p.tier);
+    dots += `<circle class="mood-trend-halo" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(selected ? r + 6 : r + 4).toFixed(1)}" fill="${tone}"/>`
+      + `<circle class="mood-trend-dot${selected}" data-key="${p.key}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${selected ? r + 1.4 : r}" fill="${tone}"><title>${p.short} · ${calEscape(p.label || '')}</title></circle>`;
   });
-  const labelIdx = [0, Math.floor((series.length - 1) / 2), series.length - 1].filter((v, i, a) => a.indexOf(v) === i);
+  flushArea();
+  const guide = selectedX == null ? '' : `<line class="mood-trend-selguide" x1="${selectedX.toFixed(1)}" y1="${padT}" x2="${selectedX.toFixed(1)}" y2="${bottom.toFixed(1)}"/>`;
+
+  // 横轴按天数自适应：7 天每天标，8～16 天隔一天，更长的范围每 5 天标一次。
+  const labelEvery = series.length <= 8 ? 1 : (series.length <= 16 ? 2 : 5);
+  const labelIdx = [];
+  for (let i = 0; i < series.length; i += labelEvery) labelIdx.push(i);
+  if (!labelIdx.includes(series.length - 1)) labelIdx.push(series.length - 1);
   const labels = labelIdx.map(i => {
     const p = series[i];
     if (!p) return '';
@@ -1311,7 +1407,62 @@ function calendarMoodTrendSvg(series) {
     const anchor = i === 0 ? 'start' : (i === series.length - 1 ? 'end' : 'middle');
     return `<text class="mood-trend-axis" x="${x.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${calEscape(p.short)}</text>`;
   }).join('');
-  return `<div class="mood-trend-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="心情趋势">${grid}<path class="mood-trend-line" d="${path.trim()}"/>${dots}${labels}</svg></div>`;
+
+  return `<div class="mood-trend-chart${expanded ? ' expanded' : ''}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="心情趋势">${grid}${area}${guide}<path class="mood-trend-line" d="${path.trim()}"/>${dots}${axis}${labels}</svg></div>`;
+}
+
+let moodTrendClickTimer = null;
+
+function calendarMoodRangeLabel() {
+  return moodTrendRange === 'month' ? '本月' : `近 ${moodTrendRange} 天`;
+}
+
+function calendarMoodChips(rows, unit) {
+  if (!rows.length) return '<span class="mood-trend-none">没有记录</span>';
+  return rows.map(x => `<span class="mood-trend-chip">${calendarMoodAxisEmoji(x.tier)} ${calEscape(x.label)} <b>${x.count}</b>${unit}</span>`).join('');
+}
+
+function calendarMoodStatsHtml(dates) {
+  const side = moodTrendSide;
+  const sideLabel = side === 'him' ? '他' : '我';
+  const top = calendarMoodTopFromDates(dates, side);
+  const streak = calendarMoodStreak(dates, side);
+  const selected = moodTrendSelectedKey || calendarTodayKey();
+  const rec = calendarMoodDayRecord(selected);
+  const day = calendarData[selected] || {};
+  const d = calendarParseKey(selected);
+  const dateLabel = `${d.getMonth() + 1}月${d.getDate()}日`;
+  const unit = side === 'him' ? ' 次' : ' 天';
+  let html = `<div class="mood-trend-section-title">${calendarMoodRangeLabel()}${sideLabel}最常出现</div>`;
+  html += `<div class="mood-trend-meta">${calendarMoodChips(top, unit)}</div>`;
+  html += `<div class="mood-trend-streak">${sideLabel}最近连续记录 ${streak} 天 · 每个点位是当天出现最多的情绪</div>`;
+
+  let poolRows = [];
+  let poolTotal = 0;
+  if (side === 'him' && rec.tracked) {
+    poolRows = Object.keys(rec.tracked)
+      .filter(t => MOOD_POOLS[t] && Number(rec.tracked[t]) > 0)
+      .map(t => ({ tier: t, count: Number(rec.tracked[t]), ...calendarMoodInfo(t) }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+    poolTotal = Object.keys(rec.tracked).reduce((sum, t) => sum + (Number(rec.tracked[t]) || 0), 0);
+  } else if (rec[side] && rec[side].tier) {
+    poolRows = [{ tier: rec[side].tier, count: 1, ...calendarMoodInfo(rec[side].tier) }];
+    poolTotal = 1;
+  }
+  html += `<div class="mood-trend-pool"><div class="mood-trend-pool-head"><span class="mood-trend-pool-title">${dateLabel} · ${rec.tracked ? '情绪池' : '当天记录'}</span><span class="mood-trend-pool-total">${poolTotal ? '共 ' + poolTotal + ' 次' : ''}</span></div>`;
+  html += `<div class="mood-trend-meta">${calendarMoodChips(poolRows, ' 次')}</div>`;
+  html += '</div>';
+  return html;
+}
+
+function selectMoodTrendDay(key) {
+  moodTrendSelectedKey = key;
+  document.querySelectorAll('.mood-trend-dot[data-key]').forEach(dot => {
+    dot.classList.toggle('selected', dot.dataset.key === key);
+  });
+  const stats = document.getElementById('moodTrendStats');
+  if (stats) stats.innerHTML = calendarMoodStatsHtml(calendarMoodRangeDates(moodTrendRange));
 }
 
 function renderMoodTrend() {
@@ -1323,6 +1474,11 @@ function renderMoodTrend() {
   document.querySelectorAll('[data-moodrange]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.moodrange === String(moodTrendRange));
   });
+  const expandBtn = document.getElementById('moodTrendExpand');
+  if (expandBtn) {
+    expandBtn.textContent = moodTrendExpanded ? '收起大图' : '查看大图';
+    expandBtn.classList.toggle('active', moodTrendExpanded);
+  }
   const dates = calendarMoodRangeDates(moodTrendRange);
   const series = dates.map(key => {
     const rec = calendarMoodDayRecord(key);
@@ -1332,41 +1488,92 @@ function renderMoodTrend() {
       key,
       short: `${d.getMonth() + 1}/${d.getDate()}`,
       tier: item.tier || '',
-      score: item.score == null ? null : item.score,
       label: item.label || '',
       emoji: item.emoji || ''
     };
   });
-  const hasData = series.some(p => p.score != null);
+  const hasData = series.some(p => p.tier);
   if (!hasData) {
     body.innerHTML = '<div class="mood-trend-empty">这段还没有心情记录。<br>聊天时他的情绪气泡会按天计数，记下来就会出现在这里。</div>';
     requestAnimationFrame(calendarSyncInsightHeight);
     return;
   }
-  const sideLabel = moodTrendSide === 'him' ? '他' : '我';
-  const top = calendarMoodTopFromDates(dates, moodTrendSide);
-  const streak = calendarMoodStreak(dates, moodTrendSide);
-  let html = calendarMoodTrendSvg(series);
-  html += `<div class="mood-trend-meta">${top.map(x => `<span class="mood-trend-chip">${x.emoji} ${calEscape(x.label)} <b>${x.count}</b>${moodTrendSide === 'him' ? ' 次' : ' 天'}</span>`).join('')}</div>`;
-  html += `<div class="mood-trend-streak">${sideLabel}最近连续记录 ${streak} 天 · 折线是当天情绪的温度，圆点颜色对应最常出现的情绪</div>`;
-  if (moodTrendSide === 'him') {
-    const todayTracked = calendarMoodDayRecord(calendarTodayKey()).tracked;
-    if (todayTracked && Object.keys(todayTracked).length) {
-      const todayTop = Object.keys(todayTracked)
-        .filter(t => MOOD_POOLS[t] && Number(todayTracked[t]) > 0)
-        .map(t => ({ tier: t, count: Number(todayTracked[t]), ...calendarMoodInfo(t) }))
-        .sort((a, b) => b.count - a.count)
-        .slice(0, 5);
-      if (todayTop.length) {
-        html += `<div class="mood-trend-pool"><div class="mood-trend-pool-title">今日情绪池</div><div class="mood-trend-meta">${todayTop.map(x => `<span class="mood-trend-chip">${x.emoji} ${calEscape(x.label)} <b>${x.count}</b></span>`).join('')}</div></div>`;
-      }
-    }
+  const selectedPoint = series.find(p => p.key === moodTrendSelectedKey);
+  if (!selectedPoint || !selectedPoint.tier) {
+    const last = series.slice().reverse().find(p => p.tier);
+    moodTrendSelectedKey = last ? last.key : dates[dates.length - 1];
   }
-  body.innerHTML = html;
+  body.innerHTML = `<div class="mood-trend-caption">单击圆点切换日期，双击看详情。</div>`
+    + calendarMoodTrendSvg(series)
+    + `<div id="moodTrendStats">${calendarMoodStatsHtml(dates)}</div>`;
+
   body.querySelectorAll('.mood-trend-dot[data-key]').forEach(dot => {
-    dot.onclick = () => calendarOpenDay(dot.dataset.key);
+    dot.addEventListener('click', () => {
+      if (moodTrendClickTimer) clearTimeout(moodTrendClickTimer);
+      moodTrendClickTimer = setTimeout(() => {
+        moodTrendClickTimer = null;
+        selectMoodTrendDay(dot.dataset.key);
+      }, 230);
+    });
+    dot.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      if (moodTrendClickTimer) { clearTimeout(moodTrendClickTimer); moodTrendClickTimer = null; }
+      selectMoodTrendDay(dot.dataset.key);
+      openMoodTrendDetail(dot.dataset.key);
+    });
   });
   requestAnimationFrame(calendarSyncInsightHeight);
+}
+
+function openMoodTrendDetail(key) {
+  const modal = document.getElementById('moodTrendDetailModal');
+  const body = document.getElementById('moodTrendDetailBody');
+  const title = document.getElementById('moodTrendDetailDate');
+  if (!modal || !body) return;
+  const rec = calendarMoodDayRecord(key);
+  const day = calendarData[key] || {};
+  const side = moodTrendSide;
+  const d = calendarParseKey(key);
+  if (title) title.textContent = `${d.getMonth() + 1}月${d.getDate()}日 · 周${calendarWeekday(key)}`;
+  const item = rec[side] || {};
+  const rows = [];
+  if (side === 'him' && rec.tracked) {
+    Object.keys(rec.tracked).forEach(t => {
+      const n = Number(rec.tracked[t]) || 0;
+      if (n > 0 && MOOD_POOLS[t]) rows.push({ tier: t, count: n, ...calendarMoodInfo(t) });
+    });
+    rows.sort((a, b) => b.count - a.count);
+  } else if (item.tier) {
+    rows.push({ tier: item.tier, count: 1, ...calendarMoodInfo(item.tier) });
+  }
+  const max = rows.length ? rows[0].count : 1;
+  const source = side === 'him' && rec.him.source === 'pool' ? '情绪池统计' : '手账记录';
+  const me = day.me || {};
+  const him = day.him || {};
+  body.innerHTML = `
+    <div class="mood-detail-hero">
+      <div class="mood-detail-emoji">${item.tier ? calendarMoodAxisEmoji(item.tier) : '💭'}</div>
+      <div class="mood-detail-hero-copy">
+        <div class="mood-detail-source">${source}</div>
+        <div class="mood-detail-name">${calEscape(item.label || '没有记录')}</div>
+        <div class="mood-detail-total">${rows.length ? '共出现 ' + rows.reduce((s, x) => s + x.count, 0) + ' 次' : '这一天还没有情绪计数'}</div>
+      </div>
+    </div>
+    <div class="mood-detail-section-title">出现最多的情绪</div>
+    <div class="mood-detail-rows">
+      ${rows.slice(0, 3).map(x => `<div class="mood-detail-row"><span class="mood-detail-row-emoji">${calendarMoodAxisEmoji(x.tier)}</span><span class="mood-detail-row-label">${calEscape(x.label)}</span><span class="mood-detail-row-count">${x.count} 次</span><span class="mood-detail-row-bar"><i style="width:${Math.max(5, Math.round(x.count / max * 100))}%"></i></span></div>`).join('') || '<div class="mood-trend-none">没有详细计数</div>'}
+    </div>
+    <div class="mood-detail-section-title">当天手账</div>
+    <div class="mood-detail-manual">
+      <div><span>我</span>${me.emoji || '·'} ${calEscape(me.label || '未记录')}${me.note ? ` · ${calEscape(me.note)}` : ''}</div>
+      <div><span>他</span>${him.emoji || '·'} ${calEscape(him.label || '未记录')}${him.note ? ` · ${calEscape(him.note)}` : ''}</div>
+    </div>`;
+  modal.classList.add('show');
+}
+
+function closeMoodTrendDetail() {
+  const modal = document.getElementById('moodTrendDetailModal');
+  if (modal) modal.classList.remove('show');
 }
 
 function calendarMonthDates(y, m) {
@@ -1432,13 +1639,13 @@ function renderMonthSummary() {
   const cardText = topCards.length ? calEscape(topCards[0].text.length > 16 ? topCards[0].text.slice(0, 16) + '…' : topCards[0].text) : '—';
   const cardDetail = topCards.length ? topCards.map(x => `${calEscape(x.text.length > 10 ? x.text.slice(0, 10) + '…' : x.text)} ${x.count}`).join(' · ') : '这个月还没有字卡消息';
 
+  const moodHalf = (label, list) => `<div class="month-mood-half"><div class="month-stat-label">${label}</div><div class="month-stat-value">${moodText(list)}</div><div class="month-stat-detail">${moodDetail(list)}</div></div>`;
   body.innerHTML = `<div class="month-summary-grid">
     ${tile('一起记录', recorded + ' 天', recorded ? '有心情、随记或日程的天数' : '这个月还没有记录')}
     ${tile('聊天消息', msgCount + ' 条', msgCount ? '包含文字、图片和互动' : '这个月还没有聊天')}
-    ${tile('最常发字卡', cardText, cardDetail)}
-    ${tile('我的心情', moodText(meTop), moodDetail(meTop))}
-    ${tile('他的心情', moodText(himTop), moodDetail(himTop))}
-    ${tile('本月纪念日', annivCount + ' 个', annivCount ? '生日、纪念日和倒数日' : '这个月没有纪念日')}
+    <div class="month-stat month-stat-wide"><div class="month-stat-label">最常发字卡</div><div class="month-stat-value">${cardText}</div><div class="month-stat-detail">${cardDetail}</div></div>
+    <div class="month-stat month-mood-pair">${moodHalf('我的心情', meTop)}${moodHalf('他的心情', himTop)}</div>
+    <div class="month-stat month-stat-wide"><div class="month-stat-label">本月纪念日</div><div class="month-stat-value">${annivCount} 个</div><div class="month-stat-detail">${annivCount ? '生日、纪念日和倒数日' : '这个月没有纪念日'}</div></div>
   </div>`;
   requestAnimationFrame(calendarSyncInsightHeight);
 }
@@ -1552,6 +1759,10 @@ function bindCalendarUI() {
       renderMoodTrend();
     };
   });
+  const moodTrendExpand = document.getElementById('moodTrendExpand');
+  if (moodTrendExpand) moodTrendExpand.onclick = () => { moodTrendExpanded = !moodTrendExpanded; renderMoodTrend(); };
+  const closeMoodDetail = document.getElementById('closeMoodTrendDetail');
+  if (closeMoodDetail) closeMoodDetail.onclick = closeMoodTrendDetail;
   const summaryPrev = document.getElementById('monthSummaryPrev');
   if (summaryPrev) summaryPrev.onclick = () => { monthSummaryOffset--; renderMonthSummary(); };
   const summaryNext = document.getElementById('monthSummaryNext');

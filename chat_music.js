@@ -194,9 +194,13 @@ function updateMusicBarUI() {
     musicArtistEl.textContent = `${song.artist} · ${tag}${lyricBadge(song)} · ${musicIndex + 1}/${MUSIC_PLAYLIST.length}${status}`;
   }
   if (musicPlayBtn) setIconText(musicPlayBtn, musicLoading ? '⏳' : (musicPlaying ? '⏸' : '▶'));
-  if (musicBar) musicBar.classList.toggle('playing', musicPlaying);
+  if (musicBar) {
+    musicBar.classList.toggle('playing', musicPlaying);
+    musicBar.classList.toggle('loading', !!musicLoading);
+  }
   const loadTrack = document.getElementById('musicLoadTrack');
   const loadFill = document.getElementById('musicLoadFill');
+  const loadLabel = document.getElementById('musicLoadLabel');
   if (loadTrack && loadFill) {
     loadTrack.classList.toggle('show', !!musicLoading);
     if (musicLoadProgress >= 0) {
@@ -207,6 +211,7 @@ function updateMusicBarUI() {
       loadFill.classList.add('indeterminate');
     }
   }
+  if (loadLabel) loadLabel.textContent = musicLoadProgress >= 0 ? `${musicLoadProgress}%` : '加载中';
 }
 
 // ===== 歌词 =====
@@ -419,14 +424,16 @@ function fetchAudioBlob(song) {
             if (part.value && part.value.length) {
               chunks.push(part.value);
               received += part.value.length;
-              // 只要还有数据在进来就重新计时，避免大文件/慢网被误判超时。
-              startMusicLoadTimer();
-              if (total > 0) {
-                musicLoadProgress = Math.min(99, Math.round(received / total * 100));
-                const now = Date.now();
-                if (now - lastProgressAt > 120) {
-                  lastProgressAt = now;
-                  updateMusicBarUI();
+              // 预加载时不要动播放器的进度条；用户真正点播放后才显示并计时。
+              if (musicLoading) {
+                startMusicLoadTimer();
+                if (total > 0) {
+                  musicLoadProgress = Math.min(99, Math.round(received / total * 100));
+                  const now = Date.now();
+                  if (now - lastProgressAt > 120) {
+                    lastProgressAt = now;
+                    updateMusicBarUI();
+                  }
                 }
               }
             }

@@ -957,6 +957,17 @@ input[type=range]::-webkit-slider-thumb { height: 20px; width: 20px; border-radi
   overflow: hidden; opacity: 0; pointer-events: none; transition: opacity .2s ease;
 }
 .music-load-track.show { opacity: 1; }
+.music-load-label {
+  position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%);
+  z-index: 3; pointer-events: none;
+  padding: 1px 6px; border-radius: 8px;
+  background: var(--card-bg); color: var(--primary-dark);
+  border: 1px solid rgba(var(--primary-rgb), .18);
+  font-size: 9px; line-height: 1.25; white-space: nowrap;
+  opacity: 0; transition: opacity .2s ease;
+  box-shadow: 0 1px 4px rgba(0,0,0,.08);
+}
+.music-bar.loading .music-load-label { opacity: 1; }
 .music-load-track i {
   display: block; height: 100%; width: 0;
   background: linear-gradient(90deg, var(--primary), var(--primary-dark));
@@ -1954,7 +1965,7 @@ html.decor-off .app.anniv-day .row:last-of-type .bubble::after { content: none; 
 
 /* 季节 / 纪念日小装饰：签名栏周围和聊天空白处的飘动粒子 */
 html[data-season="spring"] { --season-decor-color: #e6a4b8; }
-html[data-season="summer"] { --season-decor-color: #e5bf5a; }
+html[data-season="summer"] { --season-decor-color: #8fc98a; }
 html[data-season="autumn"] { --season-decor-color: #c98a5a; }
 html[data-season="winter"] { --season-decor-color: #9fc0e2; }
 .signature-wrapper { position: relative; z-index: 2; }
@@ -2014,6 +2025,18 @@ html.anim-off .season-decor { display: none; }
   18% { opacity: .55; }
   55% { transform: translate3d(var(--dx, 8px), 50px, 0) rotate(180deg) scale(1); opacity: .42; }
   100% { opacity: 0; transform: translate3d(0, 118px, 0) rotate(360deg) scale(.9); }
+}
+.season-decor i.rain { animation-name: rainFall; }
+@keyframes rainFall {
+  0% { opacity: 0; transform: translate3d(0, -12px, 0); }
+  15% { opacity: .5; }
+  100% { opacity: 0; transform: translate3d(var(--dx, -4px), 150px, 0); }
+}
+.season-decor i.wind { animation-name: windDrift; }
+@keyframes windDrift {
+  0% { opacity: 0; transform: translate3d(-40px, 20px, 0) rotate(0deg); }
+  20% { opacity: .45; }
+  100% { opacity: 0; transform: translate3d(100px, 80px, 0) rotate(240deg); }
 }
 @keyframes fireflyFloat {
   0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(.7); }
@@ -2237,7 +2260,7 @@ html.icon-soft .music-controls button.play-main .icon-glyph { filter: none; }
 .palette-scroll.expanded { max-height: none; }
 @media (max-width: 600px) {
   /* 手机竖屏：未展开时也尽量多显示几排配色，别让卡片只露出三行。 */
-  .palette-scroll { max-height: 56vh; }
+  .palette-scroll { max-height: 42vh; }
 }
 .palette-scroll::-webkit-scrollbar { width: 4px; }
 .palette-scroll::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 2px; }
@@ -3867,9 +3890,35 @@ html.icon-soft .music-controls button.play-main .icon-glyph { filter: none; }
   transition: var(--transition);
 }
 .mood-trend-controls button.active { background: var(--primary); color: #fff; font-weight: 600; }
+.mood-trend-caption { margin: 2px 0 4px; color: #8b949e; font-size: 10px; line-height: 1.5; }
+.mood-trend-expand {
+  align-self: flex-end; padding: 4px 8px;
+  border: 1px solid var(--border-color); border-radius: 999px;
+  background: var(--bg-color); color: #8b949e; font: inherit; font-size: 10px;
+  transition: var(--transition);
+}
+.mood-trend-expand.active { background: var(--primary-light); color: var(--primary-dark); border-color: rgba(var(--primary-rgb), .22); }
 .mood-trend-chart { margin-top: 6px; }
 .mood-trend-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .mood-trend-axis { font-size: 9px; fill: #9aa3ad; }
+.mood-trend-y { font-size: 9.5px; fill: var(--text-main); opacity: .82; }
+.mood-trend-y.calm { fill: var(--primary-dark); font-weight: 600; opacity: 1; }
+.mood-trend-calmline { stroke: rgba(var(--primary-rgb), .38); stroke-width: 1; stroke-dasharray: 4 4; }
+.mood-trend-zone.zone-high { fill: rgba(var(--primary-rgb), .055); }
+.mood-trend-zone.zone-mid { fill: rgba(var(--palette-accent-rgb), .035); }
+.mood-trend-zone.zone-low { fill: rgba(var(--palette-accent-rgb), .065); }
+.mood-trend-vgrid { stroke: var(--border-color); stroke-width: .6; stroke-dasharray: 2 5; opacity: .55; }
+.mood-trend-yaxis { stroke: rgba(var(--primary-rgb), .18); stroke-width: 1; }
+.mood-trend-area { fill: rgba(var(--primary-rgb), .08); }
+.mood-trend-halo { opacity: .16; pointer-events: none; }
+.mood-trend-selguide { stroke: rgba(var(--primary-rgb), .30); stroke-width: 1; stroke-dasharray: 2 4; }
+.mood-trend-dot { stroke: var(--card-bg); stroke-width: 1.2; }
+.mood-trend-dot.selected { stroke: var(--primary-dark); stroke-width: 2; filter: drop-shadow(0 0 3px rgba(var(--primary-rgb), .45)); }
+.mood-trend-section-title { margin-top: 10px; color: var(--primary-dark); font-size: 10px; letter-spacing: .08em; }
+.mood-trend-pool-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mood-trend-pool-total { color: #9aa3ad; font-size: 10px; }
+.mood-trend-none { color: #9aa3ad; font-size: 11px; }
+.mood-trend-note { margin-top: 6px; color: #8b949e; font-size: 11px; line-height: 1.5; }
 .mood-trend-grid { stroke: var(--border-color); stroke-width: .7; stroke-dasharray: 2 4; }
 .mood-trend-line { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mood-trend-dot { stroke: var(--card-bg); stroke-width: 1.2; }
@@ -3903,7 +3952,46 @@ html.icon-soft .music-controls button.play-main .icon-glyph { filter: none; }
 .month-stat-label { font-size: 10px; color: #8b949e; }
 .month-stat-value { margin-top: 3px; font-size: 17px; font-weight: 600; color: var(--primary-dark); }
 .month-stat-detail { margin-top: 2px; font-size: 10px; line-height: 1.45; color: var(--text-main); word-break: break-word; }
+.month-stat-wide { grid-column: 1 / -1; }
+.month-stat-value { word-break: break-word; }
+.month-mood-pair { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.month-mood-half { min-width: 0; }
+.month-mood-half + .month-mood-half { padding-left: 10px; border-left: 1px solid var(--border-color); }
 .month-summary-empty { padding: 18px 8px; text-align: center; color: #9aa3ad; font-size: 12px; }
+.mood-detail-panel { max-width: 420px; }
+.mood-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.mood-detail-kicker { color: var(--primary-dark); font-size: 9px; letter-spacing: .16em; opacity: .78; }
+.mood-detail-head h3 { margin: 3px 0 0; font-size: 17px; text-align: left; }
+.mood-detail-hero {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; border: 1px solid rgba(var(--primary-rgb), .12);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(var(--primary-rgb), .10), transparent 60%),
+    var(--bg-color);
+}
+.mood-detail-emoji {
+  width: 56px; height: 56px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px; border-radius: 18px;
+  background: var(--primary-light);
+}
+.mood-detail-source { color: #8b949e; font-size: 10px; }
+.mood-detail-name { margin-top: 2px; color: var(--text-main); font-size: 20px; font-weight: 600; }
+.mood-detail-total { margin-top: 2px; color: #8b949e; font-size: 11px; }
+.mood-detail-section-title { margin: 12px 0 6px; color: var(--primary-dark); font-size: 10px; letter-spacing: .08em; }
+.mood-detail-row {
+  display: grid; grid-template-columns: 22px 1fr auto;
+  grid-template-rows: auto 4px; gap: 3px 6px;
+  align-items: center; margin-bottom: 8px;
+}
+.mood-detail-row-emoji { font-size: 15px; }
+.mood-detail-row-label { color: var(--text-main); font-size: 12px; }
+.mood-detail-row-count { color: var(--primary-dark); font-size: 11px; font-weight: 600; }
+.mood-detail-row-bar { grid-column: 1 / -1; height: 4px; border-radius: 99px; overflow: hidden; background: var(--border-color); }
+.mood-detail-row-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--primary), var(--primary-dark)); }
+.mood-detail-manual { display: flex; flex-direction: column; gap: 4px; color: var(--text-main); font-size: 12px; line-height: 1.55; }
+.mood-detail-manual span { display: inline-block; min-width: 16px; color: var(--primary-dark); font-weight: 600; }
 .anniversary-list { display: flex; flex-direction: column; gap: 8px; }
 .anniv-empty {
   padding: 22px 12px;
