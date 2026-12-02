@@ -196,6 +196,20 @@ function acceptSharedScheduleInvite(invite) {
   return true;
 }
 
+const SHARED_SCHEDULE_CANCEL_LINES = [
+  '好，那这次先不去，等你有空我们再约。',
+  '好，这次先算了，下次再一起。',
+  '嗯，没关系，等你方便了我们再约。'
+];
+
+function sharedScheduleReactToCancel(ev) {
+  if (typeof sendMessage !== 'function') return;
+  const line = SHARED_SCHEDULE_CANCEL_LINES[Math.floor(Math.random() * SHARED_SCHEDULE_CANCEL_LINES.length)];
+  setTimeout(() => {
+    sendMessage({ val: line }, 'text', false);
+  }, 900 + Math.random() * 800);
+}
+
 function handleSharedScheduleInviteChoice(invite, opt) {
   if (!invite || !opt) return;
   if (opt.scheduleAction === 'decline') return;
@@ -225,3 +239,4 @@ window.openSharedScheduleDraft = openSharedScheduleDraft;
 window.handleSharedScheduleInviteChoice = handleSharedScheduleInviteChoice;
 window.showSharedScheduleNotice = showSharedScheduleNotice;
 window.acceptSharedScheduleInvite = acceptSharedScheduleInvite;
+window.sharedScheduleReactToCancel = sharedScheduleReactToCancel;

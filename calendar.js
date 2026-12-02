@@ -15,6 +15,7 @@ try {
 let calendarView = new Date();
 let calendarSelectedDate = '';
 let calendarDraft = null;
+let calendarDraftOriginalShared = null;
 let scheduleReminderQueue = [];
 let scheduleReminderOpen = false;
 let anniversaryRemindTimer = null;
@@ -66,6 +67,7 @@ const MOOD_AXIS_EMOJI = {
 let moodTrendExpanded = false;
 let moodTrendSelectedKey = '';
 let moodTrendShowJournal = false;
+let calendarTripBandToken = 0;
 
 const CALENDAR_WEATHER = {
   sunny: { label: '晴', emoji: '☀️' },
@@ -910,6 +912,61 @@ function calendarMoodEditable(side) {
   return diff <= 6; // 今天和之前 6 天可改；更早的只读
 }
 
+function calendarQuickTag(me) {
+  if (!me) return '';
+  if (me.quickTag) return me.quickTag;
+  return me.period ? 'period' : '';
+}
+
+function calendarPeriodDayNumber(key, draft) {
+  if (!key) return 0;
+  let d = calendarParseKey(key);
+  let count = 0;
+  for (let i = 0; i < 60; i++) {
+    const rec = i === 0 && draft ? draft : calendarData[calDateKey(d)];
+    if (!rec || !rec.me || !rec.me.period) break;
+    count++;
+    d.setDate(d.getDate() - 1);
+  }
+  return count;
+}
+
+function calendarUpdateQuickTags() {
+  const wrap = document.getElementById('calendarQuickTags');
+  const label = document.getElementById('calendarPeriodLabel');
+  if (!wrap || !calendarDraft || !calendarDraft.me) return;
+  const active = calendarQuickTag(calendarDraft.me);
+  const editable = calendarMoodEditable('me');
+  wrap.querySelectorAll('[data-quick-tag]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.quickTag === active);
+    btn.disabled = !editable;
+  });
+  if (label) {
+    const n = calendarDraft.me.period ? calendarPeriodDayNumber(calendarSelectedDate, calendarDraft) : 0;
+    label.textContent = n ? `经期 · 连续第 ${n} 天` : '';
+    label.style.display = n ? 'block' : 'none';
+  }
+}
+
+function calendarBindQuickTags() {
+  const wrap = document.getElementById('calendarQuickTags');
+  if (!wrap || wrap.dataset.bound) return;
+  wrap.dataset.bound = '1';
+  wrap.addEventListener('click', e => {
+    const btn = e.target.closest('[data-quick-tag]');
+    if (!btn || !calendarDraft || !calendarDraft.me || !calendarMoodEditable('me')) return;
+    const tag = btn.dataset.quickTag;
+    if (calendarQuickTag(calendarDraft.me) === tag) {
+      calendarDraft.me.quickTag = '';
+      if (tag === 'period') calendarDraft.me.period = false;
+    } else {
+      calendarDraft.me.quickTag = tag;
+      calendarDraft.me.period = tag === 'period';
+    }
+    calendarUpdateQuickTags();
+  });
+}
+
 function calendarMoodPicker(containerId, side) {
   const box = document.getElementById(containerId);
   if (!box || !calendarDraft) return;
@@ -990,66 +1047,82 @@ function calendarMoodPicker(containerId, side) {
 function calendarRenderEvents() {
   if (!calendarDraft) return;
   const hisBox = document.getElementById('calendarHisEvents');
-  if (hisBox) {
-    hisBox.innerHTML = '';
-    const list = Array.isArray(calendarDraft.hisSchedule) ? calendarDraft.hisSchedule : [];
+  const sharedBox = document.getElementById('calendarSharedEvents');
+  const box = document.getElementById('calendarEvents');
+  const hisList = (Array.isArray(calendarDraft.hisSchedule) ? calendarDraft.hisSchedule : [])
+    .filter(ev => ev && !ev.shared && ev.owner !== 'both');
+  const myList = (Array.isArray(calendarDraft.events) ? calendarDraft.events : [])
+    .filter(ev => ev && !ev.shared && ev.owner !== 'both');
+  const sharedList = calendarScheduleSharedItems(calendarDraft);
+
+  const renderHisBox = (container, list, emptyText) => {
+    if (!container) return;
+    container.innerHTML = '';
     if (!list.length) {
       const empty = document.createElement('div');
       empty.className = 'calendar-events-empty';
-      empty.textContent = '这天他没什么特别安排';
-      hisBox.appendChild(empty);
-    } else {
-      list.forEach(ev => {
-        const row = document.createElement('div');
-        row.className = 'calendar-event-row his-event' + (ev.rare ? ' rare' : '') + (ev.shared ? ' shared' : '');
-        const icon = document.createElement('span');
-        icon.className = 'calendar-his-event-icon';
-        icon.textContent = ev.icon || '🗓';
-        const text = document.createElement('span');
-        text.className = 'calendar-event-text';
-        text.textContent = (ev.time ? calendarPlanTimeLabel(ev.time, ev.endTime, ev.endDate) + ' ' : '') + (ev.title || '');
-        row.appendChild(icon); row.appendChild(text);
-        if (ev.shared) {
-          const badge = document.createElement('span');
-          badge.className = 'schedule-shared-tag';
-          badge.textContent = '共同';
-          row.appendChild(badge);
-        }
-        if (ev.source === 'user' || ev.shared) {
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'calendar-event-del';
-          del.textContent = '×';
-          del.onclick = () => {
-            calendarRemovePlanConfirmed(calendarDraft, ev.id, calendarRenderEvents);
-          };
-          row.appendChild(del);
-        }
-        hisBox.appendChild(row);
-      });
+      empty.textContent = emptyText;
+      container.appendChild(empty);
+      return;
     }
-  }
+    list.forEach(ev => {
+      const row = document.createElement('div');
+      row.className = 'calendar-event-row his-event' + (ev.rare ? ' rare' : '') + (ev.shared ? ' shared' : '');
+      const icon = document.createElement('span');
+      icon.className = 'calendar-his-event-icon';
+      icon.textContent = ev.icon || '🗓';
+      const time = document.createElement('span');
+      time.className = 'calendar-event-time';
+      time.textContent = ev.time ? calendarPlanTimeLabel(ev.time, ev.endTime, ev.endDate) : '';
+      const text = document.createElement('span');
+      text.className = 'calendar-event-text';
+      text.textContent = ev.title || '';
+      row.appendChild(icon); row.appendChild(time); row.appendChild(text);
+      if (ev.shared) {
+        const badge = document.createElement('span');
+        badge.className = 'schedule-shared-tag';
+        badge.textContent = '共同';
+        row.appendChild(badge);
+      }
+      if (ev.source === 'user' || ev.shared) {
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'calendar-event-del';
+        del.textContent = '×';
+        del.onclick = () => {
+          calendarRemovePlanConfirmed(calendarDraft, ev.id, calendarRenderEvents);
+        };
+        row.appendChild(del);
+      }
+      container.appendChild(row);
+    });
+  };
 
-  const box = document.getElementById('calendarEvents');
+  renderHisBox(hisBox, hisList, '这天他没什么特别安排');
+  renderHisBox(sharedBox, sharedList, '这天没有共同安排');
+
   if (!box) return;
   box.innerHTML = '';
-  if (!calendarDraft.events.length) {
+  if (!myList.length) {
     const empty = document.createElement('div');
     empty.className = 'calendar-events-empty';
     empty.textContent = '这一天还没有安排';
     box.appendChild(empty);
     return;
   }
-  calendarDraft.events.forEach(ev => {
+  myList.forEach(ev => {
     const row = document.createElement('div');
-    row.className = 'calendar-event-row' + (ev.done ? ' done' : '') + (ev.owner === 'both' ? ' shared' : '');
+    row.className = 'calendar-event-row' + (ev.done ? ' done' : '');
     const check = document.createElement('input');
     check.type = 'checkbox';
     check.checked = !!ev.done;
     check.onchange = () => { ev.done = check.checked; calendarRenderEvents(); };
+    const time = document.createElement('span');
+    time.className = 'calendar-event-time';
+    time.textContent = ev.time ? calendarPlanTimeLabel(ev.time, ev.endTime, ev.endDate) : '';
     const text = document.createElement('span');
     text.className = 'calendar-event-text';
-    text.textContent = (ev.time ? calendarPlanTimeLabel(ev.time, ev.endTime, ev.endDate) + ' ' : '') + (ev.text || '');
+    text.textContent = ev.text || '';
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'calendar-event-del';
@@ -1057,13 +1130,7 @@ function calendarRenderEvents() {
     del.onclick = () => {
       calendarRemovePlanConfirmed(calendarDraft, ev.id, calendarRenderEvents);
     };
-    row.appendChild(check); row.appendChild(text);
-    if (ev.owner === 'both') {
-      const badge = document.createElement('span');
-      badge.className = 'schedule-shared-tag';
-      badge.textContent = '共同';
-      row.appendChild(badge);
-    }
+    row.appendChild(check); row.appendChild(time); row.appendChild(text);
     row.appendChild(del);
     box.appendChild(row);
   });
@@ -1089,6 +1156,11 @@ function calendarOpenDay(key) {
   calendarSelectedDate = k;
   if (typeof ensureHisSchedule === 'function') ensureHisSchedule(k);
   calendarDraft = JSON.parse(JSON.stringify(calendarEnsureDay(k)));
+  calendarDraftOriginalShared = new Map(
+    (Array.isArray(calendarDraft.hisSchedule) ? calendarDraft.hisSchedule : [])
+      .filter(ev => ev && ev.shared && ev.id)
+      .map(ev => [ev.id, Object.assign({}, ev)])
+  );
   const date = calendarParseKey(k);
   const title = document.getElementById('calendarDayTitle');
   if (title) title.textContent = `${date.getMonth() + 1}月${date.getDate()}日 · 周${calendarWeekday(k)}`;
@@ -1116,6 +1188,8 @@ function calendarOpenDay(key) {
     hisNote.readOnly = true;
     hisNote.classList.add('readonly');
   }
+  calendarBindQuickTags();
+  calendarUpdateQuickTags();
   calendarMoodPicker('myMoodPicker', 'me');
   calendarMoodPicker('hisMoodPicker', 'him');
   calendarRenderEvents();
@@ -1128,6 +1202,7 @@ function calendarCloseDay() {
   const modal = document.getElementById('calendarDayModal');
   if (modal) modal.classList.remove('show');
   calendarDraft = null;
+  calendarDraftOriginalShared = null;
 }
 
 function calendarAddEvent() {
@@ -1321,12 +1396,26 @@ function calendarSaveDay() {
   const hisNote = document.getElementById('calendarHisNote');
   if (myNote) calendarDraft.me.note = myNote.value;
   if (hisNote) calendarDraft.him.note = hisNote.value;
+  const currentSharedIds = new Set(
+    (Array.isArray(calendarDraft.hisSchedule) ? calendarDraft.hisSchedule : [])
+      .filter(ev => ev && ev.shared && ev.id)
+      .map(ev => ev.id)
+  );
+  const removedShared = [];
+  if (calendarDraftOriginalShared) {
+    calendarDraftOriginalShared.forEach((ev, id) => {
+      if (!currentSharedIds.has(id)) removedShared.push(ev);
+    });
+  }
   calendarData[calendarSelectedDate] = calendarDraft;
   calendarSave();
   calendarCloseDay();
   renderCalendarGrid();
   showToast('这一天已保存');
   calendarCheckReminders();
+  removedShared.forEach(ev => {
+    if (typeof sharedScheduleReactToCancel === 'function') sharedScheduleReactToCancel(ev);
+  });
 }
 
 function renderCalendarTodayCard() {
@@ -1946,14 +2035,17 @@ function calendarRemovePlan(day, id) {
   if (Array.isArray(day.hisSchedule)) day.hisSchedule = day.hisSchedule.filter(ev => ev.id !== id);
 }
 
-function calendarRemovePlanConfirmed(day, id, after) {
+function calendarRemovePlanConfirmed(day, id, after, react) {
   const ev = (Array.isArray(day && day.hisSchedule) ? day.hisSchedule.find(x => x && x.id === id) : null)
     || (Array.isArray(day && day.events) ? day.events.find(x => x && x.id === id) : null);
   const shared = !!(ev && (ev.shared || ev.owner === 'both'));
   const remove = () => {
     calendarRemovePlan(day, id);
     if (typeof after === 'function') after();
-    if (shared) showToast('已取消共同行程');
+    if (shared) {
+      showToast('已取消共同行程');
+      if (react && typeof sharedScheduleReactToCancel === 'function') sharedScheduleReactToCancel(ev);
+    }
   };
   if (shared) showConfirm('取消共同行程', '这段共同行程会同时从他和你那边删除，确定取消吗？', remove);
   else remove();
@@ -2005,6 +2097,37 @@ function calendarScheduleHisItemsHtml(items) {
   </div>`).join('');
 }
 
+function calendarScheduleTimelineHtml(day) {
+  const rows = [];
+  const sharedItems = calendarScheduleSharedItems(day);
+  const sharedIds = new Set(sharedItems.map(ev => ev.id).filter(Boolean));
+  (Array.isArray(day && day.hisSchedule) ? day.hisSchedule : []).forEach(ev => {
+    if (!ev || ev.shared || ev.owner === 'both') return;
+    rows.push({ kind: 'him', ev, text: ev.title || '' });
+  });
+  (Array.isArray(day && day.events) ? day.events : []).forEach(ev => {
+    if (!ev || ev.shared || ev.owner === 'both' || (ev.id && sharedIds.has(ev.id))) return;
+    rows.push({ kind: 'me', ev, text: ev.text || '' });
+  });
+  sharedItems.forEach(ev => rows.push({ kind: 'shared', ev, text: ev.title || '' }));
+  if (!rows.length) return '<span class="schedule-empty">没有安排</span>';
+  rows.sort((a, b) => String(a.ev.time || '99:99').localeCompare(String(b.ev.time || '99:99')));
+  return rows.map(({ kind, ev, text }) => {
+    const who = kind === 'him' ? '他' : (kind === 'me' ? '我' : '♥');
+    const del = kind === 'me'
+      ? `<button type="button" class="schedule-item-del" data-schedule-del="${calEscape(ev.id || '')}" aria-label="删除">×</button>`
+      : ((kind === 'shared' || ev.source === 'user')
+        ? `<button type="button" class="schedule-item-del" data-schedule-his-del="${calEscape(ev.id || '')}" aria-label="删除">×</button>`
+        : '');
+    return `<div class="schedule-timeline-row ${kind}${ev.done ? ' done' : ''}">
+      <span class="schedule-timeline-who ${kind}">${who}</span>
+      <span class="schedule-timeline-time">${calEscape(calendarPlanTimeLabel(ev.time, ev.endTime, ev.endDate))}</span>
+      <span class="schedule-timeline-text">${calEscape(text)}</span>
+      ${del}
+    </div>`;
+  }).join('');
+}
+
 function renderCalendarSchedule() {
   const body = document.getElementById('calendarScheduleBody');
   if (!body) return;
@@ -2018,9 +2141,6 @@ function renderCalendarSchedule() {
     const day = calendarData[key] || calendarEnsureDay(key);
     const items = Array.isArray(day.hisSchedule) ? day.hisSchedule : [];
     const events = Array.isArray(day.events) ? day.events : [];
-    const sharedItems = calendarScheduleSharedItems(day);
-    const hisItems = items.filter(ev => ev && !(ev.shared || ev.owner === 'both'));
-    const myItems = events.filter(ev => ev && !(ev.shared || ev.owner === 'both'));
     const emptyDay = !items.length && !events.length;
     const date = calendarParseKey(key);
     days.push(`<div class="schedule-day${key === today ? ' today' : ''}${emptyDay ? ' empty' : ''}" data-schedule-day="${key}">
@@ -2032,20 +2152,7 @@ function renderCalendarSchedule() {
         </div>
         <button type="button" class="schedule-add-btn" data-schedule-add="${key}">＋ 安排</button>
       </div>
-      <div class="schedule-groups">
-        <div class="schedule-group">
-          <span class="schedule-who him">他</span>
-          <div class="schedule-items">${calendarScheduleHisItemsHtml(hisItems)}</div>
-        </div>
-        <div class="schedule-group">
-          <span class="schedule-who me">我</span>
-          <div class="schedule-items">${calendarScheduleMyItemsHtml(myItems)}</div>
-        </div>
-        ${sharedItems.length ? `<div class="schedule-group shared-group">
-          <span class="schedule-who shared" aria-label="共同">♥</span>
-          <div class="schedule-items">${calendarScheduleHisItemsHtml(sharedItems)}</div>
-        </div>` : ''}
-      </div>
+      <div class="schedule-timeline">${calendarScheduleTimelineHtml(day)}</div>
       <div class="schedule-add-form" data-schedule-form="${key}" hidden>
         <select class="schedule-owner-select" data-schedule-owner>
           <option value="me">我</option>
@@ -2117,7 +2224,7 @@ function renderCalendarSchedule() {
       calendarRemovePlanConfirmed(day, id, () => {
         calendarSave();
         renderCalendarGrid();
-      });
+      }, true);
       return;
     }
     const del = event.target.closest('[data-schedule-del]');
@@ -2131,7 +2238,7 @@ function renderCalendarSchedule() {
       calendarRemovePlanConfirmed(day, id, () => {
         calendarSave();
         renderCalendarGrid();
-      });
+      }, true);
     }
   };
 }
@@ -2174,6 +2281,116 @@ function calendarTripSpanInfo(key) {
   return info;
 }
 
+function calendarDayHatchClass(key, trip) {
+  if (trip && trip.active) return 'hatch-full';
+  const day = calendarData[key];
+  if (!day) return '';
+  const ranges = [];
+  const seen = new Set();
+  const add = (ev, fallback) => {
+    if (!ev || !ev.time || ev.type === 'trip' || ev.type === 'travel' || ev.endDate) return;
+    if (ev.id) {
+      if (seen.has(ev.id)) return;
+      seen.add(ev.id);
+    }
+    const start = Math.max(7 * 60, calendarTimeMinutes(ev.time));
+    let end = ev.endTime ? calendarTimeMinutes(ev.endTime) : start + fallback;
+    if (end <= start) end = start + fallback;
+    end = Math.min(24 * 60, end);
+    if (start >= end) return;
+    ranges.push([start, end]);
+  };
+  (Array.isArray(day.events) ? day.events : []).forEach(ev => add(ev, 60));
+  (Array.isArray(day.hisSchedule) ? day.hisSchedule : []).forEach(ev => add(ev, 90));
+  if (!ranges.length) return '';
+  ranges.sort((a, b) => a[0] - b[0]);
+  const merged = [];
+  ranges.forEach(r => {
+    const last = merged[merged.length - 1];
+    if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
+    else merged.push([r[0], r[1]]);
+  });
+  const total = merged.reduce((sum, r) => sum + (r[1] - r[0]), 0);
+  const minStart = merged[0][0];
+  const maxEnd = merged[merged.length - 1][1];
+  if (total >= 8 * 60) {
+    if (minStart < 12 * 60 && maxEnd > 18 * 60) return 'hatch-full';
+    return minStart < 12 * 60 ? 'hatch-top2' : 'hatch-bottom2';
+  }
+  const startThird = Math.max(0, Math.min(2, Math.floor((minStart - 7 * 60) / 340)));
+  const endThird = Math.max(0, Math.min(2, Math.floor((maxEnd - 1 - 7 * 60) / 340)));
+  if (startThird === 0 && endThird === 0) return 'hatch-top';
+  if (startThird === 0 && endThird === 1) return 'hatch-top2';
+  if (startThird === 0 && endThird === 2) return 'hatch-full';
+  if (startThird === 1 && endThird === 1) return 'hatch-mid';
+  if (startThird === 1 && endThird === 2) return 'hatch-bottom2';
+  return 'hatch-bottom';
+}
+
+function calendarTripBandsForMonth(y, m, firstDay, days) {
+  const bands = [];
+  const monthStart = new Date(y, m, 1);
+  const monthEnd = new Date(y, m, days);
+  Object.keys(calendarData).forEach(startKey => {
+    const day = calendarData[startKey];
+    if (!day || !Array.isArray(day.hisSchedule)) return;
+    day.hisSchedule.forEach(ev => {
+      if (!ev || !ev.endDate || (ev.type !== 'trip' && ev.type !== 'travel')) return;
+      const start = calendarParseKey(startKey);
+      const end = calendarParseKey(ev.endDate);
+      if (!start || !end || end < monthStart || start > monthEnd) return;
+      const from = start < monthStart ? monthStart : start;
+      const to = end > monthEnd ? monthEnd : end;
+      let group = null;
+      for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+        const idx = firstDay + d.getDate() - 1;
+        const row = Math.floor(idx / 7);
+        const key = calDateKey(d);
+        if (!group || group.row !== row) {
+          group = { row, first: key, last: key };
+          bands.push(group);
+        } else {
+          group.last = key;
+        }
+      }
+    });
+  });
+  // 同一行里重叠的行程合成一条，避免两条渐变叠在一起看起来断断续续。
+  const merged = [];
+  bands.forEach(b => {
+    const hit = merged.find(x => x.row === b.row && !(b.last < x.first || b.first > x.last));
+    if (hit) {
+      if (b.first < hit.first) hit.first = b.first;
+      if (b.last > hit.last) hit.last = b.last;
+    } else {
+      merged.push({ row: b.row, first: b.first, last: b.last });
+    }
+  });
+  return merged;
+}
+
+function calendarRenderTripBands(grid, y, m, firstDay, days) {
+  if (!grid) return;
+  grid.querySelectorAll('.calendar-trip-band').forEach(el => el.remove());
+  const bands = calendarTripBandsForMonth(y, m, firstDay, days);
+  const legend = document.getElementById('calendarTripLegend');
+  if (legend) legend.hidden = !bands.length;
+  const gridRect = grid.getBoundingClientRect();
+  bands.forEach(b => {
+    const first = grid.querySelector(`[data-cal-date="${b.first}"]`);
+    const last = grid.querySelector(`[data-cal-date="${b.last}"]`);
+    if (!first || !last) return;
+    const fr = first.getBoundingClientRect();
+    const lr = last.getBoundingClientRect();
+    const band = document.createElement('span');
+    band.className = 'calendar-trip-band';
+    band.style.left = `${fr.left - gridRect.left}px`;
+    band.style.top = `${fr.bottom - gridRect.top - 8}px`;
+    band.style.width = `${lr.right - fr.left}px`;
+    grid.appendChild(band);
+  });
+}
+
 function renderCalendarGrid() {
   const grid = document.getElementById('calendarGrid');
   if (!grid) return;
@@ -2198,26 +2415,35 @@ function renderCalendarGrid() {
     const him = day && day.him ? day.him : {};
     const trip = calendarTripSpanInfo(key);
     const holiday = typeof sharedHolidayName === 'function' ? sharedHolidayName(key) : '';
-    const hasEntry = !!(trip.active || holiday || (day && ((me.mood) || (him.mood) || (Array.isArray(day.events) && day.events.length))));
-    const weather = hasEntry && day && day.weather ? day.weather.emoji : '';
-    const hasEvents = day && Array.isArray(day.events) && day.events.length;
+    const future = calendarIsFutureKey(key);
+    const hasMood = !!(day && ((me.mood) || (him.mood) || (me.note) || (him.note)));
+    const hasPeriod = !!(day && me.period);
+    const weather = !future && hasMood && day && day.weather ? day.weather.emoji : '';
     const hasAnniv = anns.some(a => calendarAnniversaryMatches(a, key));
     const moods = `${me.emoji || ''}${him.emoji || ''}`;
     const tripClass = trip.active ? ` trip-span${trip.start ? ' trip-start' : ''}${trip.end ? ' trip-end' : ''}` : '';
     const holidayClass = holiday ? ' holiday' : '';
+    const hatchClass = calendarDayHatchClass(key, trip);
     const tip = [trip.active ? trip.title : '', holiday].filter(Boolean).join(' · ');
-    cells.push(`<button class="calendar-day${key === today ? ' today' : ''}${hasEntry ? ' has-entry' : ''}${hasAnniv ? ' has-anniv' : ''}${tripClass}${holidayClass}" data-cal-date="${key}"${tip ? ` title="${calEscape(tip)}"` : ''}>
+    cells.push(`<button class="calendar-day${key === today ? ' today' : ''}${future ? ' future' : ''}${hasMood ? ' has-entry' : ''}${hasAnniv ? ' has-anniv' : ''}${tripClass}${holidayClass}${hatchClass ? ' ' + hatchClass : ''}" data-cal-date="${key}"${tip ? ` title="${calEscape(tip)}"` : ''}>
       <span class="calendar-day-num">${d}</span>
       <span class="calendar-day-weather">${weather}</span>
       <span class="calendar-day-moods">${moods}</span>
-      ${hasEvents ? '<span class="calendar-day-dot"></span>' : ''}
-      ${trip.active ? '<span class="calendar-day-trip"></span>' : ''}
+      ${hasPeriod ? '<span class="calendar-day-period" title="经期"></span>' : ''}
       ${holiday ? '<span class="calendar-day-holiday">休</span>' : ''}
       ${hasAnniv ? '<span class="calendar-day-anniv"></span>' : ''}
     </button>`);
   }
   while (cells.length % 7 !== 0) cells.push('<div class="calendar-day blank"></div>');
   grid.innerHTML = cells.join('');
+  const tripBandToken = ++calendarTripBandToken;
+  calendarRenderTripBands(grid, y, m, firstDay, days);
+  requestAnimationFrame(() => {
+    if (tripBandToken === calendarTripBandToken) calendarRenderTripBands(grid, y, m, firstDay, days);
+  });
+  setTimeout(() => {
+    if (tripBandToken === calendarTripBandToken) calendarRenderTripBands(grid, y, m, firstDay, days);
+  }, 380);
   grid.querySelectorAll('[data-cal-date]').forEach(btn => {
     btn.onclick = () => calendarOpenDay(btn.dataset.calDate);
   });

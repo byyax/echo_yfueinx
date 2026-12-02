@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261202v189u">
+    <link rel="stylesheet" href="style.css?v=20261203g">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -906,6 +906,7 @@
           <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
         <div class="calendar-grid" id="calendarGrid"></div>
+        <div class="calendar-trip-legend" id="calendarTripLegend" hidden><span class="calendar-trip-legend-bar"></span>跨天出差 / 旅行</div>
         <div class="calendar-insights" id="calendarInsights">
           <div class="calendar-insights-tabs" id="calendarInsightsTabs">
             <button type="button" data-insight="0" class="active">纪念日</button>
@@ -1213,6 +1214,13 @@
               <h4>我的心情</h4>
               <div class="mood-picker" id="myMoodPicker"></div>
               <div class="mood-pager" id="myMoodPager"></div>
+              <div class="mood-quick-tags" id="calendarQuickTags">
+                <button type="button" data-quick-tag="period">经期</button>
+                <button type="button" data-quick-tag="work">工作</button>
+                <button type="button" data-quick-tag="daily">日常</button>
+                <button type="button" data-quick-tag="out">出游</button>
+              </div>
+              <div class="calendar-period-label" id="calendarPeriodLabel"></div>
               <textarea id="calendarMyNote" rows="2" placeholder="今天想写点什么..."></textarea>
             </div>
             <div class="calendar-section" id="calendarSectionHim" style="display:none;">
@@ -1230,6 +1238,13 @@
               <div class="calendar-event-group">
                 <div class="calendar-event-group-head"><span>我的安排</span></div>
                 <div class="calendar-events" id="calendarEvents"></div>
+              </div>
+              <div class="calendar-event-group">
+                <div class="calendar-event-group-head"><span>共同安排 ♥</span></div>
+                <div class="calendar-events" id="calendarSharedEvents"></div>
+              </div>
+              <div class="calendar-event-group calendar-new-plan">
+                <div class="calendar-event-group-head"><span>新建安排</span></div>
                 <div class="calendar-event-add">
                   <select id="calendarEventOwner" class="calendar-event-owner">
                     <option value="me">我</option>
@@ -1788,42 +1803,42 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261202v189u"></script>
-    <script src="version.js?v=20261202v189u"></script>
-    <script src="favorites.js?v=20261202v189u"></script>
-    <script src="letters.js?v=20261202v189u"></script>
-    <script src="interact_result_replies.js?v=20261202v189u"></script>
+    <script src="data.js?v=20261203g"></script>
+    <script src="version.js?v=20261203g"></script>
+    <script src="favorites.js?v=20261203g"></script>
+    <script src="letters.js?v=20261203g"></script>
+    <script src="interact_result_replies.js?v=20261203g"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261202v189u"></script>
-    <script src="chat_core.js?v=20261202v189u"></script>
-    <script src="game_result_replies.js?v=20261202v189u"></script>
-    <script src="chat_games.js?v=20261202v189u"></script>
+    <script src="chat_images.js?v=20261203g"></script>
+    <script src="chat_core.js?v=20261203g"></script>
+    <script src="game_result_replies.js?v=20261203g"></script>
+    <script src="chat_games.js?v=20261203g"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
-    <script src="choice_pool.js?v=20261202v189u"></script>
-    <script src="chat_choice_proactive.js?v=20261202v189u"></script>
-    <script src="chat_call.js?v=20261202v189u"></script>
+    <script src="choice_pool.js?v=20261203g"></script>
+    <script src="chat_choice_proactive.js?v=20261203g"></script>
+    <script src="chat_call.js?v=20261203g"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261202v189u"></script>
-    <script src="manage_settings.js?v=20261202v189u"></script>
-    <script src="manage_history.js?v=20261202v189u"></script>
-    <script src="manage_data.js?v=20261202v189u"></script>
-    <script src="music_lyrics.js?v=20261202v189u"></script>
-    <script src="share_songs.js?v=20261202v189u"></script>
-    <script src="chat_music.js?v=20261202v189u"></script>
+    <script src="manage_cards.js?v=20261203g"></script>
+    <script src="manage_settings.js?v=20261203g"></script>
+    <script src="manage_history.js?v=20261203g"></script>
+    <script src="manage_data.js?v=20261203g"></script>
+    <script src="music_lyrics.js?v=20261203g"></script>
+    <script src="share_songs.js?v=20261203g"></script>
+    <script src="chat_music.js?v=20261203g"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261202v189u"></script>
-    <script src="chat_mood.js?v=20261202v189u"></script>
-    <script src="calendar.js?v=20261202v189u"></script>
-    <script src="his_schedule.js?v=20261202v189u"></script>
-    <script src="schedule_lines.js?v=20261202v189u"></script>
-    <script src="shared_schedule.js?v=20261202v189u"></script>
-    <script src="schedule_reminders.js?v=20261202v189u"></script>
-    <script src="offline_absence.js?v=20261202v189u"></script>
-    <script src="router.js?v=20261202v189u"></script>
-    <script src="debug_tools.js?v=20261202v189u"></script>
+    <script src="mood_pools.js?v=20261203g"></script>
+    <script src="chat_mood.js?v=20261203g"></script>
+    <script src="calendar.js?v=20261203g"></script>
+    <script src="his_schedule.js?v=20261203g"></script>
+    <script src="schedule_lines.js?v=20261203g"></script>
+    <script src="shared_schedule.js?v=20261203g"></script>
+    <script src="schedule_reminders.js?v=20261203g"></script>
+    <script src="offline_absence.js?v=20261203g"></script>
+    <script src="router.js?v=20261203g"></script>
+    <script src="debug_tools.js?v=20261203g"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

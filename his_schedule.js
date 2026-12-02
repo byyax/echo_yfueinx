@@ -125,6 +125,13 @@ const HIS_SCHEDULE_DURATION_BY_TYPE = {
   travel: { days: [2, 4] }
 };
 
+function hsRoundTime(time) {
+  const match = String(time || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return '';
+  const total = Math.min(23 * 60 + 55, Math.max(0, Math.round((Number(match[1]) * 60 + Number(match[2])) / 5) * 5));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
 function hsAddMinutes(time, minutes) {
   const match = String(time || '').match(/^(\d{1,2}):(\d{2})$/);
   if (!match) return '';
@@ -311,14 +318,23 @@ function ensureHisSchedule(key, force) {
     let enriched = false;
     (Array.isArray(day.hisSchedule) ? day.hisSchedule : []).forEach(ev => {
       if (!ev || ev.source === 'user' || ev.shared || ev.durationChecked) return;
+      // 已有结束日期/结束时间的旧数据只做取整，不改掉原来的跨天范围。
+      if (ev.endDate) {
+        ev.durationChecked = true;
+        enriched = true;
+        return;
+      }
+      if (ev.endTime) {
+        ev.endTime = hsRoundTime(ev.endTime);
+        ev.durationChecked = true;
+        enriched = true;
+        return;
+      }
       const span = hsEstimateSpan(ev, dateKey);
-      if (span.endTime) ev.endTime = span.endTime; else delete ev.endTime;
+      if (span.endTime) ev.endTime = span.endTime;
       if (span.endDate) {
         ev.endDate = span.endDate;
         ev.durationDays = span.durationDays;
-      } else {
-        delete ev.endDate;
-        delete ev.durationDays;
       }
       ev.durationChecked = true;
       enriched = true;

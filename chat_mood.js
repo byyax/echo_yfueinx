@@ -355,9 +355,26 @@ function pendingCardFromMe() {
 }
 
 // ===== 权重：基础权重 + 临时热度 + 衰减 =====
+function periodMoodActiveToday() {
+  try {
+    if (typeof calendarData === 'undefined' || typeof calendarTodayKey !== 'function') return false;
+    const day = calendarData[calendarTodayKey()];
+    return !!(day && day.me && day.me.period);
+  } catch (e) {
+    return false;
+  }
+}
+
 function moodWeights() {
   const now = Date.now();
   const w = Object.assign({}, MOOD_BASE_WEIGHTS);
+  if (periodMoodActiveToday()) {
+    w.soft += 4;
+    w.touched += 3;
+    w.thoughtful += 3;
+    w.anxious += 2;
+    w.calm += 2;
+  }
 
   // 未处理的卡片：等待、不安、吃醋上升，但平静不会被完全压掉
   const card = unopenedCardFromHim();
