@@ -100,7 +100,7 @@ echoDebug.calendarReminder()
 echoDebug.favorites()
 </code></pre>
 <p>礼物价格、红包金额和位置文字可以自己改。选择卡至少两个选项。</p>
-<p><code>echoDebug.version()</code> 会返回当前版本，例如 <code>26.12.02 - 18.8</code>，用来确认浏览器加载的是不是最新版本。</p>
+<p><code>echoDebug.version()</code> 会返回当前版本，例如 <code>26.12.02 - 18.9</code>，用来确认浏览器加载的是不是最新版本。</p>
 <p><code>sharePlayable('歌名')</code> 发可播放的音乐卡；<code>shareLyric('歌名')</code> 从 <code>share_songs.js</code> 发只分享歌词的卡片，点击不会播放。歌名不填就随机。</p>
 <p><code>echoDebug.interact('抱抱')</code> 会让对方主动发一张肢体互动请求。点「接受」或「拒绝」后，约 1～2.4 秒会收到对应动作的后续回复；检查后续文案是否和动作匹配，以及约 30% 概率是否改抽主字卡库（70% 使用内置后续）。</p>
 <p><code>echoDebug.interactReply('accept', '抱抱')</code> / <code>interactReply('reject', '抱抱')</code> 会绕过 70% 内置 / 30% 字卡的掷骰，直接发一条对应动作的接受/拒绝内置文案，用来检查最新文案是否已加载。</p>
@@ -238,6 +238,7 @@ debugLateNightMood()
 <tr><td><code>echoDebug.letterAuto()</code></td><td>立即让他主动寄一封信</td></tr>
 <tr><td><code>echoDebug.letterToMe()</code></td><td>同 letterAuto，让他给你写信</td></tr>
 <tr><td><code>echoDebug.letterReply()</code></td><td>立即生成一封等待中的回信</td></tr>
+<tr><td><code>echoDebug.letterOffline(14)</code></td><td>模拟离开 14 天，补上错过的主动来信（最多 3 封）</td></tr>
 <tr><td><code>echoDebug.letterList()</code></td><td>查看信件状态</td></tr>
 <tr><td><code>echoDebug.gameInvite()</code></td><td>让他发一张小游戏邀请</td></tr>
 <tr><td><code>echoDebug.game('guess')</code></td><td>直接打开小游戏：<code>guess</code> / <code>rps</code></td></tr>
@@ -256,6 +257,9 @@ debugLateNightMood()
 <tr><td><code>echoDebug.proactiveChoice('food_dinner')</code></td><td>指定题目 id 发一张主动选择卡</td></tr>
 <tr><td><code>echoDebug.proactiveChoiceList()</code></td><td>查看主动选择题库</td></tr>
 <tr><td><code>echoDebug.proactiveChoiceReset()</code></td><td>清除主动选择的当天和 18 小时间隔限制</td></tr>
+<tr><td><code>echoDebug.sharedInvite()</code></td><td>立即发一张共同行程邀请卡</td></tr>
+<tr><td><code>echoDebug.sharedDraft()</code></td><td>打开明天的共同行程预填，查看跳转效果</td></tr>
+<tr><td><code>echoDebug.absencePreview(2)</code></td><td>补 2 天他的心情/日程，并补 2 条离线消息</td></tr>
 <tr><td><code>echoDebug.anniversaryPreview('birthday')</code></td><td>预览纪念日贺卡：birthday / together / custom / countdown</td></tr>
 <tr><td><code>echoDebug.anniversaryReminderCheck()</code></td><td>检查 7 / 3 / 1 天纪念日提醒</td></tr>
 <tr><td><code>echoDebug.season('winter')</code></td><td>预览季节粒子：spring / summer / autumn / winter</td></tr>
@@ -324,16 +328,18 @@ echoDebug.letterList()
 echoDebug.letterAuto()
 echoDebug.letterToMe()
 echoDebug.letterReply()
+echoDebug.letterOffline(14)
 </code></pre>
 <ul>
 <li>长按聊天里的文字、图片或歌词卡，点「收藏」，再到后台「书签整理」检查备注是否保存；</li>
 <li>「收信存笺」里可以写新信、回信；寄出后注意弹窗里的回信时间；</li>
-<li><code>letterAuto()</code> 会立刻生成一封他的来信，<code>letterReply()</code> 会把等待中的寄信直接生成回信，方便检查排版。</li>
+<li><code>letterAuto()</code> 会立刻生成一封他的来信，<code>letterReply()</code> 会把等待中的寄信直接生成回信，方便检查排版；</li>
+<li><code>letterOffline(14)</code> 会把自动来信时间拨回 14 天前，再按真实排期补最近 3 封；检查信件日期是否在离开期间，而不是全部显示成今天。</li>
 </ul>
 <h3>版本显示</h3>
 <pre><code class="language-js">echoDebug.version()
 </code></pre>
-<p>数据管理页最上方也会显示「上次更新」，格式例如 <code>26.12.02 - 18.8</code>。如果页面显示的不是 <code>version.js</code> 里的最新值，先强制刷新页面。</p>
+<p>数据管理页最上方也会显示「上次更新」，格式例如 <code>26.12.02 - 18.9</code>。如果页面显示的不是 <code>version.js</code> 里的最新值，先强制刷新页面。</p>
 <h3>字卡统计</h3>
 <p>统计现在只认完整字卡文本或 <code>cardId</code>，不再用包含匹配。刷新后如果还看到 <code>好</code>、<code>我</code>，先确认字卡库是否真的有它们：</p>
 <pre><code class="language-js">contents.filter(c => c.type === 'text' && (c.val === '好' || c.val === '我'))
@@ -393,6 +399,43 @@ echoDebug.proactiveChoiceReset()
 <li>进入「自定义回复」后应直接看到「🏷️ 标签」按钮；</li>
 <li>PC 上标签栏支持鼠标滚轮横滑、按住拖动；</li>
 <li>标签管理可以新建、改名、改色、删除；标签行会显示字卡数量。</li>
+</ul>
+<h3>v18.9：共同行程、离线补写、只读手账</h3>
+<h4>共同行程</h4>
+<pre><code class="language-js">echoDebug.sharedInvite()
+echoDebug.sharedDraft()
+</code></pre>
+<ul>
+<li><code>sharedInvite()</code>：立即发一张共同行程邀请卡；点「好呀」会跳转日历并预填日期、时间和事项；</li>
+<li><code>sharedDraft()</code>：不经过卡片，直接打开明天的共同行程预填；</li>
+<li>在日程页点「＋ 安排」，选择「共同」，保存后应单独出现在「♥ 共同」一组，并带玫瑰色和「共同」标记；</li>
+<li>切到极简黑白配色，检查「我」的圆圈仍有深色文字和可见边框，不会融进白底；</li>
+<li>删除任意一边的共同行程，两边应一起消失；</li>
+<li>共同行程快到时间时，聊天引用发送者应为「共同行程」，文案来自 <code>shared_schedule.js</code> 的期待/准备出门句子；不应再额外出现一条「我的日程」聊天引用。</li>
+</ul>
+<h4>离线补写</h4>
+<pre><code class="language-js">echoDebug.absencePreview(2)
+echoDebug.absencePreview(3, 2)
+</code></pre>
+<ul>
+<li>第一个参数是天数，第二个参数是补几条离线消息（默认 2 天、2 条）；</li>
+<li>生成后到日历查看这几天他的心情和日程，再回聊天查看补的消息；</li>
+<li>真实触发条件是离开网站超过 1 小时，并在下次打开后约 4.2 秒执行；纯静态网页关闭时不会真的后台发消息；</li>
+<li>可到聊天设置检查「我不在时他的消息」是否为关闭 / 少 / 正常 / 多。</li>
+</ul>
+<h4>只读心情手账</h4>
+<ul>
+<li>打开未来日期，我的心情和随记应不可编辑；</li>
+<li>打开任意日期，他的心情和随记应始终不可编辑；</li>
+<li>打开今天和之前 6 天，我的心情和随记可以编辑；更早的日期不可编辑；</li>
+<li>心情选择器顺序应为：心动、感动、激动、开心、相思、黏人、害羞、心软……</li>
+</ul>
+<h4>音乐与手机字卡库</h4>
+<ul>
+<li>播放一首未缓存的歌，底部百分比标签应跟着进度条移动；</li>
+<li>手机宽度下，字卡库右下角应展开「标签管理 / 导入字卡 / 新建字卡」；</li>
+<li>表情包网格每张卡高度应一致，不应被拉成长条；</li>
+<li>标签管理每行应显示字卡数量、编辑和删除。</li>
 </ul>
 <h2 id="sec-13">13. 注意事项</h2>
 <ul>

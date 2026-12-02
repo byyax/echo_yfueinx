@@ -205,7 +205,11 @@ function updateMusicBarUI() {
       loadFill.classList.add('indeterminate');
     }
   }
-  if (loadLabel) loadLabel.textContent = musicLoadProgress >= 0 ? `${musicLoadProgress}%` : '加载中';
+  if (loadLabel) {
+    loadLabel.textContent = musicLoadProgress >= 0 ? `${musicLoadProgress}%` : '加载中';
+    const pos = musicLoadProgress >= 0 ? Math.max(6, Math.min(94, musicLoadProgress)) : 50;
+    loadLabel.style.left = pos + '%';
+  }
 }
 
 // ===== 歌词 =====

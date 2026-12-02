@@ -1,11 +1,13 @@
 // ===== 信箱 =====
 // 信件只存文字；正文由文字字卡库抽取，称呼/开头/落款使用固定格式。
+// 自动来信按真实时间排期；网站没开时，下次打开会补上错过的信（最多最近 3 封）。
 const LETTERS_KEY = 'echo_letters';
 const LETTER_META_KEY = 'echo_letter_meta';
 const LETTER_REPLY_MIN_H = 12;
 const LETTER_REPLY_MAX_H = 17;
 const LETTER_AUTO_MIN_DAYS = 3;
 const LETTER_AUTO_MAX_DAYS = 7;
+const LETTER_AUTO_MAX_CATCHUP = 3;
 
 let letters = [];
 let letterMeta = { nextAutoAt: 0 };
@@ -123,15 +125,21 @@ function nextLetterReplyAt() {
   return Date.now() + min + Math.random() * (max - min);
 }
 
-function nextAutoLetterAt() {
+function nextAutoLetterAtFrom(base) {
   const day = 24 * 60 * 60 * 1000;
-  return Date.now() + (LETTER_AUTO_MIN_DAYS + Math.random() * (LETTER_AUTO_MAX_DAYS - LETTER_AUTO_MIN_DAYS)) * day;
+  const from = Number(base) > 0 ? Number(base) : Date.now();
+  return from + (LETTER_AUTO_MIN_DAYS + Math.random() * (LETTER_AUTO_MAX_DAYS - LETTER_AUTO_MIN_DAYS)) * day;
+}
+
+function nextAutoLetterAt() {
+  return nextAutoLetterAtFrom(Date.now());
 }
 
 function createIncomingLetter(opts = {}) {
   const body = opts.body || letterBodyFromCards();
   if (!body) return null;
   const now = Date.now();
+  const createdAt = Number(opts.createdAt) > 0 ? Number(opts.createdAt) : now;
   const letter = {
     id: 'letter_' + now + '_' + Math.random().toString(36).slice(2, 7),
     from: 'him',
@@ -139,8 +147,8 @@ function createIncomingLetter(opts = {}) {
     opening: opts.opening || LETTER_OPENINGS[Math.floor(Math.random() * LETTER_OPENINGS.length)],
     body,
     signature: opts.signature || randomLetterName(hisLetterNames(), '我'),
-    dateText: formatLetterDate(now),
-    createdAt: now,
+    dateText: formatLetterDate(createdAt),
+    createdAt,
     read: false,
     auto: !!opts.auto,
     replyTo: opts.replyTo || null
@@ -209,17 +217,32 @@ function checkLetters() {
   });
 
   // 他自动寄信；即使有未读信也可以继续收到。
+  // 没开网站时不能真的后台跑，所以下次打开时按错过的时间补；一次最多补 3 封，
+  // 避免离开很久后一打开就收到一整摞信。
   if (!letterMeta.nextAutoAt) {
     letterMeta.nextAutoAt = nextAutoLetterAt();
     changed = true;
   } else if (now >= letterMeta.nextAutoAt) {
-    const incoming = createIncomingLetter({ auto: true });
-    if (incoming) {
-      changed = true;
+    // 先把错过的排期都算出来，只补最近 3 封；离开很久时不会先补最早那几封。
+    const missed = [];
+    let scheduled = letterMeta.nextAutoAt;
+    for (let guard = 0; scheduled <= now && guard < 500; guard++) {
+      missed.push(scheduled);
+      scheduled = nextAutoLetterAtFrom(scheduled);
+    }
+    const chosen = missed.slice(-LETTER_AUTO_MAX_CATCHUP);
+    let next = chosen.length ? nextAutoLetterAtFrom(chosen[chosen.length - 1]) : scheduled;
+    if (next <= now) next = nextAutoLetterAt();
+    letterMeta.nextAutoAt = next;
+    changed = true;
+    for (const scheduledAt of chosen) {
+      const incoming = createIncomingLetter({ auto: true, createdAt: scheduledAt });
+      if (!incoming) {
+        letterMeta.nextAutoAt = nextAutoLetterAt();
+        break;
+      }
       showLetterNotice(incoming.id);
     }
-    letterMeta.nextAutoAt = nextAutoLetterAt();
-    changed = true;
   }
 
   if (changed) {

@@ -27,6 +27,7 @@
       ['echoDebug.letterReply()', '立即生成一封等待中的回信'],
       ['echoDebug.letterAuto()', '立即让他主动寄一封信'],
       ['echoDebug.letterToMe()', '同 letterAuto，让他给你写信'],
+      ['echoDebug.letterOffline(14)', '模拟离开 14 天，补上错过的主动来信'],
       ['echoDebug.letterList()', '查看信件状态'],
       ['echoDebug.gameInvite()', '让他发一张小游戏邀请'],
       ['echoDebug.game("guess")', '直接打开小游戏（guess / rps）'],
@@ -45,6 +46,10 @@
       ['echoDebug.proactiveChoice("food_dinner")', '让他立即发一张主动选择卡；不填 id 就随机'],
       ['echoDebug.proactiveChoiceList()', '查看主动选择题库'],
       ['echoDebug.proactiveChoiceReset()', '清除主动选择的当天和 18 小时间隔限制'],
+      ['echoDebug.sharedInvite()', '立即发一张共同行程邀请卡'],
+      ['echoDebug.sharedDraft()', '打开明天的共同行程预填，方便看跳转效果'],
+      ['echoDebug.sharedComplete()', '检查已结束的共同行程并提升正向情绪权重'],
+      ['echoDebug.absencePreview(2)', '补 2 天他的心情/日程，并补 2 条离线消息'],
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
       ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
@@ -92,6 +97,18 @@
     return msg;
   };
   E.letterToMe = function () { return E.letterAuto(); };
+  E.letterOffline = function (days) {
+    if (typeof checkLetters !== 'function' || typeof letterMeta === 'undefined') return 'letters.js 没有加载';
+    const n = Math.max(1, Math.min(60, Number(days) || 14));
+    const beforeIds = new Set(letters.filter(l => l.auto).map(l => l.id));
+    letterMeta.nextAutoAt = Date.now() - n * 86400000;
+    if (typeof saveLetters === 'function') saveLetters();
+    checkLetters();
+    if (typeof renderLettersPage === 'function') renderLettersPage();
+    const added = letters.filter(l => l.auto && !beforeIds.has(l.id));
+    const dates = added.slice(0, 3).map(l => l.dateText);
+    return `已模拟离开 ${n} 天，补了 ${added.length} 封主动来信${dates.length ? '：' + dates.join(' / ') : ''}`;
+  };
 
   E.gameInvite = function () {
     try { localStorage.removeItem('echo_last_game_invite_at'); } catch (e) {}
@@ -245,9 +262,11 @@
       id: item.id,
       category: item.category,
       title: item.title,
-      options: item.options
-        ? item.options.map(opt => opt.text).join(' / ')
-        : `从 ${item.optionsFrom} 随机抽 ${item.minOptions || 2}-${item.maxOptions || 4} 个`
+      options: item.scheduleInvite
+        ? '共同行程邀请卡'
+        : (item.options
+          ? item.options.map(opt => opt.text).join(' / ')
+          : `从 ${item.optionsFrom} 随机抽 ${item.minOptions || 2}-${item.maxOptions || 4} 个`)
     }));
     console.table(rows);
     return rows;
@@ -258,6 +277,36 @@
       localStorage.removeItem('echo_proactive_choice_last_at');
     } catch (e) {}
     return '已清除主动选择的日期和间隔限制，下次打开或等待自动触发时会重新判断';
+  };
+  E.sharedInvite = function () {
+    if (typeof sendSharedScheduleInvite !== 'function') return 'shared_schedule.js 没有加载';
+    if (!sendSharedScheduleInvite()) return '共同行程邀请没有发出去';
+    if (typeof switchPage === 'function') switchPage('pageChat');
+    return '已发来一张共同行程邀请卡';
+  };
+  E.sharedDraft = function () {
+    if (typeof openSharedScheduleDraft !== 'function') return 'shared_schedule.js 没有加载';
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    const p = n => String(n).padStart(2, '0');
+    const dateKey = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    openSharedScheduleDraft({ dateKey, time: '19:30', text: '一起吃饭' }, false);
+    return `已打开 ${dateKey} 的共同行程预填`;
+  };
+  E.sharedComplete = function () {
+    if (typeof calendarCheckSharedCompletion !== 'function') return 'calendar.js 没有加载';
+    const n = calendarCheckSharedCompletion();
+    return n ? `已检查 ${n} 个完成的共同行程，正向情绪权重已提高` : '没有需要结算的共同行程';
+  };
+  E.absencePreview = function (days, count) {
+    const n = Math.max(0, Math.min(7, Number(days) == null ? 2 : Number(days) || 0));
+    const c = Math.max(0, Math.min(5, Number(count) == null ? 2 : Number(count) || 0));
+    if (typeof absenceFillCalendar === 'function') {
+      absenceFillCalendar(Date.now() - n * 86400000, Date.now());
+    }
+    if (c && typeof absenceSendMessages === 'function') absenceSendMessages(c);
+    if (typeof switchPage === 'function') switchPage('pageChat');
+    return `已补 ${n} 天他的心情/日程，并补 ${c} 条离线消息`;
   };
   E.anniversaryPreview = function (kind) {
     if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);

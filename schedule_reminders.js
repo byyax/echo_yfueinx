@@ -41,14 +41,21 @@ function scheduleChatPick(lines) {
   return lines[Math.floor(Math.random() * lines.length)] || '';
 }
 
-function scheduleChatQuote(sender, time, text, side) {
+function scheduleChatQuote(sender, time, text, side, endTime, endDate) {
+  const range = time
+    ? (typeof calendarPlanTimeLabel === 'function'
+      ? calendarPlanTimeLabel(time, endTime, endDate)
+      : (endTime && endTime !== time ? `${time}–${endTime}` : time))
+    : '';
   return {
     sender,
-    text: `${time || ''} ${text || ''}`.trim(),
+    text: `${range} ${text || ''}`.trim(),
     time: Date.now(),
     kind: 'schedule',
-    scheduleSide: side === 'me' ? 'me' : 'his',
+    scheduleSide: side === 'me' ? 'me' : (side === 'shared' ? 'shared' : 'his'),
     scheduleTime: time || '',
+    scheduleEndTime: endTime || '',
+    scheduleEndDate: endDate || '',
     scheduleTitle: text || ''
   };
 }
@@ -58,7 +65,7 @@ function sendMyScheduleChatReminder(dayKey, ev, force) {
   const key = scheduleChatEventKey('me', dayKey, ev);
   if (!force && scheduleChatSeen(key)) return false;
   const line = scheduleChatPick(MY_SCHEDULE_REMINDER_LINES);
-  sendMessage({ val: line }, 'text', false, scheduleChatQuote('我的日程', ev.time, ev.text, 'me'));
+  sendMessage({ val: line }, 'text', false, scheduleChatQuote('我的日程', ev.time, ev.text, 'me', ev.endTime, ev.endDate));
   scheduleChatMark(key);
   return true;
 }
@@ -70,11 +77,13 @@ function sendHisScheduleChatReminder(dayKey, ev, force) {
   const kind = typeof hisScheduleKind === 'function' ? hisScheduleKind(ev) : (ev.kind || ev.type || 'default');
   const transport = typeof hisScheduleTransport === 'function' ? hisScheduleTransport(ev) : (ev.transport || '');
   const transportPool = HIS_TRANSPORT_REMINDER_LINES[transport];
-  const pool = (kind === 'trip' || kind === 'travel') && transportPool
-    ? transportPool
-    : (HIS_SCHEDULE_REMINDER_LINES[kind] || HIS_SCHEDULE_REMINDER_LINES.default);
+  const pool = ev.shared && typeof SHARED_SCHEDULE_REMINDER_LINES !== 'undefined'
+    ? SHARED_SCHEDULE_REMINDER_LINES
+    : ((kind === 'trip' || kind === 'travel') && transportPool
+      ? transportPool
+      : (HIS_SCHEDULE_REMINDER_LINES[kind] || HIS_SCHEDULE_REMINDER_LINES.default));
   const line = scheduleChatPick(pool);
-  sendMessage({ val: line }, 'text', false, scheduleChatQuote('他的日程', ev.time, ev.title, 'his'));
+  sendMessage({ val: line }, 'text', false, scheduleChatQuote(ev.shared ? '共同行程' : '他的日程', ev.time, ev.title, ev.shared ? 'shared' : 'his', ev.endTime, ev.endDate));
   scheduleChatMark(key);
   return true;
 }
@@ -93,7 +102,7 @@ function checkScheduleChatReminders() {
   const nowMin = now.getHours() * 60 + now.getMinutes();
 
   (Array.isArray(day.events) ? day.events : []).forEach(ev => {
-    if (!ev || ev.done) return;
+    if (!ev || ev.done || ev.shared || ev.owner === 'both') return;
     const start = scheduleChatMinutes(ev.time);
     if (start < 0) return;
     const diff = start - nowMin;

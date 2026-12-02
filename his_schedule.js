@@ -40,6 +40,7 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '14:00', title: '把车送去保养', type: 'personal', icon: '🚗', weight: 1 },
   { time: '09:30', title: '去签证中心', type: 'personal', icon: '🛂', days: 'weekday', weight: 1 },
   { time: '16:00', title: '理疗预约', type: 'personal', icon: '🧘', weight: 1 },
+  { time: '15:00', title: '去理发', type: 'personal', icon: '💈', weight: 1 },
   { time: '15:00', title: '去取改好的衣服', type: 'personal', icon: '🧵', weight: 1 },
 
   // 休闲：不是日常健身，而是和朋友约好的活动。
@@ -51,6 +52,8 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '15:00', title: '去书店待一会儿', type: 'leisure', icon: '📚', days: 'weekend', weight: 1 },
 
   // 少数提前一周定下来的远行。
+  { time: '14:00', title: '临时出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, urgent: true, weight: 1 },
+  { time: '09:00', title: '临时出差 · 去上海', type: 'trip', icon: '✈️', rare: true, urgent: true, weight: 1 },
   { time: '08:30', title: '出差 · 去上海', type: 'trip', icon: '✈️', rare: true, weight: 1 },
   { time: '09:00', title: '出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, weight: 1 },
   { time: '07:50', title: '出差 · 去北京', type: 'trip', icon: '✈️', rare: true, weight: 1 },
@@ -60,6 +63,100 @@ const HIS_SCHEDULE_LIBRARY = [
 ];
 
 const HIS_SCHEDULE_RAIN = ['rain', 'thunderstorm', 'snow', 'sleet'];
+const HIS_SCHEDULE_END_CHANCE = 0.7;
+
+// 预计时长：同一天的事写结束时间，出差/旅行写结束日期。
+// 值可以是 [最少分钟, 最多分钟]，也可以是 { days: [最少天, 最多天] }。
+const HIS_SCHEDULE_DURATION_BY_TITLE = {
+  '集团周会': [60, 90],
+  '项目进度汇报': [90, 120],
+  '和合作方碰面': [60, 90],
+  '客户饭局': [120, 180],
+  '去新项目现场看看': [120, 180],
+  '季度复盘会': [90, 120],
+  '集团临时会议': [60, 90],
+  '和供应商吃饭': [120, 180],
+  '面试项目负责人': [60, 90],
+  '去店里看新一季陈列': [90, 150],
+  '回家吃家宴': [150, 180],
+  '陪长辈吃饭': [120, 180],
+  '家族聚会': [180, 240],
+  '陪母亲去趟画廊': [120, 180],
+  '朋友生日局': [180, 240],
+  '朋友婚礼': [180, 240],
+  '画展预展': [120, 180],
+  '拍卖预展': [120, 180],
+  '私人俱乐部小聚': [150, 210],
+  '去看球赛': [120, 180],
+  '朋友新店开业': [120, 180],
+  '和大学同学吃饭': [90, 150],
+  '朋友组的局': [180, 240],
+  '体检': [90, 120],
+  '牙医复诊': [45, 60],
+  '去试西装': [60, 90],
+  '把车送去保养': [90, 120],
+  '去签证中心': [90, 120],
+  '理疗预约': [90, 120],
+  '去理发': [60, 90],
+  '去取改好的衣服': [30, 45],
+  '电影点映': [120, 150],
+  '去看演出': [120, 150],
+  '和朋友去打球': [90, 120],
+  '和朋友去攀岩': [90, 120],
+  '去逛家居店': [90, 150],
+  '去书店待一会儿': [60, 120],
+  '临时出差 · 去深圳': { days: [1, 2] },
+  '临时出差 · 去上海': { days: [1, 2] },
+  '出差 · 去上海': { days: [2, 3] },
+  '出差 · 去深圳': { days: [2, 3] },
+  '出差 · 去北京': { days: [2, 3] },
+  '短途旅行 · 去杭州': { days: [2, 3] },
+  '自驾去周边住一晚': { days: [2, 2] },
+  '去外地参加朋友婚礼': { days: [2, 2] }
+};
+const HIS_SCHEDULE_DURATION_BY_TYPE = {
+  work: [60, 120],
+  family: [120, 180],
+  social: [150, 240],
+  personal: [60, 120],
+  leisure: [90, 180],
+  sport: [90, 120],
+  trip: { days: [1, 2] },
+  travel: { days: [2, 4] }
+};
+
+function hsAddMinutes(time, minutes) {
+  const match = String(time || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return '';
+  const raw = Number(match[1]) * 60 + Number(match[2]) + minutes;
+  const total = Math.min(23 * 60 + 55, Math.max(0, Math.round(raw / 5) * 5));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function hsDateKeyAfter(key, days) {
+  const parts = String(key || '').split('-').map(Number);
+  const d = new Date(parts[0], (parts[1] || 1) - 1, parts[2] || 1);
+  d.setDate(d.getDate() + days);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function hsEstimateSpan(item, key) {
+  let rule = HIS_SCHEDULE_DURATION_BY_TITLE[item.title] || HIS_SCHEDULE_DURATION_BY_TYPE[item.type];
+  if (!rule) return {};
+  if (Math.random() > HIS_SCHEDULE_END_CHANCE) return {};
+  if (Array.isArray(rule)) {
+    const [min, max] = rule;
+    const minutes = min + Math.floor(Math.random() * (max - min + 1));
+    return { endTime: hsAddMinutes(item.time, minutes) };
+  }
+  if (rule.days) {
+    const [min, max] = rule.days;
+    const days = min + Math.floor(Math.random() * (max - min + 1));
+    return { endDate: hsDateKeyAfter(key, days), durationDays: days };
+  }
+  return {};
+}
 
 // 给每条日程细分“到底是什么事”，提醒文案才能对得上。
 // 旧存档没有 kind 时，也按标题反查一次。
@@ -93,6 +190,7 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '把车送去保养': 'personal',
   '去签证中心': 'personal',
   '理疗预约': 'personal',
+  '去理发': 'personal',
   '去取改好的衣服': 'personal',
   '电影点映': 'leisure',
   '去看演出': 'leisure',
@@ -103,6 +201,8 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '出差 · 去上海': 'trip',
   '出差 · 去深圳': 'trip',
   '出差 · 去北京': 'trip',
+  '临时出差 · 去深圳': 'trip',
+  '临时出差 · 去上海': 'trip',
   '短途旅行 · 去杭州': 'travel',
   '自驾去周边住一晚': 'travel',
   '去外地参加朋友婚礼': 'social'
@@ -112,6 +212,8 @@ const HIS_SCHEDULE_TRANSPORT_BY_TITLE = {
   '出差 · 去上海': 'flight',
   '出差 · 去深圳': 'flight',
   '出差 · 去北京': 'flight',
+  '临时出差 · 去深圳': 'flight',
+  '临时出差 · 去上海': 'flight',
   '短途旅行 · 去杭州': 'train',
   '自驾去周边住一晚': 'car',
   '去外地参加朋友婚礼': 'train'
@@ -192,15 +294,38 @@ function hsAllowed(item, weekday, wet, lead, recentTitles) {
   if (item.days === 'weekend' && weekday) return false;
   if (item.outdoor && wet) return false;
   if (recentTitles.has(item.title)) return false;
-  // 远行只当作已经定下来的计划，不提前太早出现。
-  if (item.rare && (lead < 0 || lead > 10)) return false;
+  // 普通出差/旅行提前 2～10 天定；临时出差只提前 1～2 天。
+  if (item.rare) {
+    if (item.urgent) return lead >= 1 && lead <= 2;
+    return lead >= 2 && lead <= 10;
+  }
   return true;
 }
 
 function ensureHisSchedule(key, force) {
   const dateKey = key || calendarTodayKey();
   const day = hsEnsureDayRecord(dateKey);
-  if (day.hisScheduleGenerated && !force) return Array.isArray(day.hisSchedule) ? day.hisSchedule : [];
+  if (day.hisScheduleGenerated && !force) {
+    // 旧存档没有预计结束时间：给系统生成的条目补一次，用户自己加的不猜。
+    // 显示与否是随机的，但只判一次，避免每次打开都变。
+    let enriched = false;
+    (Array.isArray(day.hisSchedule) ? day.hisSchedule : []).forEach(ev => {
+      if (!ev || ev.source === 'user' || ev.shared || ev.durationChecked) return;
+      const span = hsEstimateSpan(ev, dateKey);
+      if (span.endTime) ev.endTime = span.endTime; else delete ev.endTime;
+      if (span.endDate) {
+        ev.endDate = span.endDate;
+        ev.durationDays = span.durationDays;
+      } else {
+        delete ev.endDate;
+        delete ev.durationDays;
+      }
+      ev.durationChecked = true;
+      enriched = true;
+    });
+    if (enriched) calendarSave();
+    return Array.isArray(day.hisSchedule) ? day.hisSchedule : [];
+  }
   const date = calendarParseKey(dateKey);
   const dow = date.getDay();
   const weekday = dow > 0 && dow < 6;
@@ -241,15 +366,16 @@ function ensureHisSchedule(key, force) {
   }
 
   day.hisSchedule = picked
-    .map(item => ({
+    .map(item => Object.assign({
       time: item.time,
       title: item.title,
       type: item.type,
       kind: item.kind || HIS_SCHEDULE_KIND_BY_TITLE[item.title] || item.type,
       transport: item.transport || HIS_SCHEDULE_TRANSPORT_BY_TITLE[item.title] || '',
       icon: item.icon,
-      rare: !!item.rare
-    }))
+      rare: !!item.rare,
+      durationChecked: true
+    }, hsEstimateSpan(item, dateKey)))
     .sort((a, b) => hsTimeMinutes(a.time) - hsTimeMinutes(b.time));
   day.hisScheduleGenerated = true;
   day.hisScheduleAt = Date.now();

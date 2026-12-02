@@ -656,10 +656,13 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
     if (content.quote) {
       const quoteDiv = document.createElement('div');
       if (content.quote.kind === 'schedule') {
-        const mine = content.quote.scheduleSide === 'me';
-        quoteDiv.className = 'quote-box quote-schedule' + (mine ? ' mine' : ' his');
-        quoteDiv.innerHTML = `<span class="quote-schedule-icon">${mine ? '🗓️' : '📅'}</span><span class="quote-schedule-copy"><small></small><b></b></span><span class="quote-schedule-arrow">›</span>`;
-        quoteDiv.querySelector('small').textContent = content.quote.sender || (mine ? '我的日程' : '他的日程');
+        const side = (content.quote.scheduleSide === 'shared' || content.quote.sender === '共同行程')
+          ? 'shared'
+          : (content.quote.scheduleSide === 'me' ? 'me' : 'his');
+        const mine = side === 'me';
+        quoteDiv.className = 'quote-box quote-schedule ' + (side === 'me' ? 'mine' : side);
+        quoteDiv.innerHTML = `<span class="quote-schedule-icon">${side === 'me' ? '🗓️' : (side === 'shared' ? '♥' : '📅')}</span><span class="quote-schedule-copy"><small></small><b></b></span><span class="quote-schedule-arrow">›</span>`;
+        quoteDiv.querySelector('small').textContent = content.quote.sender || (mine ? '我的日程' : (side === 'shared' ? '共同行程' : '他的日程'));
         quoteDiv.querySelector('b').textContent = content.quote.text || '';
         const openSchedule = (e) => {
           e.stopPropagation();
@@ -786,10 +789,10 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       if (type === 'choice') {
         const opts = content.options || [];
         const pickN = Math.min(Math.max(1, content.pickCount || 1), opts.length || 1);
-        icon = '☑️';
+        icon = content.scheduleInvite ? '🗓️' : '☑️';
         title = content.title || '帮我选一下';
         colorClass = 'choice';
-        subTitle = `${opts.length}选${pickN}`;
+        subTitle = content.scheduleInvite ? '共同行程邀请' : `${opts.length}选${pickN}`;
       }
       if (type === 'gameinvite') {
         icon = '🎲';
@@ -885,6 +888,15 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         });
         const bottomEl = bodyDiv.querySelector('.card-bottom');
         if (bottomEl) bodyDiv.insertBefore(optsBox, bottomEl); else bodyDiv.appendChild(optsBox);
+        if (!isMe && content.scheduleInvite) {
+          const inv = content.scheduleInvite;
+          const preview = document.createElement('div');
+          preview.className = 'choice-schedule-preview';
+          preview.innerHTML = '<span class="choice-schedule-preview-icon">🗓️</span><span class="choice-schedule-preview-copy"><small>共同行程</small><b></b></span>';
+          const copy = preview.querySelector('b');
+          if (copy) copy.textContent = `${inv.dateLabel || inv.dateKey || ''} ${inv.timeLabel || inv.time || ''} · ${inv.text || ''}`.trim();
+          bodyDiv.insertBefore(preview, optsBox);
+        }
         const refreshChoiceBottom = () => {
           if (!bottomEl) return;
           const hasChoice = Array.isArray(content.chosen) && content.chosen.length > 0;

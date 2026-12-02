@@ -194,6 +194,17 @@ function boostMood(tier, mul, ms) {
   refreshMood(true);
 }
 
+// 共同行程完成后用：平静及以上的正向情绪一起加权，不立刻强制切换。
+const MOOD_POSITIVE_TIERS = [
+  'intimate', 'touched', 'excited', 'happy', 'lovesick', 'clingy', 'shy', 'soft',
+  'proud', 'playful', 'eager', 'waiting', 'lonely', 'amused', 'relieved', 'content', 'calm'
+];
+
+function boostPositiveMoods(mul, ms) {
+  MOOD_POSITIVE_TIERS.forEach(tier => boostMoodQuiet(tier, mul || 1.15, ms || 15 * 60000));
+}
+window.boostPositiveMoods = boostPositiveMoods;
+
 // 只加权重，不立刻刷新当前情绪；给“拒绝游戏邀请”这类场景用。
 function boostMoodQuiet(tier, mul, ms) {
   if (!MOOD_POOLS[tier]) return;

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261202e">
+    <link rel="stylesheet" href="style.css?v=20261202v189u">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -444,6 +444,7 @@
                 <li><b>回复条数：</b>控制一次回复发送几条消息。</li>
                 <li><b>签名刷新：</b>控制个性签名自动轮换的间隔，最短 15 分钟。</li>
                 <li><b>自动回复：</b>开启后，在设定的无互动时间后主动发来消息；设置为 0 表示关闭。</li>
+                <li><b>我不在时他的消息：</b>可选关闭 / 少 / 正常 / 多。少＝离开 6 小时以上偶尔 1 条；正常＝1～2 小时 1 条、2～6 小时 1～2 条、6 小时以上 2～3 条；多＝1～2 小时 1～2 条、2～6 小时 2～4 条、6 小时以上 4～5 条。不足 1 小时不补，且纯静态网页关闭后不能真的在后台运行。</li>
               </ul>
 
               <h3>3. 显示与外观</h3>
@@ -478,8 +479,8 @@
                 <li>「📥 导入」只追加文字字卡，不会覆盖现有字卡；有分类会自动复用或新建标签，重复文字会跳过。支持 JSON、TXT、CSV；TXT 可写「分类&lt;Tab&gt;内容」或「分类|内容」，CSV 默认分类,内容。</li>
                 <li>「查重」会找出重复的文字字卡，并可选择保留最早的一条。</li>
                 <li>「批量管理」用于多选、移动标签或删除。</li>
-                <li>标签用于区分不同语气或场景，例如日常、亲密、吃醋。点工具栏的「🏷️ 标签」可以新建、改名、改色和删除；标签栏在 PC 上支持鼠标滚轮横滑和按住拖动。</li>
-                <li>手机端的字卡、标签、搜索和工具栏会自动压缩间距，一屏能多看到几张字卡。</li>
+                <li>标签用于区分不同语气或场景，例如日常、亲密、吃醋。点工具栏的「🏷️ 标签」可以新建、改名、改色和删除；标签管理会显示每个标签的字卡数量，标签栏在 PC 上支持鼠标滚轮横滑和按住拖动。</li>
+                <li>手机端右下角是「编辑 / 新建」按钮，展开后可以新建字卡、导入字卡或进入标签管理；标签管理、表情包网格、文件选择和标签下拉框都做了手机排版优化，字卡数量、批量按钮和标签栏不会互相挤压。</li>
               </ul>
               <p>字卡库为空时，会弹出提示并可直接前往「自定义回复」添加字卡，不会发送空白消息。互动和推荐歌曲采用「内置回复 + 字卡」的混合模式：互动五五开，推荐歌曲约 40% 内置、60% 字卡。具体比例见第八节。</p>
             </section>
@@ -492,6 +493,7 @@
                 <li>点击加号面板中的「音乐」只打开播放器，不会自动播放。</li>
                 <li>点击播放按钮播放上一次听的歌曲；点击播放器上的歌名或歌手进入歌单。</li>
                 <li>播放器支持列表循环、单曲循环和随机播放。列表循环到最后一首后会回到第一首。</li>
+                <li>第一次播放会先把整首下载成 Blob，底部显示加载进度条，百分比小标签会跟着进度一起移动。</li>
                 <li>没有音频文件的占位歌曲会标注「暂无音频」，播放时会给出提示。</li>
               </ul>
 
@@ -512,10 +514,10 @@
             <section class="manual-section" id="manual-data">
               <h2>七、数据管理</h2>
               <ul>
-                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.12.02 - 18.8</code>。</li>
+                <li><b>版本：</b>页面顶部显示上次更新日期和版本号，例如 <code>26.12.02 - 18.9</code>。</li>
                 <li><b>占用空间：</b>显示当前浏览器中聊天数据、字卡和图片/语音的大致体积。</li>
                 <li><b>书签整理 / 歌词：</b>长按聊天气泡可以收藏；后台「书签整理」里可以写备注、按类型筛选，文字和歌词卡带双引号装饰。</li>
-                <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；来信时聊天页会浮出黑色提示。</li>
+                <li><b>收信存笺：</b>后台可以写信、回信；寄出后约 12～17 小时收到回信，他也会每 3～7 天自动寄信；没开网站时下次打开会按离开时长补上错过的主动来信，一次最多补最近 3 封；来信时聊天页会浮出黑色提示。</li>
                 <li><b>心情日历：</b>后台可以按月查看和编辑双方心情、随记和单日日程；每天第一次打开会弹一次他的今日心情卡。</li>
                 <li><b>导出与导入：</b>文件模式和文本模式共用一组按钮；可以导出全部数据、全部自定义回复、字卡库、状态库、主字卡、Emoji、表情包、拍一拍、个性签名、对方位置、聊天记录、聊天设置、书签、信件或日历。「自定义回复」默认收起，只显示全部自定义回复和字卡库，点右侧「展开」显示更多分类。字卡库/状态库导入会覆盖对应库；主字卡、Emoji、表情包、拍一拍、个性签名、对方位置导入时会按内容去重追加，不覆盖其他库。操作前建议先备份。</li>
                 <li><b>清理：</b>「清理图片/语音」下面依次是清空收藏、清空信箱、清空日历 / 心情，再下面是清空聊天记录和清空全部数据。清理图片/语音只移除图片和语音，文字消息保留。</li>
@@ -547,8 +549,8 @@
               <ul>
                 <li>后台「心情日历」按月查看；每天可以记录我的心情、对方的心情、随记和当天日程。</li>
                 <li>详情顶部会显示大字日期、天气胶囊和「今天 / 心情记录」标签，下面分「我的心情 / 对方的心情 / 当天日程」三页。</li>
-                <li>心情共 32 种：第一页保留原来的 16 种、四排全部可见；第二页新增 16 种，左右滑动、点下方小圆点或 PC 鼠标滚轮翻页。</li>
-                <li>他的心情和随记每天自动生成一次；天气按季节模拟，不需要联网。</li>
+                <li>心情共 32 种，顺序按心动、感动、激动、开心、相思、黏人、害羞、心软……一直排到烦躁、脆弱；第一页 16 种、四排全部可见，第二页 16 种，左右滑动、点下方小圆点或 PC 鼠标滚轮翻页。</li>
+                <li>他的心情和随记每天自动生成一次，并且始终只读；我的心情只能改今天和之前 6 天，未来和更早的日期只读。天气按季节模拟，不需要联网。</li>
                 <li>每天第一次打开网站会弹一次今日心情卡，随记带前后双引号；调试时可以用 <code>echoDebug.calendarPopup()</code> 强制预览。</li>
                 <li>如果网站开着，我的日程开始前 10 分钟会弹一次提醒卡，同时他会引用「我的日程」在聊天里提醒一句；他的日程开始前 10 分钟会引用「他的日程」，按会议、饭局、回主宅、去机场、上车或开车说。点引用卡可以直接进日程页。</li>
                 <li>日历下半部分可以添加「纪念日 / 倒数日」：生日和倒数日显示距离下一次还有多少天；在一起和其他纪念日大号显示已经过去多少天，并显示「第 N 天」和距离下次还有多久。</li>
@@ -556,8 +558,10 @@
                 <li>添加或编辑纪念日时可以单独勾选「提前 7 / 3 / 1 天提醒」，默认勾选提前 1 天；不想提醒就把三个都取消。</li>
                 <li>纪念日可以选生日、在一起纪念日或其他；当天第一次打开会弹一张专属贺卡，左侧是他的头像和双引号文案，同一天同一项只弹一次。</li>
                 <li>日历下方四个卡片（纪念日 / 日程 / 心情趋势 / 月度小结）改成上方标签 + 左右滑动切换，卡片高度会跟随当前页内容，纪念日多时自动变长；每个卡片仍保留自己的内容。</li>
-                <li>「日程」显示今天起 7 天，按他的安排和我的安排分开；我的安排可以在这里添加，也可以点某一天进详情添加。他的安排只读。</li>
+                <li>「日程」显示今天起 7 天，按「他 / 我 / ♥ 共同」分组；添加时可以选择「我 / 他 / 共同」，共同行程会单独显示在「♥ 共同」一组，并用跟主题融合的玫瑰色标记，底层仍同时写进两边；删除任意一边都会一起删除。他的系统安排只读，你自己加给他或共同的安排可以删除。</li>
                 <li>他会偶尔主动发来选择卡，选项直接展开；点一个就会发送「我选X」，他再回一句。选项会从食物、颜色、礼物等池子里随机抽，不一定固定三个。</li>
+                <li>他偶尔会发共同行程邀请，例如「这周末要不要一起出去走走？」。点「好呀」跳到日历并预填日期、时间和事项，时间仍可修改；点「改个时间」会打开同一张卡但时间留空。快到共同行程时，他会引用「共同行程」说一句期待的话。</li>
+                <li>离开网站超过 1 小时后，下次打开会补上他这段时间的心情、日程和几条消息；补写最多覆盖最近 7 天，不会覆盖已有记录。聊天设置里的「我不在时他的消息」控制频率：少（6 小时以上偶尔 1 条）、正常（1～3 条）、多（2～5 条，离开越久越多）。</li>
                 <li>日历下半部分新增「心情趋势」：可以在 7 天 / 30 天 / 本月、我 / 他之间切换。他的线默认是即时情绪；可以再打开「当日心情」，叠一条更淡的手账线对照波动。我的线只显示手账心情。</li>
                 <li>单击圆点会切换下面的「当日情绪池」，双击圆点会打开详情：他的详情有情绪池前三名和当天手账；我的详情只显示手账心情。点「查看大图」会展开完整纵轴和 emoji。</li>
                 <li>心情手账里他的心情只读；我的心情只能修改今天及之前 6 天，未来和更早的日期只读。</li>
@@ -635,7 +639,7 @@
         <div class="navbar"><button class="back" id="backFromData">‹</button><div class="title">数据管理</div></div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group">
-            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.12.02 - 18.8</span></div>
+            <div class="setting-row"><label>上次更新</label><span id="dataVersion">26.12.02 - 18.9</span></div>
             <div class="setting-row"><label>占用空间</label><span id="dataSize">0 KB</span></div>
             <div class="setting-row"><label>聊天记录存储</label><span id="dataStorageMode">IndexedDB</span></div>
             <div class="setting-row"><label>聊天消息条数</label><span id="dataMsgCount">0 条</span></div>
@@ -807,20 +811,25 @@
             <button class="btn-dup" id="checkDuplicateBtn" title="字卡查重">✨ 查重</button>
           </div>
           <div class="ops">
-            <button class="btn-plain" id="importCardsBtn" style="display:none;" title="只导入文字字卡，不覆盖现有字卡">📥 导入</button>
             <button class="btn-plain primary" id="batchToggleBtn">批量管理</button>
             <div id="batchActions" style="display:none; gap:8px; align-items:center;">
               <button class="btn-plain" id="selectAllBtn">全选</button>
               <button class="btn-del" id="batchDeleteBtn">删除</button>
               <button class="btn-plain" id="batchMoveBtn" style="color:#1890ff;">移动</button>
             </div>
-            <button class="btn-plain" id="openTagManagerBtn" style="display:none;">🏷️ 标签</button>
             <span id="countLabel" style="font-size:13px; color:#888; margin-left:auto; white-space:nowrap;"></span>
           </div>
         </div>
         <div class="card-list" id="cardList"></div>
         <input type="file" id="importCardsInput" accept=".json,.txt,.csv,.tsv,application/json,text/plain,text/csv" style="display:none">
-        <button id="openAddModal" class="fab-btn">＋ 新建</button>
+        <div class="card-fab-wrap" id="cardFabWrap">
+          <div class="card-fab-menu" id="cardFabMenu" hidden>
+            <button type="button" data-fab-action="tags"><span>🏷️</span>标签管理</button>
+            <button type="button" data-fab-action="import"><span>📥</span>导入字卡</button>
+            <button type="button" data-fab-action="new"><span>＋</span>新建字卡</button>
+          </div>
+          <button id="openAddModal" class="fab-btn card-fab-main" type="button">✎ 编辑</button>
+        </div>
       </div>
 
       <!-- 聊天记录 -->
@@ -1114,6 +1123,16 @@
               <label>自动回复条数: <span id="autoReplyCountText" class="highlight-text">1 条</span></label>
               <input type="range" id="setAutoReplyCount" min="1" max="5" step="1">
             </div>
+            <div class="setting-row">
+              <label>我不在时他的消息</label>
+              <select id="setAbsenceMsg" class="custom-select" style="width:130px;">
+                <option value="off">关闭</option>
+                <option value="low">少</option>
+                <option value="normal">正常</option>
+                <option value="high">多</option>
+              </select>
+            </div>
+            <p class="setting-help">少：离开 6 小时以上偶尔 1 条；正常：1～2 小时 1 条，2～6 小时 1～2 条，6 小时以上 2～3 条；多：1～2 小时 1～2 条，2～6 小时 2～4 条，6 小时以上 4～5 条。不足 1 小时不补。</p>
           </div>
         </div>
       </div>
@@ -1212,7 +1231,13 @@
                 <div class="calendar-event-group-head"><span>我的安排</span></div>
                 <div class="calendar-events" id="calendarEvents"></div>
                 <div class="calendar-event-add">
-                  <input type="time" id="calendarEventTime">
+                  <select id="calendarEventOwner" class="calendar-event-owner">
+                    <option value="me">我</option>
+                    <option value="him">他</option>
+                    <option value="both">共同</option>
+                  </select>
+                  <input type="time" id="calendarEventTime" title="开始时间">
+                  <input type="time" id="calendarEventEndTime" title="预计结束（可不填）">
                   <input type="text" id="calendarEventText" placeholder="要做什么？">
                   <button class="btn-small-outline primary" id="calendarAddEvent">添加</button>
                 </div>
@@ -1754,41 +1779,51 @@
       </div>
       <button id="letterNoticeView">查看</button>
     </div>
+    <div class="letter-notice" id="sharedScheduleNotice">
+      <div class="letter-notice-icon">🗓️</div>
+      <div class="letter-notice-copy">
+        <strong>共同行程已添加</strong>
+        <span id="sharedScheduleNoticeText"></span>
+      </div>
+      <button id="sharedScheduleNoticeView">查看</button>
+    </div>
 
-    <script src="data.js?v=20261130ah"></script>
-    <script src="version.js?v=20261202v"></script>
-    <script src="favorites.js?v=20261130ah"></script>
-    <script src="letters.js?v=20261130ah"></script>
-    <script src="interact_result_replies.js?v=20261128a"></script>
+    <script src="data.js?v=20261202v189u"></script>
+    <script src="version.js?v=20261202v189u"></script>
+    <script src="favorites.js?v=20261202v189u"></script>
+    <script src="letters.js?v=20261202v189u"></script>
+    <script src="interact_result_replies.js?v=20261202v189u"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261128a"></script>
-    <script src="chat_core.js?v=20261202g"></script>
-    <script src="game_result_replies.js?v=20261130ah"></script>
-    <script src="chat_games.js?v=20261130ah"></script>
+    <script src="chat_images.js?v=20261202v189u"></script>
+    <script src="chat_core.js?v=20261202v189u"></script>
+    <script src="game_result_replies.js?v=20261202v189u"></script>
+    <script src="chat_games.js?v=20261202v189u"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
     <script src="chat_choice.js"></script>
-    <script src="choice_pool.js?v=20261201j"></script>
-    <script src="chat_choice_proactive.js?v=20261202g"></script>
-    <script src="chat_call.js?v=20261130ah"></script>
+    <script src="choice_pool.js?v=20261202v189u"></script>
+    <script src="chat_choice_proactive.js?v=20261202v189u"></script>
+    <script src="chat_call.js?v=20261202v189u"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261202c"></script>
-    <script src="manage_settings.js?v=20261130ah"></script>
-    <script src="manage_history.js?v=20261130ah"></script>
-    <script src="manage_data.js?v=20261201m"></script>
-    <script src="music_lyrics.js?v=20261202a"></script>
-    <script src="share_songs.js?v=20261128a"></script>
-    <script src="chat_music.js?v=20261202a"></script>
+    <script src="manage_cards.js?v=20261202v189u"></script>
+    <script src="manage_settings.js?v=20261202v189u"></script>
+    <script src="manage_history.js?v=20261202v189u"></script>
+    <script src="manage_data.js?v=20261202v189u"></script>
+    <script src="music_lyrics.js?v=20261202v189u"></script>
+    <script src="share_songs.js?v=20261202v189u"></script>
+    <script src="chat_music.js?v=20261202v189u"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261130ah"></script>
-    <script src="chat_mood.js?v=20261130ah"></script>
-    <script src="calendar.js?v=20261201d"></script>
-    <script src="his_schedule.js?v=20261201k"></script>
-    <script src="schedule_lines.js?v=20261201k"></script>
-    <script src="schedule_reminders.js?v=20261201k"></script>
-    <script src="router.js?v=20261130ah"></script>
-    <script src="debug_tools.js?v=20261202g"></script>
+    <script src="mood_pools.js?v=20261202v189u"></script>
+    <script src="chat_mood.js?v=20261202v189u"></script>
+    <script src="calendar.js?v=20261202v189u"></script>
+    <script src="his_schedule.js?v=20261202v189u"></script>
+    <script src="schedule_lines.js?v=20261202v189u"></script>
+    <script src="shared_schedule.js?v=20261202v189u"></script>
+    <script src="schedule_reminders.js?v=20261202v189u"></script>
+    <script src="offline_absence.js?v=20261202v189u"></script>
+    <script src="router.js?v=20261202v189u"></script>
+    <script src="debug_tools.js?v=20261202v189u"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

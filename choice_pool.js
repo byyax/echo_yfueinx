@@ -199,6 +199,13 @@ const PROACTIVE_CHOICE_POOL = [
     minOptions: 2,
     maxOptions: 3
   },
+  {
+    id: 'shared_weekend',
+    category: '共同行程',
+    weight: 2,
+    scheduleInvite: true,
+    title: '这周末要不要一起出去走走？'
+  },
 
   // 周末 / 短途
   {

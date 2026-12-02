@@ -209,6 +209,7 @@ if (chatSettings.replyCount === undefined) chatSettings.replyCount = 1;
 if (chatSettings.sigTimer === undefined || chatSettings.sigTimer < 15) chatSettings.sigTimer = 15;
 if (chatSettings.autoReplyTime === undefined) chatSettings.autoReplyTime = 0;
 if (chatSettings.autoReplyCount === undefined) chatSettings.autoReplyCount = 1;
+if (chatSettings.absenceMsg === undefined) chatSettings.absenceMsg = 'low';
 if (chatSettings.moodEnabled === undefined) chatSettings.moodEnabled = true;
 if (chatSettings.decorations === undefined) chatSettings.decorations = true;
 if (chatSettings.animations === undefined) chatSettings.animations = true;

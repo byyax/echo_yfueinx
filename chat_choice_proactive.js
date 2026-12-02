@@ -115,6 +115,15 @@ function sendProactiveChoice(force, choiceId) {
     ? PROACTIVE_CHOICE_POOL.find(x => x.id === choiceId)
     : proactiveChoicePick();
   if (!item) return null;
+  if (item.scheduleInvite) {
+    if (typeof sendSharedScheduleInvite !== 'function' || !sendSharedScheduleInvite()) return null;
+    try {
+      localStorage.setItem(PROACTIVE_CHOICE_DATE_KEY, proactiveChoiceToday());
+      localStorage.setItem(PROACTIVE_CHOICE_LAST_KEY, String(Date.now()));
+    } catch (e) {}
+    proactiveChoiceRemember(item.id);
+    return item;
+  }
   const options = buildProactiveOptions(item);
   if (!options.length) return null;
   try {
@@ -148,7 +157,7 @@ function handleIncomingChoicePick(content, opt, msgTime) {
   if (content.__choiceAnswered) return;
   content.__choiceAnswered = true;
   const chosen = [{ text: opt.text }];
-  const myText = typeof choiceReplyText === 'function' ? choiceReplyText(chosen) : ('我选' + opt.text);
+  const myText = opt.myText || (typeof choiceReplyText === 'function' ? choiceReplyText(chosen) : ('我选' + opt.text));
   sendMessage({ val: myText }, 'text', true);
   const reply = opt.reply || '好，听你的。';
   const think = () => {
@@ -156,7 +165,10 @@ function handleIncomingChoicePick(content, opt, msgTime) {
     setTimeout(() => {
       if (typeof hideTypingIndicator === 'function') hideTypingIndicator();
       sendMessage({ val: reply }, 'text', false);
-    }, 900 + Math.random() * 900);
+      if (content.scheduleInvite && typeof handleSharedScheduleInviteChoice === 'function') {
+        handleSharedScheduleInviteChoice(content.scheduleInvite, opt);
+      }
+    }, 700 + Math.random() * 700);
   };
   if (typeof whenOtherOnline === 'function') whenOtherOnline(think);
   else think();

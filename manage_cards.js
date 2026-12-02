@@ -263,6 +263,7 @@ function refreshCardsUI() {
     if (tagBarEl) tagBarEl.style.display = currentLib === 'text' ? 'flex' : 'none';
     const tagManagerBtn = document.getElementById('openTagManagerBtn');
     if (tagManagerBtn) tagManagerBtn.style.display = currentLib === 'text' ? 'inline-block' : 'none';
+    if (typeof updateCardFab === 'function') updateCardFab();
     if (currentLib === 'text' && tagBarEl) {
       tagBarEl.innerHTML = `<div class="tag-item ${currentTagId === 'all' ? 'active' : ''}" onclick="currentTagId='all'; refreshCardsUI();">全部</div>`;
       tags.forEach(tag => {
@@ -389,9 +390,11 @@ function updateAddModalHint() {
   }
 }
 
-document.getElementById('openAddModal').onclick = () => {
+function openAddModalForCurrentLib() {
   editingItemId = null; document.getElementById('editItemId').value = '';
-  const amt = document.getElementById('addModalTitle'); amt.textContent = `添加 ${currentLib === 'text' ? '字卡' : currentLib}`;
+  const titles = { text: '字卡', emoji: 'Emoji', image: '表情包', pat: '拍一拍', signature: '个性签名', location: '对方位置' };
+  const amt = document.getElementById('addModalTitle');
+  amt.textContent = `添加 ${titles[currentLib] || '内容'}`;
   const taa = document.getElementById('textAddArea'); taa.style.display = currentLib === 'image' ? 'none' : 'block';
   const saa = document.getElementById('stickerAddArea'); saa.style.display = currentLib === 'image' ? 'block' : 'none';
   const textarea = document.getElementById('newCardsText'); textarea.value = '';
@@ -399,12 +402,83 @@ document.getElementById('openAddModal').onclick = () => {
   const addTagRow = document.getElementById('addTagRow');
   if (addTagRow) addTagRow.style.display = (currentLib === 'text') ? 'flex' : 'none';
 
-  if(currentLib === 'pat') textarea.placeholder = '格式：动作，用 [我] 和 [他] 代替。\n例如：捏了捏[我]的脸';
-  else if(currentLib === 'signature') textarea.placeholder = '一行一条签名，后台会自动轮换';
+  if (currentLib === 'pat') textarea.placeholder = '格式：动作，用 [我] 和 [他] 代替。\n例如：捏了捏[我]的脸';
+  else if (currentLib === 'signature') textarea.placeholder = '一行一条签名，后台会自动轮换';
+  else if (currentLib === 'location') textarea.placeholder = '一行一条位置';
+  else if (currentLib === 'emoji') textarea.placeholder = '一行一个 Emoji';
   else textarea.placeholder = '一行一条，自动过滤完全相同的重复项';
   updateAddModalHint();
   document.getElementById('addModal').classList.add('show');
-};
+}
+
+function updateCardFab() {
+  const menu = document.getElementById('cardFabMenu');
+  if (!menu) return;
+  const newBtn = menu.querySelector('[data-fab-action="new"]');
+  const importBtn = menu.querySelector('[data-fab-action="import"]');
+  const tagsBtn = menu.querySelector('[data-fab-action="tags"]');
+  const labels = { text: '新建字卡', emoji: '新建 Emoji', image: '新建表情', pat: '新建拍一拍', signature: '新建签名', location: '新建位置' };
+  const icons = { text: '＋', emoji: '😊', image: '🖼️', pat: '👆', signature: '🖊️', location: '📍' };
+  if (newBtn) newBtn.innerHTML = `<span>${icons[currentLib] || '＋'}</span>${labels[currentLib] || '新建'}`;
+  if (importBtn) importBtn.hidden = currentLib !== 'text';
+  if (tagsBtn) tagsBtn.hidden = currentLib !== 'text';
+}
+
+let cardFabCloseTimer = null;
+function setCardFabOpen(open) {
+  const wrap = document.getElementById('cardFabWrap');
+  const menu = document.getElementById('cardFabMenu');
+  const main = document.getElementById('openAddModal');
+  if (!wrap || !menu || !main) return;
+  wrap.classList.toggle('open', !!open);
+  main.textContent = open ? '✕ 收起' : '✎ 编辑';
+  main.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) {
+    if (cardFabCloseTimer) { clearTimeout(cardFabCloseTimer); cardFabCloseTimer = null; }
+    menu.classList.remove('closing');
+    menu.hidden = false;
+    // 先让浏览器画出收起状态，再加 open，保证展开动画每次都能看到。
+    requestAnimationFrame(() => menu.classList.add('open'));
+  } else {
+    menu.classList.remove('open');
+    menu.classList.add('closing');
+    if (cardFabCloseTimer) clearTimeout(cardFabCloseTimer);
+    cardFabCloseTimer = setTimeout(() => {
+      menu.hidden = true;
+      menu.classList.remove('closing');
+      cardFabCloseTimer = null;
+    }, 440);
+  }
+}
+
+const cardFabMain = document.getElementById('openAddModal');
+if (cardFabMain) {
+  cardFabMain.onclick = (e) => {
+    e.stopPropagation();
+    setCardFabOpen(!document.getElementById('cardFabWrap').classList.contains('open'));
+  };
+}
+const cardFabMenu = document.getElementById('cardFabMenu');
+if (cardFabMenu) {
+  cardFabMenu.onclick = (e) => {
+    const btn = e.target.closest('[data-fab-action]');
+    if (!btn) return;
+    const action = btn.dataset.fabAction;
+    setCardFabOpen(false);
+    if (action === 'new') openAddModalForCurrentLib();
+    else if (action === 'import') {
+      const input = document.getElementById('importCardsInput');
+      if (input) input.click();
+    } else if (action === 'tags') {
+      renderTagManager();
+      const modal = document.getElementById('tagManagerModal');
+      if (modal) modal.classList.add('show');
+    }
+  };
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#cardFabWrap')) setCardFabOpen(false);
+});
 
 function openEditModal(item) {
   editingItemId = item.id; document.getElementById('editItemId').value = item.id;
@@ -688,8 +762,8 @@ function applyTextCardImport(items) {
 
 const importCardsBtn = document.getElementById('importCardsBtn');
 const importCardsInput = document.getElementById('importCardsInput');
-if (importCardsBtn && importCardsInput) {
-  importCardsBtn.onclick = () => importCardsInput.click();
+if (importCardsInput) {
+  if (importCardsBtn) importCardsBtn.onclick = () => importCardsInput.click();
   importCardsInput.onchange = (e) => {
     const file = e.target.files && e.target.files[0];
     e.target.value = '';

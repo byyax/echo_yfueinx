@@ -89,7 +89,7 @@
 <p>就是普通网页：<code>index.html</code> 引入 CSS 和一堆 <code>.js</code>，浏览器直接执行。所有 js <strong>共享同一个全局作用域</strong>：<code>data.js</code> 里定义的 <code>saveAllData()</code>，<code>chat_core.js</code> 可以直接调用。</p>
 <h3>2. 加载顺序很重要</h3>
 <p><code>index.html</code> 底部按顺序加载：</p>
-<pre><code>data.js → chat_sound.js → chat_images.js → chat_core.js → chat_choice.js → choice_pool.js → chat_choice_proactive.js → ... → calendar.js → his_schedule.js → schedule_lines.js → schedule_reminders.js → router.js → custom_icons.js → pwa.js</code></pre>
+<pre><code>data.js → chat_sound.js → chat_images.js → chat_core.js → chat_choice.js → choice_pool.js → chat_choice_proactive.js → ... → calendar.js → his_schedule.js → schedule_lines.js → shared_schedule.js → schedule_reminders.js → offline_absence.js → router.js → custom_icons.js → pwa.js</code></pre>
 <ul>
 <li><code>data.js</code> 必须最先，因为它定义 <code>chatSettings</code>、<code>chatHistory</code>、<code>PALETTES</code>；</li>
 <li><code>router.js</code> 靠后，负责初始化渲染；</li>
@@ -175,11 +175,11 @@
 </ol>
 <hr>
 <h2>三、文件结构</h2>
-<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、51 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>书签整理、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>收信存笺、12～17 小时延迟回信、自动来信</td></tr><tr><td><code>game_result_replies.js</code></td><td>游戏邀请的接受/拒绝后续</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>calendar.js</code></td><td>心情日历、单日日程、每日弹窗、日程面板</td></tr><tr><td><code>his_schedule.js</code></td><td>他的日程库、分类/交通方式、稀疏生成</td></tr><tr><td><code>schedule_lines.js</code></td><td>我的/他的日程提醒文案</td></tr><tr><td><code>schedule_reminders.js</code></td><td>日程到点前的聊天引用提醒</td></tr><tr><td><code>choice_pool.js</code></td><td>他主动发来的选择题库、选项池、颜色/礼物选项</td></tr><tr><td><code>chat_choice_proactive.js</code></td><td>主动选择卡的发送、选项抽取、我选完后的回复</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>32 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
+<table><thead><tr><th>文件</th><th>负责</th></tr></thead><tbody><tr><td><code>index.html</code></td><td>页面骨架、弹窗、启动画面、脚本顺序</td></tr><tr><td><code>style.css</code></td><td>全部样式、51 套配色、动画</td></tr><tr><td><code>data.js</code></td><td>全局数据、默认设置、配色表、通用函数</td></tr><tr><td><code>version.js</code></td><td>更新日期、版本号（数据管理页显示）</td></tr><tr><td><code>favorites.js</code></td><td>书签整理、备注、歌词本</td></tr><tr><td><code>letters.js</code></td><td>收信存笺、12～17 小时延迟回信、自动来信与离线补信</td></tr><tr><td><code>game_result_replies.js</code></td><td>游戏邀请的接受/拒绝后续</td></tr><tr><td><code>chat_games.js</code></td><td>猜数字、猜拳、他主动发游戏邀请</td></tr><tr><td><code>calendar.js</code></td><td>心情日历、单日日程、每日弹窗、日程面板</td></tr><tr><td><code>his_schedule.js</code></td><td>他的日程库、分类/交通方式、稀疏生成</td></tr><tr><td><code>schedule_lines.js</code></td><td>我的/他的日程提醒文案</td></tr><tr><td><code>shared_schedule.js</code></td><td>共同行程邀请、预填日历、共同行程提醒文案</td></tr><tr><td><code>schedule_reminders.js</code></td><td>日程到点前的聊天引用提醒</td></tr><tr><td><code>offline_absence.js</code></td><td>离开网站后补写他的心情、日程和离线消息</td></tr><tr><td><code>choice_pool.js</code></td><td>他主动发来的选择题库、选项池、颜色/礼物选项</td></tr><tr><td><code>chat_choice_proactive.js</code></td><td>主动选择卡的发送、选项抽取、我选完后的回复</td></tr><tr><td><code>interact_result_replies.js</code></td><td>六个肢体互动各自的接受/拒绝后续文案</td></tr><tr><td><code>history_store.js</code></td><td>聊天记录 IndexedDB 主存储、v13 迁移、启动就绪信号</td></tr><tr><td><code>chat_core.js</code></td><td>画气泡、发消息、随机回复、拍一拍、引用</td></tr><tr><td><code>chat_images.js</code></td><td>内置 SVG 图片目录、时段/月份权重、配文、随机图片卡</td></tr><tr><td><code>chat_stickers.js</code></td><td>表情面板</td></tr><tr><td><code>chat_tools.js</code></td><td>图片、拍照、位置、互动、录音</td></tr><tr><td><code>chat_call.js</code></td><td>语音通话、来电、小窗、通话心情</td></tr><tr><td><code>chat_money.js</code></td><td>红包、转账、支付密码、礼物商城</td></tr><tr><td><code>manage_cards.js</code></td><td>字卡库、标签、批量、查重、文字字卡导入</td></tr><tr><td><code>manage_settings.js</code></td><td>聊天设置、配色选择、头像裁剪</td></tr><tr><td><code>manage_history.js</code></td><td>聊天记录页、字卡统计</td></tr><tr><td><code>manage_data.js</code></td><td>导出、导入、清理</td></tr><tr><td><code>manage_music.js</code></td><td>音乐管理页</td></tr><tr><td><code>music_lyrics.js</code></td><td>内置歌词</td></tr><tr><td><code>chat_music.js</code></td><td>播放器、歌单、歌词同步、导入</td></tr><tr><td><code>share_songs.js</code></td><td>只分享、不进入播放器的歌单（歌名 / 歌手 / 一句歌词）</td></tr><tr><td><code>mood_pools.js</code></td><td>32 档情绪数据、通用补充、基础权重、emoji、动画映射</td></tr><tr><td><code>chat_mood.js</code></td><td>情绪抽签、权重衰减、事件、渲染</td></tr><tr><td><code>router.js</code></td><td>页面切换、配色、状态栏、初始化</td></tr><tr><td><code>custom_icons.js</code></td><td>把 emoji 图标换成图片</td></tr><tr><td><code>pwa.js</code> / <code>sw.js</code></td><td>安装到桌面、手机通知</td></tr></tbody></table>
 <hr>
 <h2>四、数据模型</h2>
 <h3>1. localStorage 键</h3>
-<table><thead><tr><th>键</th><th>内容</th></tr></thead><tbody><tr><td><code>chat_settings</code></td><td>所有设置</td></tr><tr><td><code>chat_contents</code> / <code>chat_tags</code></td><td>字卡、标签</td></tr><tr><td><code>my_emojis</code></td><td>我的表情</td></tr><tr><td><code>loc_library</code> / <code>poke_library</code> / <code>signature_library</code> / <code>interact_library</code></td><td>位置、拍一拍、签名、互动</td></tr><tr><td><code>pay_password</code></td><td>支付密码</td></tr><tr><td><code>echo_lyric_歌名</code></td><td>导入的歌词</td></tr><tr><td><code>echo_play_mode</code> / <code>echo_last_song</code></td><td>播放模式、上次听的歌</td></tr><tr><td><code>export_media</code></td><td>导出是否带图片</td></tr><tr><td><code>echo_mood_seen_at</code> / <code>echo_mood_return_at</code></td><td>情绪池的在线时间、久别冷却</td></tr><tr><td><code>echo_chat_draft</code></td><td>聊天输入框草稿</td></tr><tr><td><code>echo_letter_draft_*</code></td><td>写信草稿（新信 / 每封回信分开）</td></tr><tr><td><code>echo_favorites</code> / <code>echo_letters</code> / <code>echo_letter_meta</code></td><td>收藏、信件、下次自动来信时间</td></tr></tbody></table>
+<table><thead><tr><th>键</th><th>内容</th></tr></thead><tbody><tr><td><code>chat_settings</code></td><td>所有设置</td></tr><tr><td><code>chat_contents</code> / <code>chat_tags</code></td><td>字卡、标签</td></tr><tr><td><code>my_emojis</code></td><td>我的表情</td></tr><tr><td><code>loc_library</code> / <code>poke_library</code> / <code>signature_library</code> / <code>interact_library</code></td><td>位置、拍一拍、签名、互动</td></tr><tr><td><code>pay_password</code></td><td>支付密码</td></tr><tr><td><code>echo_lyric_歌名</code></td><td>导入的歌词</td></tr><tr><td><code>echo_play_mode</code> / <code>echo_last_song</code></td><td>播放模式、上次听的歌</td></tr><tr><td><code>export_media</code></td><td>导出是否带图片</td></tr><tr><td><code>echo_mood_seen_at</code> / <code>echo_mood_return_at</code></td><td>情绪池的在线时间、久别冷却</td></tr><tr><td><code>echo_mood_daily</code></td><td>每天 32 档情绪出现次数，保留 120 天</td></tr><tr><td><code>echo_calendar</code></td><td>日历、双方心情、当天日程、他的日程、纪念日</td></tr><tr><td><code>echo_calendar_reminded</code> / <code>echo_schedule_chat_reminded</code></td><td>日历弹窗提醒 / 聊天引用提醒的已提醒记录</td></tr><tr><td><code>echo_proactive_choice_date</code> / <code>echo_proactive_choice_last_at</code> / <code>echo_proactive_choice_recent</code></td><td>主动选择卡的当天限制、18 小时间隔、最近题目</td></tr><tr><td><code>echo_last_visit_at</code></td><td>上次离开网站的时间，用于离线补写</td></tr><tr><td><code>echo_chat_draft</code></td><td>聊天输入框草稿</td></tr><tr><td><code>echo_letter_draft_*</code></td><td>写信草稿（新信 / 每封回信分开）</td></tr><tr><td><code>echo_favorites</code> / <code>echo_letters</code> / <code>echo_letter_meta</code></td><td>收藏、信件、下次自动来信时间</td></tr></tbody></table>
 <h3>1.1 IndexedDB</h3>
 <table><thead><tr><th>库 / 表</th><th>内容</th></tr></thead><tbody><tr><td><code>echo_history</code> → <code>history</code> → <code>latest</code></td><td>完整聊天记录数组 <code>{ id: 'latest', list: [...], savedAt }</code></td></tr><tr><td><code>echo_music</code></td><td>本地导入的音乐</td></tr><tr><td><code>echo_chat_backup</code></td><td>v13 旧备份库，只在首次升级时读取，迁移成功后删除</td></tr></tbody></table>
 <p><code>localStorage.chat_history</code> 只作为 v13 升级来源，v14 正常运行时不写入这个键。</p>
@@ -1278,6 +1278,77 @@ debugMoodWeights()</code></pre>
 <li>没有音频文件的占位歌已从 <code>MUSIC_LIBRARY</code> 删除；</li>
 <li><code>MUSIC_ORDER_KEY</code> 从 <code>echo_music_order_v2</code> 升到 <code>echo_music_order_v3</code>，旧的音乐自定义排序不会覆盖这次内置顺序；</li>
 <li><code>first snow</code> 的 LRC 已写入 <code>music_lyrics.js</code> 的 <code>BUILTIN_LYRICS</code>；<code>music_lyrics.js</code> 的缓存参数也同步更新。</li>
+</ul>
+<h2>二十三、v18.9：共同行程、离线补写与移动端字卡库</h2>
+<h3>1. 日程归属与共同行程</h3>
+<ul>
+<li><code>calendarAddPlan(day, owner, time, text)</code> 统一添加日程：<code>owner</code> 为 <code>me</code> / <code>him</code> / <code>both</code>；</li>
+<li><code>me</code> 写入 <code>calendarData[key].events</code>，条目结构 <code>{ id, time, text, done, owner, shared }</code>；<code>both</code> 时 <code>shared: true</code>；</li>
+<li><code>him</code> 写入 <code>.hisSchedule</code>，条目增加 <code>{ source: 'user', owner: 'him' }</code>；<code>both</code> 同时写两边，<code>.hisSchedule</code> 增加 <code>shared: true</code>，图标 <code>💞</code>；日程面板会把共同项单独归到「♥ 共同」一组，不在「他 / 我」两组里重复显示；</li>
+<li><code>calendarRemovePlan(day, id)</code> 会同时从 <code>events</code> 和 <code>hisSchedule</code> 删除，所以共同行程在任意一边删除都会一起消失；</li>
+<li>日程面板和当天详情的添加区都有 <code>我 / 他 / 共同</code> 下拉框；按钮从「＋ 我的安排」改为「＋ 安排」；</li>
+<li><code>renderCalendarSchedule()</code> 会把共同项从「他 / 我」两组里过滤出来，单独渲染 <code>.schedule-group.shared-group</code>，徽标是圆圈里的 <code>♥</code>；</li>
+<li>共同色用 <code>color-mix()</code> 把玫瑰色和当前 <code>--primary</code> / <code>--primary-dark</code> 混合；「我」的徽标用 <code>--palette-accent2</code> 与 <code>--primary-dark</code> 混合，修复黑白配色下文字和背景太接近的问题；</li>
+<li>系统生成的他的日程仍不可删；<code>source === 'user'</code> 或 <code>shared</code> 的条目才显示删除按钮。</li>
+</ul>
+<h3>2. 他发起的共同行程</h3>
+<ul>
+<li><code>shared_schedule.js</code> 定义 <code>SHARED_SCHEDULE_TEXTS</code>、<code>SHARED_SCHEDULE_REMINDER_LINES</code>；</li>
+<li><code>sendSharedScheduleInvite()</code> 从今天起 1～7 天里挑日期，周末权重 3；时间从 15:00 / 16:00 / 18:30 / 19:30 里抽；</li>
+<li>发出的仍是 <code>type: 'choice'</code> 卡，多带 <code>scheduleInvite: { dateKey, time, text }</code>；两个选项带 <code>scheduleAction: 'accept' / 'adjust'</code>；</li>
+<li><code>handleIncomingChoicePick()</code> 先发「我选X」和他的回复，再调用 <code>handleSharedScheduleInviteChoice()</code> 打开日历；</li>
+<li><code>openSharedScheduleDraft()</code> 打开目标日期，切到「当天日程」，把 <code>calendarEventOwner</code> 设为 <code>both</code>，并预填时间/事项；</li>
+<li>选择 <code>accept</code> 时用 <code>boostMoodQuiet('happy', 2.2)</code> 和 <code>boostMoodQuiet('excited', 1.6)</code>，不强制立刻切换当前情绪。</li>
+</ul>
+<h3>3. 共同行程提醒</h3>
+<ul>
+<li><code>schedule_reminders.js</code> 的 <code>sendHisScheduleChatReminder()</code> 检查 <code>ev.shared</code>；共同行程用 <code>SHARED_SCHEDULE_REMINDER_LINES</code>，引用发送者为「共同行程」；</li>
+<li>我的日程聊天提醒会跳过 <code>shared</code> 事件，避免同一条共同行程出现两条聊天引用；</li>
+<li>日历弹窗提醒仍由 <code>calendar.js</code> 负责，不重复发聊天引用。</li>
+</ul>
+<h3>4. 离线补写</h3>
+<ul>
+<li><code>offline_absence.js</code> 使用 <code>localStorage.echo_last_visit_at</code> 记录离开时间；<code>app-revealed</code> 后延迟约 4.2 秒执行 <code>absenceRunOnReturn()</code>；离开不足 1 小时不处理；</li>
+<li><code>absenceFillCalendar(lastAt, now)</code> 从离开当天（<code>i = 0</code>）补到今天，最多 7 天；每天调用 <code>calendarEnsureDay()</code> 和 <code>ensureHisSchedule()</code>，不覆盖已有记录；</li>
+<li><code>absenceMessageCount()</code> 读取 <code>chatSettings.absenceMsg</code>：<code>off</code> / <code>low</code> / <code>normal</code> / <code>high</code>；<code>low</code> 离开 6 小时以上 60% 补 1 条；<code>normal</code> 为 1～2 小时 1 条、2～6 小时 1～2 条、6 小时以上 2～3 条；<code>high</code> 为 1～2 小时 1～2 条、2～6 小时 2～4 条、6 小时以上 4～5 条；</li>
+<li><code>absenceSendMessages(count)</code> 只从 <code>type === 'text'</code> 的字卡里抽，间隔约 0.9～1.1 秒发送，并显示提示 Toast；</li>
+<li>纯静态网页关闭后不能后台运行，所以补写发生在下次打开时；<code>beforeunload</code>、页面隐藏和每 5 分钟都会刷新离开时间。</li>
+</ul>
+<h3>4.1 主动来信的离线补写</h3>
+<ul>
+<li>自动来信仍由 <code>letters.js</code> 的 <code>letterMeta.nextAutoAt</code> 排期，间隔为 3～7 天；</li>
+<li><code>checkLetters()</code> 先把所有错过的排期算出来，再取最近 <code>LETTER_AUTO_MAX_CATCHUP = 3</code> 封生成；</li>
+<li>生成时把 <code>createdAt</code> / <code>dateText</code> 设为原本应该寄出的时间，所以补收到的信日期仍在过去；</li>
+<li>错过超过 3 封时只补最近 3 封，然后把 <code>nextAutoAt</code> 排到未来，避免一次收到一整摞；</li>
+<li>调试：<code>echoDebug.letterOffline(14)</code> 会把下一封自动来信时间拨回 14 天前，再调用 <code>checkLetters()</code>。</li>
+</ul>
+<h3>5. 心情顺序与只读</h3>
+<ul>
+<li><code>calendar.js</code> 的 <code>CALENDAR_MOOD_ORDER</code> 改为之前排好的 32 档顺序；</li>
+<li><code>calendarMoodEditable('me')</code> 只允许今天和之前 6 天；<code>calendarMoodEditable('him')</code> 始终为 <code>false</code>；</li>
+<li><code>calendarOpenDay()</code> 会同步设置 <code>calendarMyNote.readOnly</code> 和 <code>calendarHisNote.readOnly</code>；</li>
+<li><code>calendarJournalMoodTop()</code> 仍只取前 3 项。</li>
+</ul>
+<h3>6. 音乐加载标签</h3>
+<ul>
+<li><code>chat_music.js</code> 更新加载百分比时，同时把 <code>#musicLoadLabel</code> 的 <code>left</code> 设为进度值（限制在 6%～94%）；</li>
+<li><code>style.css</code> 给标签加 <code>left .18s linear</code>，标签会跟着进度条移动。</li>
+</ul>
+<h3>7. 移动端字卡库</h3>
+<ul>
+<li><code>manage_cards.js</code> 的右下角 FAB 改为展开菜单：<code>#cardFabMenu</code>，包含标签管理、导入字卡、新建字卡；</li>
+<li><code>setCardFabOpen()</code> 展开时先取消 <code>hidden</code> 再加 <code>.open</code>，收起时先移除 <code>.open</code>，340ms 后再隐藏，保证收起动画完整；菜单和底部按钮区用 <code>backdrop-filter: blur()</code> 做半透明磨砂；</li>
+<li><code>openAddModalForCurrentLib()</code> 从旧工具栏点击逻辑里抽出，菜单和 PC 按钮共用；</li>
+<li><code>importCardsInput.onchange</code> 不再依赖旧导入按钮存在，只要输入框存在就绑定；</li>
+<li>标签管理使用 <code>.tag-manage-row</code>；表情包 <code>.image-grid</code> 使用 <code>align-content:start</code> 和 <code>grid-auto-rows:max-content</code>；</li>
+<li>文件选择、所属标签、标签选择器统一用主题色圆角样式。</li>
+</ul>
+<h3>8. 调试</h3>
+<ul>
+<li><code>echoDebug.sharedInvite()</code>：立即发一张共同行程邀请；</li>
+<li><code>echoDebug.sharedDraft()</code>：打开明天的预填共同行程；</li>
+<li><code>echoDebug.absencePreview(days, count)</code>：补指定天数的心情/日程，并补指定数量的离线消息；</li>
+<li><code>echoDebug.letterOffline(days)</code>：模拟离开指定天数，补最近 3 封主动来信。</li>
 </ul>
 </body>
 </html>
