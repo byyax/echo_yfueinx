@@ -21,6 +21,10 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '19:00', title: '陪长辈吃饭', type: 'family', icon: '🏡', weight: 1, evening: true },
   { time: '10:00', title: '家族聚会', type: 'family', icon: '🏠', days: 'weekend', weight: 1 },
   { time: '15:00', title: '陪母亲去趟画廊', type: 'family', icon: '🖼️', days: 'weekend', weight: 1, outdoor: true },
+  { time: '18:30', title: '回主宅和家人吃饭', type: 'family', icon: '🏡', weight: 1, evening: true },
+  { time: '12:30', title: '和家人吃顿便饭', type: 'family', icon: '🍚', weight: 1 },
+  { time: '19:00', title: '和哥哥见面', type: 'family', icon: '👬', weight: 1, evening: true },
+  { time: '17:30', title: '哥哥来家里坐坐', type: 'family', icon: '🛋️', weight: 1, evening: true },
 
   // 朋友和社交：周末更常见。
   { time: '20:00', title: '朋友生日局', type: 'social', icon: '🎂', days: 'weekend', weight: 2, evening: true },
@@ -32,6 +36,10 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '18:30', title: '朋友新店开业', type: 'social', icon: '🎉', weight: 1, evening: true },
   { time: '12:00', title: '和大学同学吃饭', type: 'social', icon: '🍜', days: 'weekend', weight: 1 },
   { time: '19:00', title: '朋友组的局', type: 'social', icon: '🥂', days: 'weekend', weight: 1, evening: true },
+  { time: '19:00', title: '朋友来家里吃饭', type: 'social', icon: '🍲', weight: 1, evening: true },
+  { time: '16:30', title: '朋友来家里坐坐', type: 'social', icon: '☕', weight: 1, evening: true },
+  { time: '18:00', title: '被朋友叫出去', type: 'social', icon: '🚪', weight: 1, evening: true },
+  { time: '20:00', title: '朋友约去新开的店', type: 'social', icon: '🛍️', weight: 1, evening: true },
 
   // 个人事务：偶尔需要专门跑一趟。
   { time: '10:00', title: '体检', type: 'personal', icon: '🩺', days: 'weekday', weight: 1 },
@@ -52,14 +60,15 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '15:00', title: '去书店待一会儿', type: 'leisure', icon: '📚', days: 'weekend', weight: 1 },
 
   // 少数提前一周定下来的远行。
-  { time: '14:00', title: '临时出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, urgent: true, weight: 1 },
-  { time: '09:00', title: '临时出差 · 去上海', type: 'trip', icon: '✈️', rare: true, urgent: true, weight: 1 },
-  { time: '08:30', title: '出差 · 去上海', type: 'trip', icon: '✈️', rare: true, weight: 1 },
-  { time: '09:00', title: '出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, weight: 1 },
-  { time: '07:50', title: '出差 · 去北京', type: 'trip', icon: '✈️', rare: true, weight: 1 },
-  { time: '08:00', title: '短途旅行 · 去杭州', type: 'travel', icon: '🧳', rare: true, weight: 1 },
-  { time: '10:00', title: '自驾去周边住一晚', type: 'travel', icon: '🚙', rare: true, weight: 1, outdoor: true },
-  { time: '18:00', title: '去外地参加朋友婚礼', type: 'social', icon: '💐', rare: true, weight: 1, evening: true }
+  { time: '14:00', title: '临时出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, urgent: true, weight: 1, place: '深圳' },
+  { time: '09:00', title: '临时出差 · 去上海', type: 'trip', icon: '✈️', rare: true, urgent: true, weight: 1, place: '上海' },
+  { time: '08:30', title: '出差 · 去上海', type: 'trip', icon: '✈️', rare: true, weight: 1, place: '上海' },
+  { time: '09:00', title: '出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, weight: 1, place: '深圳' },
+  { time: '07:50', title: '出差 · 去北京', type: 'trip', icon: '✈️', rare: true, weight: 1, place: '北京' },
+  { time: '08:00', title: '短途旅行 · 去杭州', type: 'travel', icon: '🧳', rare: true, weight: 1, place: '杭州' },
+  { time: '09:30', title: '长途旅行 · 去云南', type: 'travel', icon: '🧳', rare: true, weight: 0.7, place: '云南' },
+  { time: '10:00', title: '自驾去周边住一晚', type: 'travel', icon: '🚙', rare: true, weight: 1, outdoor: true, place: '周边' },
+  { time: '18:00', title: '去外地参加朋友婚礼', type: 'social', icon: '💐', rare: true, weight: 1, evening: true, place: '外地' }
 ];
 
 const HIS_SCHEDULE_RAIN = ['rain', 'thunderstorm', 'snow', 'sleet'];
@@ -82,6 +91,10 @@ const HIS_SCHEDULE_DURATION_BY_TITLE = {
   '陪长辈吃饭': [120, 180],
   '家族聚会': [180, 240],
   '陪母亲去趟画廊': [120, 180],
+  '回主宅和家人吃饭': [120, 180],
+  '和家人吃顿便饭': [60, 90],
+  '和哥哥见面': [120, 180],
+  '哥哥来家里坐坐': [90, 150],
   '朋友生日局': [180, 240],
   '朋友婚礼': [180, 240],
   '画展预展': [120, 180],
@@ -91,6 +104,10 @@ const HIS_SCHEDULE_DURATION_BY_TITLE = {
   '朋友新店开业': [120, 180],
   '和大学同学吃饭': [90, 150],
   '朋友组的局': [180, 240],
+  '朋友来家里吃饭': [150, 210],
+  '朋友来家里坐坐': [90, 150],
+  '被朋友叫出去': [120, 180],
+  '朋友约去新开的店': [120, 180],
   '体检': [90, 120],
   '牙医复诊': [45, 60],
   '去试西装': [60, 90],
@@ -105,14 +122,15 @@ const HIS_SCHEDULE_DURATION_BY_TITLE = {
   '和朋友去攀岩': [90, 120],
   '去逛家居店': [90, 150],
   '去书店待一会儿': [60, 120],
-  '临时出差 · 去深圳': { days: [1, 2] },
-  '临时出差 · 去上海': { days: [1, 2] },
-  '出差 · 去上海': { days: [2, 3] },
-  '出差 · 去深圳': { days: [2, 3] },
-  '出差 · 去北京': { days: [2, 3] },
-  '短途旅行 · 去杭州': { days: [2, 3] },
-  '自驾去周边住一晚': { days: [2, 2] },
-  '去外地参加朋友婚礼': { days: [2, 2] }
+  '临时出差 · 去深圳': { days: [1, 3] },
+  '临时出差 · 去上海': { days: [1, 3] },
+  '出差 · 去上海': { days: [2, 6] },
+  '出差 · 去深圳': { days: [2, 6] },
+  '出差 · 去北京': { days: [2, 6] },
+  '短途旅行 · 去杭州': { days: [2, 5] },
+  '长途旅行 · 去云南': { days: [5, 8] },
+  '自驾去周边住一晚': { days: [2, 3] },
+  '去外地参加朋友婚礼': { days: [2, 3] }
 };
 const HIS_SCHEDULE_DURATION_BY_TYPE = {
   work: [60, 120],
@@ -151,8 +169,8 @@ function hsDateKeyAfter(key, days) {
 function hsEstimateSpan(item, key) {
   let rule = HIS_SCHEDULE_DURATION_BY_TITLE[item.title] || HIS_SCHEDULE_DURATION_BY_TYPE[item.type];
   if (!rule) return {};
-  if (Math.random() > HIS_SCHEDULE_END_CHANCE) return {};
   if (Array.isArray(rule)) {
+    if (Math.random() > HIS_SCHEDULE_END_CHANCE) return {};
     const [min, max] = rule;
     const minutes = min + Math.floor(Math.random() * (max - min + 1));
     return { endTime: hsAddMinutes(item.time, minutes) };
@@ -163,6 +181,129 @@ function hsEstimateSpan(item, key) {
     return { endDate: hsDateKeyAfter(key, days), durationDays: days };
   }
   return {};
+}
+
+// ===== 跨天连续行程里的具体安排 =====
+// 出差/旅行不是一整块空白：中途也可以开会、吃饭、逛街、看景点。
+// 这些子安排挂在行程覆盖的每一天上，允许和行程本身时间重叠。
+function hsTripType(ev) {
+  if (!ev) return '';
+  const kind = hisScheduleKind(ev);
+  if (kind === 'trip') return 'trip';
+  if (kind === 'travel') return 'travel';
+  if (ev.type === 'trip') return 'trip';
+  if (ev.type === 'travel') return 'travel';
+  return '';
+}
+
+function hsTripPlace(ev) {
+  if (!ev) return '';
+  if (ev.place) return ev.place;
+  const m = String(ev.title || '').match(/去([^·\s]+)/);
+  return m ? m[1] : '';
+}
+
+function hsFindActiveTrip(key) {
+  const base = calendarParseKey(key);
+  for (let offset = 1; offset <= 14; offset++) {
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset);
+    const prevKey = calDateKey(d);
+    const rec = calendarData[prevKey];
+    if (!rec || !Array.isArray(rec.hisSchedule)) continue;
+    for (const ev of rec.hisSchedule) {
+      if (!ev || !ev.endDate || ev.endDate < key) continue;
+      const type = hsTripType(ev);
+      if (!type) continue;
+      return { startKey: prevKey, ev, type, place: hsTripPlace(ev), dayIndex: offset + 1 };
+    }
+  }
+  return null;
+}
+
+function hsTripSubEvent(dayKey, spec) {
+  const ev = {
+    time: spec.time,
+    title: spec.title,
+    type: spec.type || 'work',
+    kind: spec.kind || spec.type || 'default',
+    icon: spec.icon || '🗓',
+    tripPart: true,
+    durationChecked: true
+  };
+  if (spec.endTime) {
+    ev.endTime = spec.endTime;
+  } else {
+    // 子安排不能继承 trip 的“跨天”时长，否则会被当成另一段行程。
+    const estimateType = spec.type === 'trip' ? 'work' : (spec.type || 'work');
+    Object.assign(ev, hsEstimateSpan({ title: spec.title, type: estimateType }, dayKey));
+    ev.durationChecked = true;
+  }
+  return ev;
+}
+
+function hsTripDayItinerary(dayKey, trip) {
+  const list = [];
+  const business = trip.type === 'trip';
+  const dayIndex = trip.dayIndex || 2;
+  const endDiff = Math.round((calendarParseKey(trip.ev.endDate) - calendarParseKey(dayKey)) / 86400000);
+  const isLast = endDiff <= 0;
+  // 大计划已经定下来，但当天不一定已经排好细节；有些天就是空白的。
+  if (Math.random() < 0.40) return list;
+  if (business) {
+    // 工作日的细节也不是固定的：有时开会，有时只是自己安排。
+    if (Math.random() < 0.62) {
+      list.push(hsTripSubEvent(dayKey, { time: '09:00', endTime: '12:00', title: '和当地团队开会', type: 'work', kind: 'meeting', icon: '📋' }));
+    }
+    if (!isLast && Math.random() < 0.42) {
+      list.push(hsTripSubEvent(dayKey, { time: '14:30', title: '去附近走走', type: 'leisure', kind: 'trip_leisure', icon: '🚶' }));
+    }
+    if (!isLast && Math.random() < 0.58) {
+      const dinner = Math.random() < 0.68
+        ? { title: '客户饭局', icon: '🍽️' }
+        : { title: '和当地同事吃个便饭', icon: '🍱' };
+      list.push(hsTripSubEvent(dayKey, { time: '18:30', title: dinner.title, type: 'work', kind: 'client_dinner', icon: dinner.icon }));
+    }
+    if (isLast && Math.random() < 0.55) {
+      list.push(hsTripSubEvent(dayKey, { time: '15:30', title: '收拾一下准备返程', type: 'work', kind: 'trip_return', icon: '🧳' }));
+    }
+  } else {
+    // 旅行：有可能这一天只安排一件，也有可能什么都不写。
+    const sights = [
+      { title: '去景点走走', icon: '📷', kind: 'trip_leisure' },
+      { title: '在附近逛街', icon: '🛍️', kind: 'trip_leisure' },
+      { title: '去买点纪念品', icon: '🎁', kind: 'trip_leisure' },
+      { title: '找家当地小店吃饭', icon: '🍜', kind: 'trip_meal' }
+    ];
+    const first = sights[Math.floor(Math.random() * sights.length)];
+    list.push(hsTripSubEvent(dayKey, { time: '10:30', title: first.title, type: 'leisure', kind: first.kind, icon: first.icon }));
+    if (Math.random() < 0.5) {
+      const second = sights[Math.floor(Math.random() * sights.length)];
+      list.push(hsTripSubEvent(dayKey, { time: '15:00', title: second.title, type: 'leisure', kind: second.kind, icon: second.icon }));
+    }
+    if (Math.random() < 0.45) {
+      list.push(hsTripSubEvent(dayKey, { time: '18:30', title: '找家当地小店吃饭', type: 'leisure', kind: 'trip_meal', icon: '🍜' }));
+    }
+  }
+  return list;
+}
+
+function hsAppendTripStartExtras(events, dayKey) {
+  const trip = events.find(ev => ev && ev.endDate && hsTripType(ev));
+  if (!trip || trip._tripExtras) return;
+  trip._tripExtras = true;
+  // 出发当天也可能只是先出发，落地后的事情还没定。
+  if (Math.random() < 0.45) return;
+  const start = hsTimeMinutes(trip.time);
+  const business = hsTripType(trip) === 'trip';
+  if (business) {
+    if (start <= 12 * 60) {
+      events.push(hsTripSubEvent(dayKey, { time: '16:00', title: '到分公司碰个头', type: 'work', kind: 'meeting', icon: '🏢' }));
+    } else {
+      events.push(hsTripSubEvent(dayKey, { time: '19:00', title: '和当地同事吃个便饭', type: 'work', kind: 'client_dinner', icon: '🍽️' }));
+    }
+  } else {
+    events.push(hsTripSubEvent(dayKey, { time: '15:30', title: '去附近走走', type: 'leisure', kind: 'trip_leisure', icon: '🚶' }));
+  }
 }
 
 // 给每条日程细分“到底是什么事”，提醒文案才能对得上。
@@ -182,6 +323,10 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '陪长辈吃饭': 'family_home',
   '家族聚会': 'family_home',
   '陪母亲去趟画廊': 'family_out',
+  '回主宅和家人吃饭': 'family_home',
+  '和家人吃顿便饭': 'family_home',
+  '和哥哥见面': 'family_brother',
+  '哥哥来家里坐坐': 'family_brother',
   '朋友生日局': 'social',
   '朋友婚礼': 'social',
   '画展预展': 'social',
@@ -191,6 +336,10 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '朋友新店开业': 'social',
   '和大学同学吃饭': 'social',
   '朋友组的局': 'social',
+  '朋友来家里吃饭': 'friend_home',
+  '朋友来家里坐坐': 'friend_home',
+  '被朋友叫出去': 'invited_out',
+  '朋友约去新开的店': 'invited_out',
   '体检': 'personal',
   '牙医复诊': 'personal',
   '去试西装': 'personal',
@@ -211,6 +360,7 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '临时出差 · 去深圳': 'trip',
   '临时出差 · 去上海': 'trip',
   '短途旅行 · 去杭州': 'travel',
+  '长途旅行 · 去云南': 'travel',
   '自驾去周边住一晚': 'travel',
   '去外地参加朋友婚礼': 'social'
 };
@@ -222,6 +372,7 @@ const HIS_SCHEDULE_TRANSPORT_BY_TITLE = {
   '临时出差 · 去深圳': 'flight',
   '临时出差 · 去上海': 'flight',
   '短途旅行 · 去杭州': 'train',
+  '长途旅行 · 去云南': 'flight',
   '自驾去周边住一晚': 'car',
   '去外地参加朋友婚礼': 'train'
 };
@@ -268,9 +419,9 @@ function hsNearbyRare(key, range) {
 function hsEnsureDayRecord(key) {
   let day = calendarData[key];
   if (!day) {
-    // 只看未来日程时，不提前生成那一天的他的心情，避免日历上出现“未来心情”。
+    // 只看未来日程时，不提前生成那一天的他的心情，也不提前知道天气。
     day = calendarData[key] = {
-      weather: calendarSimulateWeather(calendarParseKey(key)),
+      weather: calendarIsFutureKey(key) ? null : calendarSimulateWeather(calendarParseKey(key)),
       me: null,
       him: null,
       events: [],
@@ -278,7 +429,11 @@ function hsEnsureDayRecord(key) {
     };
     calendarSave();
   } else {
-    if (!day.weather) day.weather = calendarSimulateWeather(calendarParseKey(key));
+    if (calendarIsFutureKey(key)) {
+      if (day.weather) { day.weather = null; calendarSave(); }
+    } else if (!day.weather) {
+      day.weather = calendarSimulateWeather(calendarParseKey(key));
+    }
     if (!Array.isArray(day.events)) day.events = [];
   }
   return day;
@@ -339,6 +494,21 @@ function ensureHisSchedule(key, force) {
       ev.durationChecked = true;
       enriched = true;
     });
+    if (!Array.isArray(day.hisSchedule)) day.hisSchedule = [];
+    // 旧数据：跨天行程出发当天还没有落地后的安排，补一次。
+    if (day.hisSchedule.some(ev => ev && ev.endDate && hsTripType(ev) && !ev._tripExtras)) {
+      hsAppendTripStartExtras(day.hisSchedule, dateKey);
+      day.hisSchedule.sort((a, b) => hsTimeMinutes(a.time) - hsTimeMinutes(b.time));
+      enriched = true;
+    }
+    // 旧数据：跨天行程后面的日期还没有具体安排，补一次。
+    const activeTrip = hsFindActiveTrip(dateKey);
+    if (activeTrip && !day.tripItineraryDone) {
+      const extras = hsTripDayItinerary(dateKey, activeTrip);
+      if (extras.length) day.hisSchedule.push(...extras);
+      day.tripItineraryDone = true;
+      enriched = true;
+    }
     if (enriched) calendarSave();
     return Array.isArray(day.hisSchedule) ? day.hisSchedule : [];
   }
@@ -348,6 +518,16 @@ function ensureHisSchedule(key, force) {
   const wet = HIS_SCHEDULE_RAIN.includes(day.weather && day.weather.key);
   const lead = hsDayDiff(dateKey);
   const recentTitles = hsRecentTitles(dateKey, 5);
+  // 已经在某段跨天行程里：只排当天的具体安排，不再另起一段行程。
+  const activeTrip = hsFindActiveTrip(dateKey);
+  if (activeTrip) {
+    day.hisSchedule = hsTripDayItinerary(dateKey, activeTrip).sort((a, b) => hsTimeMinutes(a.time) - hsTimeMinutes(b.time));
+    day.tripItineraryDone = true;
+    day.hisScheduleGenerated = true;
+    day.hisScheduleAt = Date.now();
+    calendarSave();
+    return day.hisSchedule;
+  }
   const pool = HIS_SCHEDULE_LIBRARY.filter(item => !item.rare && hsAllowed(item, weekday, wet, lead, recentTitles));
   const rarePool = HIS_SCHEDULE_LIBRARY.filter(item => item.rare && hsAllowed(item, weekday, wet, lead, recentTitles));
   const picked = [];
@@ -390,9 +570,12 @@ function ensureHisSchedule(key, force) {
       transport: item.transport || HIS_SCHEDULE_TRANSPORT_BY_TITLE[item.title] || '',
       icon: item.icon,
       rare: !!item.rare,
+      place: item.place || '',
       durationChecked: true
-    }, hsEstimateSpan(item, dateKey)))
-    .sort((a, b) => hsTimeMinutes(a.time) - hsTimeMinutes(b.time));
+    }, hsEstimateSpan(item, dateKey)));
+  // 出发当天也塞一件落地后的具体安排，别让跨天行程只有一条“出发”。
+  hsAppendTripStartExtras(day.hisSchedule, dateKey);
+  day.hisSchedule.sort((a, b) => hsTimeMinutes(a.time) - hsTimeMinutes(b.time));
   day.hisScheduleGenerated = true;
   day.hisScheduleAt = Date.now();
   calendarSave();

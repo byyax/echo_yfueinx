@@ -1,4 +1,28 @@
 const chatEl = document.getElementById('chat');
+const CHAT_BOTTOM_GAP = 80;
+
+function chatScrollNearBottom() {
+  if (!chatEl) return true;
+  return chatEl.scrollHeight - chatEl.scrollTop - chatEl.clientHeight < CHAT_BOTTOM_GAP;
+}
+
+function setChatJumpVisible(show) {
+  const btn = document.getElementById('chatJumpBottom');
+  if (btn) btn.classList.toggle('show', !!show);
+}
+
+if (chatEl) {
+  chatEl.addEventListener('scroll', () => {
+    setChatJumpVisible(!chatScrollNearBottom());
+  });
+}
+const chatJumpBtn = document.getElementById('chatJumpBottom');
+if (chatJumpBtn) {
+  chatJumpBtn.onclick = () => {
+    setChatJumpVisible(false);
+    if (chatEl) chatEl.scrollTo({ top: chatEl.scrollHeight, behavior: 'smooth' });
+  };
+}
 const CHAT_DRAFT_KEY = 'echo_chat_draft';
 const msgInput = document.getElementById('msgInput');
 try {
@@ -626,13 +650,17 @@ function renderChatHistoryWindow(limit, opts) {
 function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
   try {
     if(!chatEl) return;
+    const wasNearBottom = chatScrollNearBottom();
     // 系统提示（拍一拍、旧版拍一拍数据）：居中的灰色小字，不做成气泡
     if (type === 'sys' || type === 'pat') {
       const sys = document.createElement('div');
       sys.className = 'sys';
       sys.textContent = (content && content.val != null) ? content.val : '';
       chatEl.appendChild(sys);
-      if (!window.__deferChatScroll) chatEl.scrollTop = chatEl.scrollHeight;
+      if (!window.__deferChatScroll) {
+        if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+        else setChatJumpVisible(true);
+      }
       return;
     }
     const row = document.createElement('div'); row.className = 'row' + (isMe ? ' me' : '');
@@ -988,7 +1016,14 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
     wrap.appendChild(bubble); wrap.appendChild(timeStr);
     row.appendChild(avatar); row.appendChild(wrap); chatEl.appendChild(row);
     // 批量重绘历史时先不逐条滚动，否则每条消息都会强制一次布局，手机端会明显卡顿。
-    if (!window.__deferChatScroll) chatEl.scrollTop = chatEl.scrollHeight;
+    if (!window.__deferChatScroll) {
+      if (isMe || wasNearBottom) {
+        chatEl.scrollTop = chatEl.scrollHeight;
+        setChatJumpVisible(false);
+      } else {
+        setChatJumpVisible(true);
+      }
+    }
   } catch (err) { console.error("渲染错误", err); }
 }
 
@@ -1161,8 +1196,10 @@ function triggerPat(isMePatting) {
   sys.className = 'sys'; 
   sys.textContent = patText; 
   if(chatEl) {
+    const wasNearBottom = chatScrollNearBottom();
     chatEl.appendChild(sys);
-    chatEl.scrollTop = chatEl.scrollHeight;
+    if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+    else setChatJumpVisible(true);
   }
   // 普通情绪先藏起来，等下一次真实消息；事件情绪会居中显示
   if (typeof refreshMood === 'function') refreshMood(true);
@@ -1217,14 +1254,19 @@ function showTypingIndicator(labelText) {
     avatar.classList.add('heart-avatar');
     avatar.innerHTML = `<img src="icons/icon-heart-192.png" class="default-heart-avatar" alt="">`;
   }
+  avatar.classList.add('typing-avatar');
+  avatar.title = '戳一戳';
+  avatar.onclick = () => triggerPat(true);
   const wrap = document.createElement('div'); wrap.className = 'bubble-wrap';
   const bubble = document.createElement('div'); bubble.className = 'bubble typing-bubble';
   const label = document.createElement('span'); label.className = 'typing-label'; label.textContent = labelText || `${chatSettings.otherName} 正在输入`;
   bubble.appendChild(label);
   for (let i = 0; i < 3; i++) { const d = document.createElement('span'); d.className = 'typing-dot'; bubble.appendChild(d); }
   wrap.appendChild(bubble); row.appendChild(avatar); row.appendChild(wrap);
+  const wasNearBottom = chatScrollNearBottom();
   chatEl.appendChild(row);
-  chatEl.scrollTop = chatEl.scrollHeight;
+  if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+  else setChatJumpVisible(true);
 }
 
 function hideTypingIndicator() {
@@ -1572,6 +1614,7 @@ function whenOtherOnline(callback, pollMs, maxMs) {
 // 离线期间攒下的互动/邀请/选择卡，上线后按队列一条一条回应，避免同时弹出。
 let onlineReplyQueue = [];
 let onlineReplyBusy = false;
+let onlineReplyBusySince = 0;
 let onlineReplyDrainTimer = null;
 
 function enqueueOnlineReply(task, priority) {
@@ -1594,13 +1637,29 @@ function drainOnlineReplyQueue() {
     return;
   }
   onlineReplyBusy = true;
+  onlineReplyBusySince = Date.now();
   const task = onlineReplyQueue.shift();
   try { task(); } catch (e) { console.error('[online-reply-queue]', e); }
   setTimeout(() => {
     onlineReplyBusy = false;
+    onlineReplyBusySince = 0;
     drainOnlineReplyQueue();
   }, 1800 + Math.random() * 1600);
 }
+
+// 防止某次异常/后台挂起把互动队列永久卡住：超时后主动解锁再继续。
+setInterval(() => {
+  const now = Date.now();
+  if (window.__offlineReturnGate && now - (window.__offlineReturnGateAt || 0) > 12000) {
+    window.__offlineReturnGate = false;
+    window.__offlineReturnGateAt = 0;
+  }
+  if (onlineReplyBusy && onlineReplyBusySince && now - onlineReplyBusySince > 15000) {
+    onlineReplyBusy = false;
+    onlineReplyBusySince = 0;
+  }
+  drainOnlineReplyQueue();
+}, 5000);
 function completeOfflineReturn() {
   if (typeof getOtherStatusMain !== 'function' || getOtherStatusMain() !== '离线') return;
   const reason = window.__offlineReason || 'generic';
@@ -1616,6 +1675,15 @@ function completeOfflineReturn() {
   const offlineCallLine = (offlineCall && typeof offlineCallNoteLine === 'function')
     ? offlineCallNoteLine(offlineCall) : '';
   window.__offlineReturnGate = true;
+  window.__offlineReturnGateAt = Date.now();
+  const gateAt = window.__offlineReturnGateAt;
+  // 即使后面的发送/情绪逻辑抛错，也要把互动队列放出来。
+  setTimeout(() => {
+    if (window.__offlineReturnGateAt !== gateAt) return;
+    window.__offlineReturnGate = false;
+    window.__offlineReturnGateAt = 0;
+    if (typeof drainOnlineReplyQueue === 'function') drainOnlineReplyQueue();
+  }, 8000);
   if (typeof setOtherOnline === 'function') setOtherOnline();
   window.__offlineReason = '';
   markMyMessagesRead();
@@ -1623,6 +1691,7 @@ function completeOfflineReturn() {
   sendMessage(line, 'text', false);
   setTimeout(() => {
     window.__offlineReturnGate = false;
+    window.__offlineReturnGateAt = 0;
     if (offlineCallLine && typeof enqueueOnlineReply === 'function') {
       enqueueOnlineReply(() => sendMessage(offlineCallLine, 'text', false), true);
     }
@@ -1754,10 +1823,14 @@ if(sendBtn) sendBtn.onclick = () => {
   closePanels(); simulateReplyWithDelay(); 
 };
 const proactiveBtn = document.getElementById('proactiveBtn');
-if(proactiveBtn) proactiveBtn.onclick = () => { 
+if(proactiveBtn) proactiveBtn.onclick = () => {
   lastInteractionTime = Date.now();
-  let count = chatSettings.replyCount || 1, delay = 0; 
-  for (let i = 0; i < count; i++) { delay += getRandomDelay() + 1000; setTimeout(simulateReplyWithDelay, delay); } 
+  const count = Math.max(1, Math.min(5, Number(chatSettings.replyCount) || 1));
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      if (typeof randomReply === 'function') randomReply();
+    }, 350 + i * 900);
+  }
 };
 if(msgInput) msgInput.onkeydown = e => { if (e.key === 'Enter') sendBtn.click(); };
 

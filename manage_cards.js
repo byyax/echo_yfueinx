@@ -50,7 +50,13 @@ if(batchToggleBtn) {
 
 const tagBtn = document.getElementById('openTagManagerBtn');
 if(tagBtn) {
-  tagBtn.onclick = () => { renderTagManager(); const modal = document.getElementById('tagManagerModal'); if (modal) modal.classList.add('show'); };
+  tagBtn.onclick = () => {
+    renderTagManager();
+    const list = document.getElementById('tagManageList');
+    if (list) list.scrollTop = 0;
+    const modal = document.getElementById('tagManagerModal');
+    if (modal) modal.classList.add('show');
+  };
 }
 const closeTagManagerBtn = document.getElementById('closeTagManagerBtn');
 if(closeTagManagerBtn) closeTagManagerBtn.onclick = () => document.getElementById('tagManagerModal').classList.remove('show');
@@ -471,6 +477,8 @@ if (cardFabMenu) {
       if (input) input.click();
     } else if (action === 'tags') {
       renderTagManager();
+      const list = document.getElementById('tagManageList');
+      if (list) list.scrollTop = 0;
       const modal = document.getElementById('tagManagerModal');
       if (modal) modal.classList.add('show');
     }

@@ -18,7 +18,6 @@ function addChoiceRow(value) {
   row.className = 'choice-option-row';
   const input = document.createElement('input');
   input.type = 'text';
-  input.maxLength = 40;
   input.placeholder = '选项内容';
   input.value = value || '';
   const del = document.createElement('button');
@@ -173,11 +172,16 @@ function scheduleChoiceReply(time, delay) {
 // 不设 30 秒门槛：刚发完就刷新也必须在本次打开时继续处理。
 function recoverPendingChoiceReply() {
   let target = null;
-  for (let i = chatHistory.length - 1; i >= 0; i--) {
+  let scanned = 0;
+  for (let i = chatHistory.length - 1; i >= 0 && scanned < 40; i--) {
     const m = chatHistory[i];
-    if (!m || m.role !== 'me' || m.type !== 'choice') continue;
-    if (!m.content || !Array.isArray(m.content.chosen) || m.content.chosen.length === 0) target = m;
-    break;
+    if (!m || !m.role) continue;
+    scanned++;
+    if (m.role !== 'me' || m.type !== 'choice') continue;
+    if (!m.content || !Array.isArray(m.content.chosen) || m.content.chosen.length === 0) {
+      target = m;
+      break;
+    }
   }
   if (!target) return;
   const age = Date.now() - (target.time || 0);
@@ -185,9 +189,74 @@ function recoverPendingChoiceReply() {
   scheduleChoiceReply(target.time, delay);
 }
 
+// 互动卡/一起听如果因为刷新或队列卡住没有回应，本次打开时补一次，避免永远悬着。
+function recoverPendingInteractReply() {
+  if (typeof finishMyInteraction !== 'function') return;
+  let target = null;
+  let scanned = 0;
+  for (let i = chatHistory.length - 1; i >= 0 && scanned < 40; i--) {
+    const m = chatHistory[i];
+    if (!m || !m.role) continue;
+    scanned++;
+    if (m.role !== 'me' || m.type !== 'interact') continue;
+    if (m.content && !m.content.isOpened) { target = m; break; }
+  }
+  if (!target || !target.content) return;
+  const it = (typeof interactLibrary !== 'undefined' ? interactLibrary : [])
+    .find(x => x && x.name === target.content.name);
+  if (!it) return;
+  setTimeout(() => {
+    if (target.content.isOpened) return;
+    const run = () => finishMyInteraction(target, it);
+    if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run);
+    else run();
+  }, 1600 + Math.random() * 900);
+}
+
+function recoverPendingMusicInvite() {
+  if (typeof acceptMyMusicInvite !== 'function') return;
+  let target = null;
+  let scanned = 0;
+  for (let i = chatHistory.length - 1; i >= 0 && scanned < 40; i--) {
+    const m = chatHistory[i];
+    if (!m || !m.role) continue;
+    scanned++;
+    if (m.role !== 'me' || m.type !== 'musicinvite') continue;
+    if (m.content && !m.content.isOpened) { target = m; break; }
+  }
+  if (!target || !target.content) return;
+  setTimeout(() => {
+    if (target.content.isOpened) return;
+    const run = () => acceptMyMusicInvite(target.content.name || '');
+    if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线' &&
+        typeof whenOtherOnline === 'function') {
+      whenOtherOnline(run);
+      return;
+    }
+    if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run);
+    else run();
+  }, 1800 + Math.random() * 900);
+}
+
 // 不能在 IndexedDB 还没读完时检查，否则会误以为没有待处理选择。
 function scheduleChoiceRecovery() {
-  if (window.__chatDataReady) setTimeout(recoverPendingChoiceReply, 1200);
-  else window.addEventListener('chat-data-ready', () => setTimeout(recoverPendingChoiceReply, 1200), { once: true });
+  const recover = () => setTimeout(() => {
+    recoverPendingChoiceReply();
+    recoverPendingInteractReply();
+    recoverPendingMusicInvite();
+  }, 1200);
+  if (window.__chatDataReady) recover();
+  else window.addEventListener('chat-data-ready', recover, { once: true });
 }
 scheduleChoiceRecovery();
+
+// 在线时定期补一次：某次队列异常时，不刷新也不会让互动卡一直没人接。
+setInterval(() => {
+  if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') return;
+  if (window.__offlineReturnGate) return;
+  const callBox = document.getElementById('callWidget');
+  if (callBox && callBox.style.display === 'flex') return;
+  recoverPendingChoiceReply();
+  recoverPendingInteractReply();
+  recoverPendingMusicInvite();
+}, 20000);

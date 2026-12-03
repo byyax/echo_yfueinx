@@ -8,6 +8,7 @@ const MUSIC_LIBRARY = [
   // fallbackSrc 指向原始文件，压缩版缺失时仍能播放。
   { kind: 'song', title: "글쎄 (I Don't Know)", artist: 'SEVENTEEN', src: 'music/stream/track01_seventeen.mp3?v=20261128j', fallbackSrc: 'music/SEVENTEEN - 글쎄.mp3', lrc: 'music/SEVENTEEN - 글쎄.lrc' },
   { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
+  { kind: 'song', title: '月光 (Moonlight)', artist: 'EXO-M', src: 'music/EXO-M - 月光 (Moonlight).mp3', lrc: 'music/EXO-M - 月光 (Moonlight).lrc' },
   { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
   { kind: 'song', title: 'first snow', artist: '松下優也', src: 'music/stream/track03b_first_snow.mp3?v=20261202a', fallbackSrc: 'music/松下優也 - first snow.mp3', lrc: 'music/松下優也 - first snow.lrc' },
   { kind: 'song', title: 'I NEED U', artist: 'BTS (防弹少年团)', src: 'music/stream/track04_bts_i_need_u.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - I NEED U.mp3', lrc: 'music/BTS (防弹少年团) - I NEED U.lrc' },
@@ -82,6 +83,21 @@ function applyMusicOrder() {
     if (idx >= 0) musicIndex = idx;
   }
 }
+
+// 已保存过自定义顺序时，把新加的 EXO-M 月光插到 GOT7 月光后面。
+(function ensureMoonlightOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:月光 (Moonlight)|EXO-M';
+  const got7 = order.indexOf('b:달빛 (月光)|GOT7');
+  if (got7 < 0) return;
+  const current = order.indexOf(key);
+  if (current === got7 + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const anchor = order.indexOf('b:달빛 (月光)|GOT7');
+  order.splice(anchor + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
 
 const musicBar = document.getElementById('musicBar');
 const musicHandle = document.getElementById('musicHandle');

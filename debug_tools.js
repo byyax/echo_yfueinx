@@ -51,7 +51,10 @@
       ['echoDebug.sharedComplete()', '检查已结束的共同行程并提升正向情绪权重'],
       ['echoDebug.absencePreview(2)', '补 2 天他的心情/日程，并补 2 条离线消息'],
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
+      ['echoDebug.anniversarySpecial("together")', '预览特殊开场贺卡（可传 birthday / together / custom）'],
+      ['echoDebug.anniversarySpecialFlip()', '把当前特殊贺卡翻到背面/正面'],
       ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
+      ['echoDebug.memoryBook()', '打开回忆录测试收藏效果'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
       ['echoDebug.season("winter")', '预览季节粒子：spring / summer / autumn / winter'],
       ['echoDebug.seasonDecor()', '查看当前季节和粒子数量'],
@@ -312,6 +315,43 @@
     if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);
     return 'calendar.js 没有加载';
   };
+  E.anniversarySpecial = function (kind, overrides) {
+    if (typeof showAnniversaryPopup !== 'function') return 'calendar.js 没有加载';
+    const cat = ['birthday', 'together', 'custom', 'countdown'].includes(kind) ? kind : 'together';
+    const now = new Date();
+    const names = { birthday: '阿桃的生日', together: '在一起', custom: '纪念日', countdown: '旅行' };
+    const item = {
+      id: 'debug_special_anniv',
+      name: names[cat],
+      kind: cat === 'countdown' ? 'countdown' : 'annual',
+      category: cat === 'countdown' ? 'countdown' : cat,
+      year: cat === 'together' ? now.getFullYear() - 2 : now.getFullYear(),
+      month: now.getMonth() + 1,
+      day: now.getDate(),
+      special: true,
+      pinned: true,
+      popupFront: '今天也想认真记住你。',
+      popupMine: '希望明年也一起过。',
+      popupHis: '我会一直在。',
+      popupWallpaper: true,
+      remind: []
+    };
+    if (overrides && typeof overrides === 'object') Object.assign(item, overrides);
+    showAnniversaryPopup(item, true);
+    return '已打开特殊贺卡预览；echoDebug.anniversarySpecialFlip() 可翻面。';
+  };
+
+  E.anniversarySpecialFlip = function () {
+    const btn = document.getElementById('anniversaryPopupFlip');
+    if (btn) { btn.click(); return '已翻面'; }
+    return '当前没有打开的贺卡';
+  };
+
+  E.memoryBook = function () {
+    if (typeof openMemoryBook === 'function') { openMemoryBook(); return '已打开回忆录'; }
+    return 'calendar.js 没有加载';
+  };
+
   E.anniversaryReminderCheck = function () {
     if (typeof calendarCheckAnniversaryReminders === 'function') {
       calendarCheckAnniversaryReminders();

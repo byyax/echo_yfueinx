@@ -18,8 +18,8 @@
     <meta name="mobile-web-app-capable" content="yes">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261203g">
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=20261204g">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -162,6 +162,9 @@
         </div>
 
         <div class="chat" id="chat"><div class="sys">你已添加对方为好友，现在可以开始聊天了</div></div>
+        <button type="button" id="chatJumpBottom" class="chat-jump-bottom" title="回到最新" aria-label="回到最新消息">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div class="season-decor chat-season-decor" id="chatSeasonDecor" aria-hidden="true"></div>
         
         <div class="quote-preview" id="quotePreview" style="display:none;">
@@ -224,6 +227,7 @@
                 <div class="tool-item" id="toolChoice"><div class="tool-icon">☑️</div><span>选择</span></div>
                 <div class="tool-item" id="toolGame"><div class="tool-icon">🎲</div><span>小游戏</span></div>
                 <div class="tool-item" id="toolMusic"><div class="tool-icon">🎵</div><span>音乐</span></div>
+                <div class="tool-item" id="toolSignal"><div class="tool-icon">📡</div><span>信号检测</span></div>
                 <div class="tool-item" id="toolVoice" style="display:none;"><div class="tool-icon">🎙️</div><span>录音</span></div>
               </div>
             </div>
@@ -239,7 +243,9 @@
         <!-- 通话大屏（卡片化） -->
         <div class="call-large-view" id="callLargeView">
           <div class="call-card">
-            <div class="call-header"><button id="callMinimizeBtn" class="btn-mini">↙</button></div>
+            <div class="call-header"><button id="callMinimizeBtn" class="btn-mini" title="切到小窗" aria-label="切到小窗">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4v6H4M14 20v-6h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button></div>
             <div class="call-body">
               <div class="avatar-glow"><img id="callAvatar" class="call-avatar-big" src=""></div>
               <h2 id="callNameLarge">陆昀霏</h2>
@@ -265,7 +271,9 @@
             <div class="small-info"><h3 id="callNameSmall">陆昀霏</h3><p id="callTimeSmall">00:00</p></div>
           </div>
           <div class="small-controls">
-            <button id="callMaximizeBtn" class="small-btn">⤢</button>
+            <button id="callMaximizeBtn" class="small-btn" title="回到大窗" aria-label="回到大窗">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V4h6M20 14v6h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
             <button id="callHangupSmallBtn" class="small-btn hangup">✕</button>
           </div>
         </div>
@@ -887,7 +895,10 @@
         <div class="navbar">
           <button class="back" id="backFromCalendar">‹</button>
           <div class="title">心情日历</div>
-          <button class="text-btn" id="calendarTodayBtn">今天</button>
+          <div class="nav-actions">
+            <button class="text-btn" id="calendarMemoryBtn" title="打开回忆录">📖</button>
+            <button class="text-btn" id="calendarTodayBtn">今天</button>
+          </div>
         </div>
         <div class="calendar-toolbar">
           <button id="calendarPrevBtn">‹</button>
@@ -906,7 +917,7 @@
           <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
         </div>
         <div class="calendar-grid" id="calendarGrid"></div>
-        <div class="calendar-trip-legend" id="calendarTripLegend" hidden><span class="calendar-trip-legend-bar"></span>跨天出差 / 旅行</div>
+        <div class="calendar-trip-legend" id="calendarTripLegend" hidden><span class="calendar-trip-legend-bar"></span>跨天连续行程</div>
         <div class="calendar-insights" id="calendarInsights">
           <div class="calendar-insights-tabs" id="calendarInsightsTabs">
             <button type="button" data-insight="0" class="active">纪念日</button>
@@ -970,6 +981,263 @@
               </div>
               <div id="monthSummaryBody"></div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 回忆录：单独的一本电子手账 -->
+      <div class="page" id="pageMemory">
+        <div class="navbar">
+          <button class="back" id="backFromMemory">‹</button>
+          <div class="title">回忆录</div>
+          <button class="text-btn" id="memoryDateJump" title="按日期找">▦</button>
+          <button class="text-btn" id="memoryPageAdd" title="写一条">✎</button>
+        </div>
+        <div class="memory-page-stage">
+          <button class="memory-page-arrow prev" id="memoryPagePrev" type="button" aria-label="上个月">‹</button>
+          <div class="memory-diary memory-notes" id="memoryDiary">
+            <div class="memory-notes-rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="memory-notes-tab" aria-hidden="true">MEMORY</div>
+            <div class="memory-notes-head">
+              <div class="memory-notes-title">Notes</div>
+              <div class="memory-notes-month">month / <b id="memoryMonthNum">12</b></div>
+            </div>
+            <div class="memory-notes-meta">
+              <span id="memoryPageYear">2026</span>
+              <span id="memoryPageNo">第 1 页</span>
+            </div>
+            <div class="memory-date-menu" id="memoryDateMenu"></div>
+            <div class="memory-notes-list" id="memoryPageEntries"></div>
+            <input type="file" id="memoryInlinePhotoInput" accept="image/*" style="display:none;">
+            <div class="memory-bottom-actions" id="memoryBottomActions">
+              <button type="button" class="memory-tools-toggle" id="memoryToolsToggle" title="展开工具栏" aria-label="展开工具栏">⚙</button>
+              <button type="button" class="memory-notes-write" id="memoryPageAddInline">＋ 新的一页</button>
+            </div>
+            <div class="memory-note-form memory-notes-form" id="memoryDiaryForm" style="display:none;">
+              <div class="memory-notes-form-head">
+                <span id="memoryDiaryDateLabel"></span>
+                <span>写进这一页</span>
+              </div>
+              <input type="text" id="memoryDiaryTitle" placeholder="这一条的名字">
+              <textarea id="memoryDiaryText" rows="4" placeholder="随手记下今天的一点什么…"></textarea>
+              <input type="file" id="memoryDiaryPhoto" accept="image/*" style="display:none;">
+              <div class="memory-notes-photo-row">
+                <button type="button" class="memory-notes-photo-btn" id="memoryDiaryPhotoBtn">＋ 照片</button>
+                <button type="button" class="memory-notes-photo-btn" id="memoryDiaryPhotoClear">移除照片</button>
+              </div>
+              <div class="memory-notes-photo-preview" id="memoryDiaryPhotoPreview"></div>
+              <input type="date" id="memoryDiaryDate" style="display:none;">
+              <div class="btns">
+                <button type="button" class="btn-cancel" id="memoryDiaryCancel">取消</button>
+                <button type="button" class="btn-save" id="memoryDiarySave">写下来</button>
+              </div>
+            </div>
+          </div>
+          <button class="memory-page-arrow next" id="memoryPageNext" type="button" aria-label="下个月">›</button>
+        </div>
+      </div>
+
+      <!-- 特别贺卡编辑页：只编辑卡片，不编辑日历信息 -->
+      <div class="page" id="pageAnnivCard">
+        <div class="navbar">
+          <button class="back" id="backFromAnnivCard">‹</button>
+          <div class="title">编辑特别贺卡</div>
+          <button class="text-btn primary" id="annivCardPageSave">保存</button>
+        </div>
+        <div class="anniv-card-editor">
+          <div class="anniv-card-editor-preview">
+            <div class="anniv-edit-preview" id="anniversaryEditPreview">
+              <div class="anniv-edit-card card-style-paper" id="anniversaryEditCard">
+                <div class="anniv-card-decor" id="anniversaryEditDecor" aria-hidden="true"></div>
+                <div class="anniv-edit-head">
+                  <span class="anniv-edit-icon" id="anniversaryEditIcon">💞</span>
+                  <span class="anniv-edit-kicker" id="anniversaryEditKicker">纪念日</span>
+                </div>
+                <h4 id="anniversaryEditName">在一起</h4>
+                <div class="anniv-edit-date" id="anniversaryEditDate">12月3日</div>
+                <div class="anniv-edit-quote" id="anniversaryEditQuote">今天也想认真记住你。</div>
+              </div>
+            </div>
+          </div>
+          <div class="anniv-card-editor-form">
+            <label class="anniv-field">开场正面文案
+              <textarea id="anniversaryPopupFront" rows="3" placeholder="留空则使用纪念日里的卡片文案"></textarea>
+            </label>
+            <label class="anniv-field">我的祝愿（背面）
+              <textarea id="anniversaryPopupMine" rows="3" placeholder="写给你的话…"></textarea>
+            </label>
+            <label class="anniv-field">他的祝愿（背面）
+              <textarea id="anniversaryPopupHis" rows="3" placeholder="替他写一句…"></textarea>
+            </label>
+            <label class="anniv-pin"><input type="checkbox" id="anniversaryPopupWallpaper"> 背景使用聊天壁纸</label>
+            <div class="anniv-field">开场背景图
+              <div class="anniv-bg-preview" id="anniversaryBgPreview"></div>
+              <input type="file" id="anniversaryBgUpload" accept="image/*" style="display:none;">
+              <div class="anniv-bg-actions">
+                <button type="button" class="btn-small-outline" id="anniversaryBgPick">上传并裁剪</button>
+                <button type="button" class="btn-small-outline" id="anniversaryBgClear">清除</button>
+              </div>
+            </div>
+            <div class="anniv-field">卡片样式
+              <div class="anniv-style-picker" id="anniversaryStylePicker">
+                <button type="button" data-anniv-style="paper" class="active">奶油纸</button>
+                <button type="button" data-anniv-style="rose">浅粉信笺</button>
+                <button type="button" data-anniv-style="sage">淡绿手账</button>
+              </div>
+            </div>
+            <div class="anniv-field">卡片图标
+              <div class="anniv-icon-picker" id="anniversaryIconPicker">
+                <button type="button" data-anniv-icon="🎂">🎂</button>
+                <button type="button" data-anniv-icon="💞">💞</button>
+                <button type="button" data-anniv-icon="✉️">✉️</button>
+                <button type="button" data-anniv-icon="🌷">🌷</button>
+                <button type="button" data-anniv-icon="🧸">🧸</button>
+                <button type="button" data-anniv-icon="🌙">🌙</button>
+                <button type="button" data-anniv-icon="✨">✨</button>
+                <button type="button" data-anniv-icon="⏳">⏳</button>
+              </div>
+            </div>
+            <div class="anniv-field">小装饰
+              <div class="anniv-decor-picker" id="anniversaryDecorPicker">
+                <button type="button" data-anniv-decor="" class="active">无</button>
+                <button type="button" data-anniv-decor="tape">纸胶带</button>
+                <button type="button" data-anniv-decor="flower">压花</button>
+                <button type="button" data-anniv-decor="stars">星点</button>
+                <button type="button" data-anniv-decor="ribbon">丝带</button>
+                <button type="button" data-anniv-decor="bow">立体蝴蝶结</button>
+                <button type="button" data-anniv-decor="seal">火漆印章</button>
+                <button type="button" data-anniv-decor="stamp">邮票</button>
+                <button type="button" data-anniv-decor="leaf">枝叶</button>
+                <button type="button" data-anniv-decor="music">音符</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 选择手账版式 -->
+      <div class="modal" id="memoryLayoutModal">
+        <div class="panel memory-layout-panel">
+          <div class="memory-editor-head">
+            <div><div class="memory-editor-kicker">NEW PAGE</div><h3>选一个版式</h3></div>
+            <button class="close-btn" id="memoryLayoutClose">✕</button>
+          </div>
+          <p class="memory-layout-hint">先选版式，再在区域里加照片或写字。</p>
+          <div class="memory-layout-grid">
+            <button type="button" class="memory-layout-card" data-memory-layout="text" title="无分割" aria-label="无分割">
+              <span class="ml-preview ml-text"><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="stack" title="上下" aria-label="上下">
+              <span class="ml-preview ml-stack"><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="split" title="左右" aria-label="左右">
+              <span class="ml-preview ml-split"><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="three" title="上中下" aria-label="上中下">
+              <span class="ml-preview ml-three"><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="topSplit" title="上二下一" aria-label="上二下一">
+              <span class="ml-preview ml-topSplit"><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="bottomSplit" title="上一下二" aria-label="上一下二">
+              <span class="ml-preview ml-bottomSplit"><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="grid" title="田字" aria-label="田字">
+              <span class="ml-preview ml-grid"><i></i><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="grid23" title="两列三行" aria-label="两列三行">
+              <span class="ml-preview ml-grid23"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </button>
+            <button type="button" class="memory-layout-card" data-memory-layout="grid33" title="三列三行" aria-label="三列三行">
+              <span class="ml-preview ml-grid33"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手账页编辑器 -->
+      <div class="modal" id="memoryEditorModal">
+        <div class="panel memory-editor-panel">
+          <div class="memory-editor-head">
+            <div><div class="memory-editor-kicker">MEMORY PAGE</div><h3 id="memoryEditorTitle">手账页</h3></div>
+            <div class="memory-editor-paper" id="memoryEditorPaper">
+              <button type="button" data-paper="cream" class="active" title="奶油纸"></button>
+              <button type="button" data-paper="rose" title="浅粉纸"></button>
+              <button type="button" data-paper="sage" title="淡绿纸"></button>
+              <button type="button" data-paper="blue" title="雾蓝纸"></button>
+            </div>
+          </div>
+          <div class="memory-editor-toolbar" id="memoryEditorToolbar">
+            <select id="memoryTextSize" title="字号">
+              <option value="2">小</option>
+              <option value="3" selected>中</option>
+              <option value="5">大</option>
+              <option value="7">特大</option>
+            </select>
+            <button type="button" data-mtext="bold" title="加粗"><b>B</b></button>
+            <button type="button" data-mtext="underline" title="下划线"><u>U</u></button>
+            <button type="button" data-mtext="wavy" title="波浪线">〰</button>
+            <button type="button" data-mtext="highlight" title="高亮">▨</button>
+            <input type="color" id="memoryTextColor" value="#574840" title="文字颜色">
+            <button type="button" data-mtext="sticker" title="贴纸">✿</button>
+          </div>
+          <div class="memory-editor-canvas" id="memoryEditorCanvas"></div>
+          <input type="file" id="memoryEditorPhotoInput" accept="image/*" style="display:none;">
+          <div class="memory-editor-foot">
+            <button class="btn-cancel" id="memoryEditorCancel">取消</button>
+            <button class="btn-save" id="memoryEditorSave">保存这一页</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 照片裁剪与装饰 -->
+      <div class="modal" id="photoEditorModal">
+        <div class="panel photo-editor-panel">
+          <div class="memory-editor-head">
+            <div><div class="memory-editor-kicker">PHOTO</div><h3 id="photoEditorTitle">裁剪照片</h3></div>
+            <button class="close-btn" id="photoEditorClose">✕</button>
+          </div>
+          <div class="photo-crop-viewport" id="photoCropViewport">
+            <img id="photoCropImg" alt="">
+            <div class="photo-crop-frame"></div>
+          </div>
+          <div class="photo-crop-controls">
+            <div class="photo-crop-lockhint">贺卡比例固定 · 拖动照片或缩放，把想留下的部分放进框内</div>
+            <div class="photo-crop-row photo-crop-ratio-row">
+              <span>比例</span>
+              <button type="button" data-photo-ratio="1">1:1</button>
+              <button type="button" data-photo-ratio="1.333" class="active">4:3</button>
+              <button type="button" data-photo-ratio="0.75">3:4</button>
+            </div>
+            <div class="photo-crop-row">
+              <span>缩放</span>
+              <input type="range" id="photoCropZoom" min="0.4" max="3" step="0.01" value="1">
+              <span class="photo-rotate-group">
+                <span>旋转</span>
+                <input type="range" id="photoCropRotate" min="-180" max="180" step="1" value="0">
+                <button type="button" class="photo-rotate-handle" id="photoRotateHandle" title="按住左右拖动旋转">↻</button>
+              </span>
+            </div>
+            <div class="photo-crop-row photo-crop-frame-row">
+              <span>照片边</span>
+              <button type="button" data-photo-frame="none" class="active">无</button>
+              <button type="button" data-photo-frame="white">白边</button>
+              <button type="button" data-photo-frame="shadow">阴影</button>
+              <button type="button" data-photo-frame="whiteShadow">白边+阴影</button>
+            </div>
+            <div class="photo-crop-row photo-crop-deco-row">
+              <span>装饰</span>
+              <button type="button" data-photo-deco="none" class="active">无</button>
+              <button type="button" data-photo-deco="tape">纸胶带</button>
+              <button type="button" data-photo-deco="pin">图钉</button>
+              <button type="button" data-photo-deco="stamp">印章</button>
+              <button type="button" data-photo-deco="clip">回形针</button>
+              <button type="button" data-photo-deco="bow">细蝴蝶结</button>
+            </div>
+          </div>
+          <div class="memory-editor-foot">
+            <button class="btn-cancel" id="photoEditorCancel">取消</button>
+            <button class="btn-save" id="photoEditorConfirm">用这张</button>
           </div>
         </div>
       </div>
@@ -1207,6 +1475,7 @@
               <button class="active" data-caltab="me">我的心情</button>
               <button data-caltab="him">对方的心情</button>
               <button data-caltab="events">当天日程</button>
+              <button data-caltab="anniv" id="calendarAnnivTab" style="display:none;">纪念日卡片</button>
             </div>
           </div>
           <div class="calendar-day-scroll">
@@ -1256,6 +1525,15 @@
                   <input type="text" id="calendarEventText" placeholder="要做什么？">
                   <button class="btn-small-outline primary" id="calendarAddEvent">添加</button>
                 </div>
+              </div>
+            </div>
+            <div class="calendar-section" id="calendarSectionAnniv" style="display:none;">
+              <h4>纪念日卡片</h4>
+              <div class="calendar-anniv-card-panel" id="calendarAnnivCardPanel"></div>
+              <div class="calendar-anniv-card-actions">
+                <button type="button" class="btn-small-outline" id="calendarAnnivCardPreview">预览贺卡</button>
+                <button type="button" class="btn-small-outline" id="calendarAnnivCardCollect">收进回忆录</button>
+                <button type="button" class="btn-small-outline primary" id="calendarAnnivCardEdit">编辑这张卡片</button>
               </div>
             </div>
           </div>
@@ -1322,6 +1600,12 @@
             <label class="anniv-field">卡片文案
               <textarea id="anniversaryNote" rows="3" maxlength="120" placeholder="想写在这张卡片上的话…"></textarea>
             </label>
+            <div class="anniv-field">封面
+              <div class="anniv-cover-preview" id="anniversaryCoverPreview"></div>
+              <div class="anniv-cover-grid" id="anniversaryCoverGrid"></div>
+              <input type="file" id="anniversaryCoverUpload" accept="image/*" style="display:none;">
+              <button type="button" class="btn-small-outline" id="anniversaryCoverUploadBtn">上传图片</button>
+            </div>
             <div class="anniv-field anniv-remind-field">提前提醒
               <div class="anniv-remind-options">
                 <label><input type="checkbox" data-anniv-remind="7"> 7 天</label>
@@ -1329,14 +1613,16 @@
                 <label><input type="checkbox" data-anniv-remind="1"> 1 天</label>
               </div>
             </div>
-            <div class="anniv-field">封面
-              <div class="anniv-cover-preview" id="anniversaryCoverPreview"></div>
-              <div class="anniv-cover-grid" id="anniversaryCoverGrid"></div>
-              <input type="file" id="anniversaryCoverUpload" accept="image/*" style="display:none;">
-              <button type="button" class="btn-small-outline" id="anniversaryCoverUploadBtn">上传图片</button>
-            </div>
             <label class="anniv-pin"><input type="checkbox" id="anniversaryPinned"> 置顶显示</label>
             <label class="anniv-pin"><input type="checkbox" id="anniversaryShowCardCover"> 小卡片右侧显示封面</label>
+            <div class="anniv-special-row">
+              <label class="anniv-pin"><input type="checkbox" id="anniversarySpecial"> 开启纪念日特别贺卡</label>
+              <div class="anniv-special-actions" id="anniversarySpecialActions" style="display:none;">
+                <button type="button" class="btn-small-outline" id="anniversaryCardEditBtn">编辑贺卡</button>
+                <button type="button" class="btn-small-outline" id="anniversaryCardPreviewBtn">预览贺卡</button>
+              </div>
+            </div>
+            <div class="anniv-inline-preview" id="anniversaryInlinePreview" style="display:none;"></div>
           </div>
           <div class="btns anniversary-actions">
             <button class="btn-cancel" id="anniversaryCancel">取消</button>
@@ -1346,22 +1632,61 @@
       </div>
 
       <div class="modal" id="anniversaryPopupModal">
-        <div class="panel anniversary-popup" id="anniversaryPopupPanel">
-          <div class="anniversary-popup-hero">
-            <div class="anniversary-popup-icon" id="anniversaryPopupIcon">🎂</div>
-            <div class="anniversary-popup-kicker" id="anniversaryPopupKicker">今天是个特别的日子</div>
-            <h3 id="anniversaryPopupName">生日</h3>
-            <div class="anniversary-popup-date" id="anniversaryPopupDate"></div>
+        <div class="anniv-stage" id="annivStage">
+          <div class="anniv-fireworks back" id="annivFireworksBack" aria-hidden="true"></div>
+          <div class="anniv-fireworks" id="annivFireworks" aria-hidden="true"></div>
+          <div class="anniv-envelope" id="anniversaryEnvelope" aria-hidden="true">
+            <div class="anniv-envelope-back"></div>
+            <div class="anniv-envelope-letter"></div>
+            <div class="anniv-stamp"><span>♡</span></div>
+            <div class="anniv-envelope-front"></div>
+            <div class="anniv-envelope-flap"></div>
+            <div class="anniv-wax"><span>♡</span></div>
           </div>
-          <div class="anniversary-popup-note">
-            <div class="anniversary-popup-avatar" id="anniversaryPopupAvatar"></div>
-            <div class="anniversary-popup-quote">“<span id="anniversaryPopupText"></span>”</div>
+        <div class="panel anniversary-popup card-style-paper" id="anniversaryPopupPanel">
+          <button type="button" class="anniv-popup-x" id="anniversaryPopupClose" title="关闭">✕</button>
+          <div class="anniv-flip-inner">
+          <div class="anniversary-popup-front" id="anniversaryPopupFrontFace">
+            <div class="anniv-card-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="anniv-card-corner" aria-hidden="true"></div>
+            <div class="anniv-card-decor" id="anniversaryPopupDecor" aria-hidden="true"></div>
+            <div class="anniversary-popup-hero">
+              <div class="anniversary-popup-icon" id="anniversaryPopupIcon">🎂</div>
+              <div class="anniversary-popup-kicker" id="anniversaryPopupKicker">今天是个特别的日子</div>
+              <h3 id="anniversaryPopupName">生日</h3>
+              <div class="anniversary-popup-date" id="anniversaryPopupDate"></div>
+            </div>
+            <div class="anniversary-popup-note">
+              <div class="anniversary-popup-avatar" id="anniversaryPopupAvatar"></div>
+              <div class="anniversary-popup-quote">“<span id="anniversaryPopupText"></span>”</div>
+            </div>
+            <div class="anniversary-popup-extra" id="anniversaryPopupExtra"></div>
           </div>
-          <div class="anniversary-popup-extra" id="anniversaryPopupExtra"></div>
+          <div class="anniversary-popup-back" id="anniversaryPopupBack">
+            <div class="anniv-card-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <div class="anniv-card-corner" aria-hidden="true"></div>
+            <div class="anniv-back-kicker">纪念日 · 卡片背面</div>
+            <h3 id="anniversaryPopupBackName">写给你的祝愿</h3>
+            <div class="anniv-back-blessings">
+              <div class="anniv-back-person">
+                <span class="anniversary-popup-avatar" id="anniversaryPopupMineAvatar"></span>
+                <b>我的祝愿</b>
+                <p id="anniversaryPopupMineText"></p>
+              </div>
+              <div class="anniv-back-person">
+                <span class="anniversary-popup-avatar" id="anniversaryPopupHisAvatar"></span>
+                <b>他的祝愿</b>
+                <p id="anniversaryPopupHisText"></p>
+              </div>
+            </div>
+          </div>
+          </div>
+          <div class="anniversary-confetti" id="anniversaryConfetti" aria-hidden="true"></div>
           <div class="btns anniversary-popup-actions">
-            <button class="btn-cancel" id="anniversaryPopupClose">知道了</button>
-            <button class="btn-save" id="anniversaryPopupGo">去看看</button>
+            <button type="button" class="anniv-text-btn" id="anniversaryPopupFlip">翻到背面</button>
+            <button type="button" class="anniv-text-btn" id="anniversaryPopupGo">去看看</button>
           </div>
+        </div>
         </div>
       </div>
 
@@ -1381,6 +1706,7 @@
             <p class="anniv-detail-note" id="annivDetailNote"></p>
             <div class="btns anniv-detail-actions">
               <button class="btn-cancel" id="annivDetailClose">关闭</button>
+              <button class="btn-cancel" id="annivDetailCollect">收进回忆录</button>
               <button class="btn-save" id="annivDetailEdit">编辑</button>
             </div>
           </div>
@@ -1706,7 +2032,7 @@
         <div class="panel">
           <h3>☑️ 做个选择</h3>
           <p class="choice-hint">写下选项，发过去让他选</p>
-          <input type="text" id="choiceTitle" class="choice-title" placeholder="标题（可选），比如：今晚吃什么" maxlength="30">
+          <input type="text" id="choiceTitle" class="choice-title" placeholder="标题（可选），比如：今晚吃什么">
           <div id="choiceOptions"></div>
           <button type="button" id="choiceAddOption" class="choice-add">＋ 添加选项</button>
           <div class="choice-pick-row">从中选 <input type="number" id="choicePickCount" min="1" value="1"> 个</div>
@@ -1734,6 +2060,23 @@
           <h3>歌单</h3>
           <div class="music-list" id="musicList"></div>
           <div class="btns"><button class="btn-cancel" id="closeMusicListBtn">关闭</button></div>
+        </div>
+      </div>
+
+      <!-- 信号检测 -->
+      <div class="modal" id="signalModal" onclick="if(event.target===this) signalClose()">
+        <div class="panel signal-panel">
+          <h3>📡 信号检测</h3>
+          <div class="signal-card checking" id="signalCard">
+            <div class="signal-percent" id="signalPercent">--</div>
+            <div class="signal-waveform" id="signalWaveform"></div>
+            <div class="signal-title" id="signalTitle">正在连接…</div>
+            <div class="signal-desc" id="signalDesc">看看我们之间的信号怎么样。</div>
+          </div>
+          <div class="btns signal-actions">
+            <button class="btn-cancel" id="signalClose">关闭</button>
+            <button class="btn-save" id="signalRetry">重新检测</button>
+          </div>
         </div>
       </div>
 
@@ -1803,42 +2146,45 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261203g"></script>
-    <script src="version.js?v=20261203g"></script>
-    <script src="favorites.js?v=20261203g"></script>
-    <script src="letters.js?v=20261203g"></script>
-    <script src="interact_result_replies.js?v=20261203g"></script>
+    <script src="data.js?v=20261204g"></script>
+    <script src="version.js?v=20261204g"></script>
+    <script src="favorites.js?v=20261204g"></script>
+    <script src="letters.js?v=20261204g"></script>
+    <script src="interact_result_replies.js?v=20261204g"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261203g"></script>
-    <script src="chat_core.js?v=20261203g"></script>
-    <script src="game_result_replies.js?v=20261203g"></script>
-    <script src="chat_games.js?v=20261203g"></script>
+    <script src="chat_images.js?v=20261204g"></script>
+    <script src="chat_core.js?v=20261204g"></script>
+    <script src="game_result_replies.js?v=20261204g"></script>
+    <script src="chat_games.js?v=20261204g"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js"></script>
-    <script src="choice_pool.js?v=20261203g"></script>
-    <script src="chat_choice_proactive.js?v=20261203g"></script>
-    <script src="chat_call.js?v=20261203g"></script>
+    <script src="chat_choice.js?v=20261204g"></script>
+    <script src="choice_pool.js?v=20261204g"></script>
+    <script src="chat_choice_proactive.js?v=20261204g"></script>
+    <script src="chat_call.js?v=20261204g"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261203g"></script>
-    <script src="manage_settings.js?v=20261203g"></script>
-    <script src="manage_history.js?v=20261203g"></script>
-    <script src="manage_data.js?v=20261203g"></script>
-    <script src="music_lyrics.js?v=20261203g"></script>
-    <script src="share_songs.js?v=20261203g"></script>
-    <script src="chat_music.js?v=20261203g"></script>
+    <script src="manage_cards.js?v=20261204g"></script>
+    <script src="manage_settings.js?v=20261204g"></script>
+    <script src="manage_history.js?v=20261204g"></script>
+    <script src="manage_data.js?v=20261204g"></script>
+    <script src="music_lyrics.js?v=20261204g"></script>
+    <script src="share_songs.js?v=20261204g"></script>
+    <script src="chat_music.js?v=20261204g"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261203g"></script>
-    <script src="chat_mood.js?v=20261203g"></script>
-    <script src="calendar.js?v=20261203g"></script>
-    <script src="his_schedule.js?v=20261203g"></script>
-    <script src="schedule_lines.js?v=20261203g"></script>
-    <script src="shared_schedule.js?v=20261203g"></script>
-    <script src="schedule_reminders.js?v=20261203g"></script>
-    <script src="offline_absence.js?v=20261203g"></script>
-    <script src="router.js?v=20261203g"></script>
-    <script src="debug_tools.js?v=20261203g"></script>
+    <script src="mood_pools.js?v=20261204g"></script>
+    <script src="chat_mood.js?v=20261204g"></script>
+    <script src="calendar.js?v=20261204g"></script>
+    <script src="memory_editor.js?v=20261204g"></script>
+    <script src="photo_editor.js?v=20261204g"></script>
+    <script src="signal_check.js?v=20261204g"></script>
+    <script src="his_schedule.js?v=20261204g"></script>
+    <script src="schedule_lines.js?v=20261204g"></script>
+    <script src="shared_schedule.js?v=20261204g"></script>
+    <script src="schedule_reminders.js?v=20261204g"></script>
+    <script src="offline_absence.js?v=20261204g"></script>
+    <script src="router.js?v=20261204g"></script>
+    <script src="debug_tools.js?v=20261204g"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>
