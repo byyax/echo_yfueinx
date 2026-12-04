@@ -39,6 +39,18 @@ function stripMedia(history) {
   });
 }
 
+// 导出时关闭“带图片数据”：连同日历封面、回忆录照片、字卡图和头像一起去掉。
+function stripMediaDeep(value) {
+  if (typeof value === 'string') return isMediaData(value) ? '' : value;
+  if (Array.isArray(value)) return value.map(stripMediaDeep);
+  if (value && typeof value === 'object') {
+    const out = {};
+    Object.keys(value).forEach(key => { out[key] = stripMediaDeep(value[key]); });
+    return out;
+  }
+  return value;
+}
+
 function exportWithMedia() {
   try { return localStorage.getItem('export_media') !== '0'; } catch (e) { return true; }
 }
@@ -118,6 +130,7 @@ const menuData = document.getElementById('menuData');
 if(menuData) menuData.onclick = () => {
   switchPage('pageData');
   renderAppVersion();
+  syncExportMediaSwitch();
   let totalSize = 0;
   for (let key in localStorage) { if (localStorage.hasOwnProperty(key)) totalSize += (localStorage[key].length + key.length) * 2; }
   // 聊天记录已移到 IndexedDB，占用空间要把它另外算进去，不能只统计 localStorage。
@@ -153,6 +166,10 @@ if (customReplyToggle) {
 }
 
 const exportMediaSwitch = document.getElementById('setExportMedia');
+function syncExportMediaSwitch() {
+  if (exportMediaSwitch) exportMediaSwitch.checked = exportWithMedia();
+}
+syncExportMediaSwitch();
 if (exportMediaSwitch) {
   exportMediaSwitch.onchange = () => {
     try { localStorage.setItem('export_media', exportMediaSwitch.checked ? '1' : '0'); } catch (e) {}
@@ -325,36 +342,41 @@ function refreshAfterImport() {
 
 function performExport(type) {
   let data = {}, filename = '';
-  const historyForExport = exportWithMedia() ? chatHistory : stripMedia(chatHistory);
-  const favoritesForExport = (typeof exportFavorites === 'function') ? exportFavorites() : [];
-  const lettersForExport = (typeof exportLetters === 'function') ? exportLetters() : [];
-  const calendarForExport = (typeof exportCalendar === 'function') ? exportCalendar() : {};
+  const includeMedia = exportWithMedia();
+  const historyForExport = includeMedia ? chatHistory : stripMedia(chatHistory);
+  const strip = value => includeMedia ? value : stripMediaDeep(value);
+  const contentsForExport = strip(contents);
+  const myEmojisForExport = strip(myEmojis);
+  const settingsForExport = strip(chatSettings);
+  const favoritesForExport = strip((typeof exportFavorites === 'function') ? exportFavorites() : []);
+  const lettersForExport = strip((typeof exportLetters === 'function') ? exportLetters() : []);
+  const calendarForExport = strip((typeof exportCalendar === 'function') ? exportCalendar() : {});
   if (type === 'all') {
     data = {
-      tags, contents, myEmojis, chatSettings, chatHistory: historyForExport,
+      tags, contents: contentsForExport, myEmojis: myEmojisForExport, chatSettings: settingsForExport, chatHistory: historyForExport,
       locLibrary, pokeLibrary, signatureLibrary, interactLibrary,
       favorites: favoritesForExport, letters: lettersForExport, calendar: calendarForExport,
       moodDaily: (typeof exportMoodDaily === 'function') ? exportMoodDaily() : {},
       theme: currentThemeName(), lyrics: collectCustomLyrics()
     };
-    filename = exportWithMedia() ? '全部数据.json' : '全部数据(无图).json';
+    filename = includeMedia ? '全部数据.json' : '全部数据(无图).json';
   } else if (type === 'custom_all') {
-    data = { tags, contents, locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
+    data = { tags, contents: contentsForExport, locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
     filename = '自定义回复.json';
   } else if (type === 'cards') {
-    data = { tags, contents };
+    data = { tags, contents: contentsForExport };
     filename = '字卡库.json';
   } else if (type === 'status') {
     data = { locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
     filename = '状态库.json';
   } else if (type === 'main_cards') {
-    data = { tags, contents: contents.filter(c => c && c.type === 'text') };
+    data = { tags, contents: contentsForExport.filter(c => c && c.type === 'text') };
     filename = '主字卡.json';
   } else if (type === 'emoji_cards') {
-    data = { contents: contents.filter(c => c && c.type === 'emoji') };
+    data = { contents: contentsForExport.filter(c => c && c.type === 'emoji') };
     filename = 'Emoji.json';
   } else if (type === 'image_cards') {
-    data = { contents: contents.filter(c => c && c.type === 'image') };
+    data = { contents: contentsForExport.filter(c => c && c.type === 'image') };
     filename = '表情包.json';
   } else if (type === 'pat') {
     data = { pokeLibrary };
@@ -367,9 +389,9 @@ function performExport(type) {
     filename = '对方位置.json';
   } else if (type === 'chat') {
     data = { chatHistory: historyForExport };
-    filename = exportWithMedia() ? '聊天记录.json' : '聊天记录(无图).json';
+    filename = includeMedia ? '聊天记录.json' : '聊天记录(无图).json';
   } else if (type === 'settings') {
-    data = { chatSettings, theme: currentThemeName() };
+    data = { chatSettings: settingsForExport, theme: currentThemeName() };
     filename = '聊天设置.json';
   } else if (type === 'favorites') {
     data = { favorites: favoritesForExport };

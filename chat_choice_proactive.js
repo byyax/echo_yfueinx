@@ -56,13 +56,14 @@ function proactiveChoiceCanSend() {
 function proactiveChoiceScore(item) {
   const now = new Date();
   const hour = now.getHours();
+  const phase = typeof solarPeriodAt === 'function' ? solarPeriodAt(now, 'him') : '';
   const month = now.getMonth() + 1;
   const day = now.getDay();
   const weekday = day > 0 && day < 6;
   let weight = Math.max(0.1, Number(item.weight) || 1);
-  if (item.time === 'morning' && hour < 11) weight *= 1.8;
-  if (item.time === 'afternoon' && hour >= 11 && hour < 18) weight *= 1.6;
-  if (item.time === 'evening' && hour >= 17) weight *= 1.9;
+  if (item.time === 'morning' && (phase ? (phase === 'dawn' || phase === 'morning') : hour < 11)) weight *= 1.8;
+  if (item.time === 'afternoon' && (phase ? (phase === 'noon' || phase === 'afternoon') : (hour >= 11 && hour < 18))) weight *= 1.6;
+  if (item.time === 'evening' && (phase ? (phase === 'evening' || phase === 'night') : hour >= 17)) weight *= 1.9;
   if (item.time === 'weekday' && weekday) weight *= 1.3;
   if (item.time === 'weekend' && !weekday) weight *= 2;
   if (item.time === 'winter' && (month === 12 || month <= 1)) weight *= 2;

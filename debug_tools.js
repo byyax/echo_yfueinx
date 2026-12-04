@@ -65,6 +65,7 @@
       ['echoDebug.typing(true)', '显示“正在输入”，false 收起'],
       ['echoDebug.reply()', '立即随机回一条'],
       ['echoDebug.image(22, 11)', '按 22 点、11 月随机发一张内置图片卡'],
+      ['echoDebug.solar()', '查看今天上海 / 广西的日出、日落和当前时段'],
       ['echoDebug.imageFile("bath_06_night.svg")', '强制发指定内置图片卡'],
       ['echoDebug.images()', '查看内置图片、时段和配文数量'],
       ['echoDebug.captions("bath_06_night.svg")', '查看某张图片的全部配文'],
@@ -631,6 +632,14 @@
     if (!ok) return '没有符合这个时间的图片';
     const file = (typeof lastSvgImageFile !== 'undefined') ? lastSvgImageFile : '';
     return '已发送内置图片：' + file;
+  };
+
+  E.solar = function () {
+    if (typeof solarTodayReport !== 'function') return '日照模块不可用';
+    const report = solarTodayReport();
+    console.table([report['上海'], report['广西']]);
+    return '上海日出 ' + report['上海'].日出 + '，日落 ' + report['上海'].日落 +
+      '；广西日出 ' + report['广西'].日出 + '，日落 ' + report['广西'].日落;
   };
 
   E.imageFile = function (file, caption) {

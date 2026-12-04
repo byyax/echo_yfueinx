@@ -219,8 +219,12 @@ if (chatSettings.notifications === undefined) chatSettings.notifications = false
 // 开场动画是否跟随当前配色；关闭时固定使用默认绿色
 if (chatSettings.bootTint === undefined) chatSettings.bootTint = true;
 
-// 半夜判定：00:00–05:00。只用于熬夜情绪和夜间离线概率，不改变白天作息。
-function isLateNightHour() {
+// 深夜判定：按当地实际天黑 / 天亮计算，不再固定 00:00–05:00。
+// 不传地点时按“我”在广西；他的离线、睡觉状态会显式传 'him'（上海）。
+function isLateNightHour(placeId) {
+  if (typeof solarPeriodAt === 'function') {
+    return solarPeriodAt(new Date(), placeId === 'him' ? 'him' : 'me') === 'lateNight';
+  }
   const h = new Date().getHours();
   return h >= 0 && h < 5;
 }

@@ -1,4 +1,5 @@
 // ===== 他的日程 =====
+// 他定居在上海，日程时间按上海当地（北京时间）的作息排。
 // 只记录“例外安排”：会议、饭局、家宴、出差、朋友聚会、体检这类需要挪出时间的事。
 // 不写起床、通勤、吃饭、健身、打游戏、铲猫砂这种日常流程。
 // 日程跟随日历记录一起保存在 echo_calendar 里，不额外占 localStorage 键。
@@ -15,6 +16,17 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '20:00', title: '和供应商吃饭', type: 'work', icon: '🍽️', days: 'weekday', weight: 1, evening: true },
   { time: '13:30', title: '面试项目负责人', type: 'work', icon: '🧾', days: 'weekday', weight: 1 },
   { time: '17:30', title: '去店里看新一季陈列', type: 'work', icon: '🛍️', weight: 1, outdoor: true },
+  { time: '19:00', title: '公司项目对接', type: 'work', icon: '💻', weight: 2, evening: true },
+
+  // 研究生：一边读研一边参与公司项目，学校在理工科方向。
+  { time: '09:00', title: '研究生组会', type: 'study', icon: '🎓', days: 'weekday', weight: 2 },
+  { time: '14:00', title: '实验室项目讨论', type: 'study', icon: '🔬', days: 'weekday', weight: 2 },
+  { time: '16:00', title: '和导师见面', type: 'study', icon: '📖', days: 'weekday', weight: 2 },
+  { time: '10:30', title: '去学校交材料', type: 'study', icon: '🎓', days: 'weekday', weight: 1 },
+  { time: '13:30', title: '研究生课程', type: 'study', icon: '📚', days: 'weekday', weight: 1 },
+  { time: '13:00', title: '去合作实验室', type: 'study', icon: '🧪', weight: 1, outdoor: true },
+  { time: '19:30', title: '赶论文和实验报告', type: 'study', icon: '📝', weight: 1, evening: true },
+  { time: '20:00', title: '和同学讨论课题', type: 'study', icon: '☕', weight: 1, evening: true },
 
   // 家里：频率低，一个月一两次，属于“需要回去一趟”的例外。
   { time: '18:30', title: '回家吃家宴', type: 'family', icon: '🏠', weight: 1, evening: true },
@@ -87,6 +99,15 @@ const HIS_SCHEDULE_DURATION_BY_TITLE = {
   '和供应商吃饭': [120, 180],
   '面试项目负责人': [60, 90],
   '去店里看新一季陈列': [90, 150],
+  '公司项目对接': [90, 150],
+  '研究生组会': [90, 150],
+  '实验室项目讨论': [120, 180],
+  '和导师见面': [45, 90],
+  '去学校交材料': [60, 120],
+  '研究生课程': [90, 120],
+  '去合作实验室': [120, 180],
+  '赶论文和实验报告': [120, 210],
+  '和同学讨论课题': [90, 150],
   '回家吃家宴': [150, 180],
   '陪长辈吃饭': [120, 180],
   '家族聚会': [180, 240],
@@ -134,6 +155,7 @@ const HIS_SCHEDULE_DURATION_BY_TITLE = {
 };
 const HIS_SCHEDULE_DURATION_BY_TYPE = {
   work: [60, 120],
+  study: [90, 150],
   family: [120, 180],
   social: [150, 240],
   personal: [60, 120],
@@ -319,6 +341,15 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '和供应商吃饭': 'client_dinner',
   '面试项目负责人': 'interview',
   '去店里看新一季陈列': 'site',
+  '公司项目对接': 'project',
+  '研究生组会': 'study',
+  '实验室项目讨论': 'lab',
+  '和导师见面': 'mentor',
+  '去学校交材料': 'study',
+  '研究生课程': 'study',
+  '去合作实验室': 'lab',
+  '赶论文和实验报告': 'study',
+  '和同学讨论课题': 'study',
   '回家吃家宴': 'family_home',
   '陪长辈吃饭': 'family_home',
   '家族聚会': 'family_home',

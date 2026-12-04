@@ -112,7 +112,9 @@ function sendSharedScheduleInvite() {
   const dateKey = sharedScheduleDateKey(d);
   const dateLabel = sharedScheduleDateLabel(dateKey);
   const timeLabel = sharedScheduleTimeLabel(time, endTime);
-  const period = time >= '18:00' ? '傍晚' : (time < '14:00' ? '中午' : '下午');
+  const period = typeof solarPeriodLabelAt === 'function'
+    ? (solarPeriodLabelAt(dateKey, time, 'him') || '下午')
+    : (time >= '18:00' ? '傍晚' : (time < '14:00' ? '中午' : '下午'));
   const title = `${dateLabel}${period}，${item.title}？`;
   const content = {
     title,

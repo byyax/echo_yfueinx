@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261204p">
+    <link rel="stylesheet" href="style.css?v=20261204w">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -1012,6 +1012,7 @@
             <div class="memory-date-menu" id="memoryDateMenu"></div>
             <div class="memory-notes-list" id="memoryPageEntries"></div>
             <input type="file" id="memoryInlinePhotoInput" accept="image/*" style="display:none;">
+            <input type="file" id="memoryCustomStickerInput" accept="image/*" style="display:none;">
             <div class="memory-bottom-actions" id="memoryBottomActions">
               <button type="button" class="memory-tools-toggle" id="memoryToolsToggle" title="展开工具栏" aria-label="展开工具栏">⚙</button>
               <button type="button" class="memory-notes-write" id="memoryPageAddInline">＋ 新的一页</button>
@@ -1243,19 +1244,32 @@
               <button type="button" data-photo-frame="shadow">阴影</button>
               <button type="button" data-photo-frame="whiteShadow">白边+阴影</button>
             </div>
-            <div class="photo-crop-row photo-crop-deco-row">
-              <span>装饰</span>
-              <button type="button" data-photo-deco="none" class="active">无</button>
-              <button type="button" data-photo-deco="tape">纸胶带</button>
-              <button type="button" data-photo-deco="pin">图钉</button>
-              <button type="button" data-photo-deco="stamp">印章</button>
-              <button type="button" data-photo-deco="clip">回形针</button>
-              <button type="button" data-photo-deco="bow">细蝴蝶结</button>
-            </div>
           </div>
           <div class="memory-editor-foot">
             <button class="btn-cancel" id="photoEditorCancel">取消</button>
             <button class="btn-save" id="photoEditorConfirm">用这张</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 手绘贴纸 -->
+      <div class="modal" id="memoryDrawModal">
+        <div class="panel memory-draw-panel">
+          <div class="memory-editor-head">
+            <div><div class="memory-editor-kicker">STICKER</div><h3>画一张贴纸</h3></div>
+            <button class="close-btn" id="memoryDrawClose">✕</button>
+          </div>
+          <div class="memory-draw-tools">
+            <input type="color" id="memoryDrawColor" value="#9b6b6b" title="画笔颜色">
+            <span>粗细</span>
+            <input type="range" id="memoryDrawSize" min="2" max="28" step="1" value="8">
+            <button type="button" id="memoryDrawEraser">橡皮</button>
+            <button type="button" id="memoryDrawClear">清空</button>
+          </div>
+          <canvas id="memoryDrawCanvas" width="512" height="512"></canvas>
+          <div class="memory-editor-foot">
+            <button class="btn-cancel" id="memoryDrawCancel">取消</button>
+            <button class="btn-save" id="memoryDrawSave">放进本子</button>
           </div>
         </div>
       </div>
@@ -1681,11 +1695,43 @@
             <div class="anniversary-popup-extra" id="anniversaryPopupExtra"></div>
           </div>
           <div class="anniversary-popup-back" id="anniversaryPopupBack">
+            <div class="anniv-back-foil" aria-hidden="true">
+              <svg viewBox="0 0 400 620" preserveAspectRatio="none" focusable="false">
+                <defs>
+                  <linearGradient id="annivBackFoilGold" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#a8792c"/>
+                    <stop offset=".24" stop-color="#dfc17a"/>
+                    <stop offset=".48" stop-color="#fff0c4"/>
+                    <stop offset=".7" stop-color="#c59a49"/>
+                    <stop offset="1" stop-color="#9f7226"/>
+                  </linearGradient>
+                  <path id="annivBackSparkle" d="M0 -10C2 -3 3 -2 10 0C3 2 2 3 0 10C-2 3 -3 2 -10 0C-3 -2 -2 -3 0 -10Z"/>
+                  <path id="annivBackStar8" d="M0 -12L2.2 -2.2L12 0L2.2 2.2L0 12L-2.2 2.2L-12 0L-2.2 -2.2Z"/>
+                </defs>
+                <g fill="url(#annivBackFoilGold)">
+                  <use href="#annivBackSparkle" transform="translate(44 50) scale(1.05)" opacity=".82"/>
+                  <use href="#annivBackSparkle" transform="translate(348 86) scale(.58)" opacity=".62"/>
+                  <use href="#annivBackStar8" transform="translate(370 236) scale(.52)" opacity=".52"/>
+                  <use href="#annivBackSparkle" transform="translate(31 330) scale(.46)" opacity=".52"/>
+                  <use href="#annivBackSparkle" transform="translate(361 506) scale(1.18)" opacity=".76"/>
+                  <use href="#annivBackStar8" transform="translate(67 566) scale(.42)" opacity=".48"/>
+                  <use href="#annivBackSparkle" transform="translate(198 590) scale(.38)" opacity=".42"/>
+                </g>
+                <g fill="#fff8dc" opacity=".55">
+                  <circle cx="58" cy="62" r="1.2"/>
+                  <circle cx="338" cy="76" r="1"/>
+                  <circle cx="382" cy="222" r="1.1"/>
+                  <circle cx="22" cy="316" r="1"/>
+                  <circle cx="348" cy="520" r="1.2"/>
+                  <circle cx="80" cy="552" r="1"/>
+                </g>
+              </svg>
+            </div>
             <div class="anniv-card-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
             <div class="anniv-card-corner" aria-hidden="true"></div>
             <div class="anniv-back-kicker">纪念日 · 卡片背面</div>
             <h3 id="anniversaryPopupBackName">写给你的祝愿</h3>
-            <div class="anniv-back-ornament" aria-hidden="true">✦　⋆　❦　⋆　✦</div>
+            <div class="anniv-back-ornament" aria-hidden="true">✦　⋆　♡　⋆　✦</div>
             <div class="anniv-back-blessings">
               <div class="anniv-back-person">
                 <span class="anniversary-popup-avatar" id="anniversaryPopupMineAvatar"></span>
@@ -2166,45 +2212,46 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261204p"></script>
-    <script src="version.js?v=20261204p"></script>
-    <script src="favorites.js?v=20261204p"></script>
-    <script src="letters.js?v=20261204p"></script>
-    <script src="interact_result_replies.js?v=20261204p"></script>
+    <script src="solar_time.js?v=20261204w"></script>
+    <script src="data.js?v=20261204w"></script>
+    <script src="version.js?v=20261204w"></script>
+    <script src="favorites.js?v=20261204w"></script>
+    <script src="letters.js?v=20261204w"></script>
+    <script src="interact_result_replies.js?v=20261204w"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261204p"></script>
-    <script src="chat_core.js?v=20261204p"></script>
-    <script src="game_result_replies.js?v=20261204p"></script>
-    <script src="chat_games.js?v=20261204p"></script>
+    <script src="chat_images.js?v=20261204w"></script>
+    <script src="chat_core.js?v=20261204w"></script>
+    <script src="game_result_replies.js?v=20261204w"></script>
+    <script src="chat_games.js?v=20261204w"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261204p"></script>
-    <script src="choice_pool.js?v=20261204p"></script>
-    <script src="chat_choice_proactive.js?v=20261204p"></script>
-    <script src="chat_call.js?v=20261204p"></script>
+    <script src="chat_choice.js?v=20261204w"></script>
+    <script src="choice_pool.js?v=20261204w"></script>
+    <script src="chat_choice_proactive.js?v=20261204w"></script>
+    <script src="chat_call.js?v=20261204w"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261204p"></script>
-    <script src="manage_settings.js?v=20261204p"></script>
-    <script src="manage_history.js?v=20261204p"></script>
-    <script src="manage_data.js?v=20261204p"></script>
-    <script src="music_lyrics.js?v=20261204p"></script>
-    <script src="share_songs.js?v=20261204p"></script>
-    <script src="chat_music.js?v=20261204p"></script>
+    <script src="manage_cards.js?v=20261204w"></script>
+    <script src="manage_settings.js?v=20261204w"></script>
+    <script src="manage_history.js?v=20261204w"></script>
+    <script src="manage_data.js?v=20261204w"></script>
+    <script src="music_lyrics.js?v=20261204w"></script>
+    <script src="share_songs.js?v=20261204w"></script>
+    <script src="chat_music.js?v=20261204w"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261204p"></script>
-    <script src="chat_mood.js?v=20261204p"></script>
-    <script src="calendar.js?v=20261204p"></script>
-    <script src="memory_editor.js?v=20261204p"></script>
-    <script src="photo_editor.js?v=20261204p"></script>
-    <script src="signal_check.js?v=20261204p"></script>
-    <script src="his_schedule.js?v=20261204p"></script>
-    <script src="schedule_lines.js?v=20261204p"></script>
-    <script src="shared_schedule.js?v=20261204p"></script>
-    <script src="schedule_reminders.js?v=20261204p"></script>
-    <script src="offline_absence.js?v=20261204p"></script>
-    <script src="router.js?v=20261204p"></script>
-    <script src="debug_tools.js?v=20261204p"></script>
+    <script src="mood_pools.js?v=20261204w"></script>
+    <script src="chat_mood.js?v=20261204w"></script>
+    <script src="calendar.js?v=20261204w"></script>
+    <script src="memory_editor.js?v=20261204w"></script>
+    <script src="photo_editor.js?v=20261204w"></script>
+    <script src="signal_check.js?v=20261204w"></script>
+    <script src="his_schedule.js?v=20261204w"></script>
+    <script src="schedule_lines.js?v=20261204w"></script>
+    <script src="shared_schedule.js?v=20261204w"></script>
+    <script src="schedule_reminders.js?v=20261204w"></script>
+    <script src="offline_absence.js?v=20261204w"></script>
+    <script src="router.js?v=20261204w"></script>
+    <script src="debug_tools.js?v=20261204w"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

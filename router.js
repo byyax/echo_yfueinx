@@ -584,7 +584,7 @@ function chooseOfflineReason(prevStatusId) {
   if (prevStatusId === 'working' || prevStatusId === 'busy' || prevStatusId === 'trip') {
     return r < 0.7 ? 'work' : (r < 0.9 ? 'phone_off' : 'sleep');
   }
-  if (isLateNightHour()) {
+  if (isLateNightHour('him')) {
     return r < 0.72 ? 'sleep' : (r < 0.9 ? 'phone_off' : 'work');
   }
   return r < 0.45 ? 'work' : (r < 0.75 ? 'phone_off' : 'sleep');
@@ -594,7 +594,7 @@ function rollOtherStatus() {
   const wasOffline = otherStatus.main && otherStatus.main.id === 'offline';
   const prevStatusId = otherStatus.main && otherStatus.main.id;
   const list = STATUS_MAIN.map(s => (
-    s.id === 'offline' && isLateNightHour()
+    s.id === 'offline' && isLateNightHour('him')
       ? Object.assign({}, s, { weight: s.weight * 2.5 })
       : s
   ));

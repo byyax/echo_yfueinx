@@ -38,9 +38,15 @@ const WEATHER_MONTH_WEIGHTS = {
   12: { sunny: 8,  overcast: 18, rain_light: 8,  rain_medium: 4,  rain_heavy: 2,  thunderstorm: 0,  snow_light: 16, snow_heavy: 10, windy: 8,  sleet: 7 }
 };
 
-// 时间段：凌晨 / 清晨 / 上午 / 中午 / 下午 / 傍晚 / 晚上 / 深夜
-function getImageTimeSlot(hour) {
+// 时间段：深夜 / 清晨 / 上午 / 中午 / 下午 / 傍晚 / 晚上 / 深夜
+// 按他在上海当天实际的日出、日落来分，不再全年固定 5 / 8 / 11 / 14 / 17 / 20 点。
+function getImageTimeSlot(hour, date) {
   const h = Math.min(23, Math.max(0, Math.floor(Number(hour) || 0)));
+  if (typeof solarPeriodAt === 'function') {
+    const d = date instanceof Date ? new Date(date) : new Date();
+    d.setHours(h, 30, 0, 0);
+    return solarPeriodAt(d, 'him');
+  }
   if (h < 5) return 'lateNight';
   if (h < 8) return 'dawn';
   if (h < 11) return 'morning';
@@ -607,7 +613,10 @@ function sendRandomSvgImage(options) {
 
   const rawHour = opts.hour == null ? date.getHours() : Number(opts.hour);
   const hour = ((Math.floor(Number.isFinite(rawHour) ? rawHour : date.getHours()) % 24) + 24) % 24;
-  const slot = getImageTimeSlot(hour);
+  const solarDate = new Date(date);
+  // 调试时指定月份，就按那个月的典型日照来算时段。
+  if (opts.month != null) solarDate.setMonth(month - 1, 15);
+  const slot = getImageTimeSlot(hour, solarDate);
 
   const rawDay = opts.day == null ? date.getDay() : Number(opts.day);
   const day = ((Math.floor(Number.isFinite(rawDay) ? rawDay : date.getDay()) % 7) + 7) % 7;
