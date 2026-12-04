@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261204g">
+    <link rel="stylesheet" href="style.css?v=20261204p">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -990,8 +990,11 @@
         <div class="navbar">
           <button class="back" id="backFromMemory">‹</button>
           <div class="title">回忆录</div>
-          <button class="text-btn" id="memoryDateJump" title="按日期找">▦</button>
-          <button class="text-btn" id="memoryPageAdd" title="写一条">✎</button>
+          <div class="nav-actions memory-nav-actions">
+            <button class="text-btn" id="memoryDateJump" title="按日期查找" aria-label="按日期查找">▦</button>
+            <button class="text-btn" id="memoryPageLatest" title="回到最近记录" aria-label="回到最近记录">⟲</button>
+            <button class="text-btn" id="memoryPageAdd" title="新开版式" aria-label="新开版式">✎</button>
+          </div>
         </div>
         <div class="memory-page-stage">
           <button class="memory-page-arrow prev" id="memoryPagePrev" type="button" aria-label="上个月">‹</button>
@@ -1095,6 +1098,14 @@
                 <button type="button" data-anniv-icon="🌙">🌙</button>
                 <button type="button" data-anniv-icon="✨">✨</button>
                 <button type="button" data-anniv-icon="⏳">⏳</button>
+                <button type="button" data-anniv-icon="🎀">🎀</button>
+                <button type="button" data-anniv-icon="🍰">🍰</button>
+                <button type="button" data-anniv-icon="🌹">🌹</button>
+                <button type="button" data-anniv-icon="💐">💐</button>
+                <button type="button" data-anniv-icon="🕊️">🕊️</button>
+                <button type="button" data-anniv-icon="🌼">🌼</button>
+                <button type="button" data-anniv-icon="💍">💍</button>
+                <button type="button" data-anniv-icon="📮">📮</button>
               </div>
             </div>
             <div class="anniv-field">小装饰
@@ -1200,6 +1211,13 @@
           <div class="photo-crop-viewport" id="photoCropViewport">
             <img id="photoCropImg" alt="">
             <div class="photo-crop-frame"></div>
+          </div>
+          <div class="photo-original-preview">
+            <div class="photo-original-thumb" id="photoOriginalThumb">
+              <img id="photoOriginalImg" alt="">
+              <span class="photo-original-box" id="photoOriginalBox"></span>
+            </div>
+            <span class="photo-original-label">原图预览 · 框内为裁剪结果</span>
           </div>
           <div class="photo-crop-controls">
             <div class="photo-crop-lockhint">贺卡比例固定 · 拖动照片或缩放，把想留下的部分放进框内</div>
@@ -1667,6 +1685,7 @@
             <div class="anniv-card-corner" aria-hidden="true"></div>
             <div class="anniv-back-kicker">纪念日 · 卡片背面</div>
             <h3 id="anniversaryPopupBackName">写给你的祝愿</h3>
+            <div class="anniv-back-ornament" aria-hidden="true">✦　⋆　❦　⋆　✦</div>
             <div class="anniv-back-blessings">
               <div class="anniv-back-person">
                 <span class="anniversary-popup-avatar" id="anniversaryPopupMineAvatar"></span>
@@ -1679,6 +1698,7 @@
                 <p id="anniversaryPopupHisText"></p>
               </div>
             </div>
+            <div class="anniv-back-footer">With love, always.</div>
           </div>
           </div>
           <div class="anniversary-confetti" id="anniversaryConfetti" aria-hidden="true"></div>
@@ -2146,45 +2166,45 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="data.js?v=20261204g"></script>
-    <script src="version.js?v=20261204g"></script>
-    <script src="favorites.js?v=20261204g"></script>
-    <script src="letters.js?v=20261204g"></script>
-    <script src="interact_result_replies.js?v=20261204g"></script>
+    <script src="data.js?v=20261204p"></script>
+    <script src="version.js?v=20261204p"></script>
+    <script src="favorites.js?v=20261204p"></script>
+    <script src="letters.js?v=20261204p"></script>
+    <script src="interact_result_replies.js?v=20261204p"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261204g"></script>
-    <script src="chat_core.js?v=20261204g"></script>
-    <script src="game_result_replies.js?v=20261204g"></script>
-    <script src="chat_games.js?v=20261204g"></script>
+    <script src="chat_images.js?v=20261204p"></script>
+    <script src="chat_core.js?v=20261204p"></script>
+    <script src="game_result_replies.js?v=20261204p"></script>
+    <script src="chat_games.js?v=20261204p"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261204g"></script>
-    <script src="choice_pool.js?v=20261204g"></script>
-    <script src="chat_choice_proactive.js?v=20261204g"></script>
-    <script src="chat_call.js?v=20261204g"></script>
+    <script src="chat_choice.js?v=20261204p"></script>
+    <script src="choice_pool.js?v=20261204p"></script>
+    <script src="chat_choice_proactive.js?v=20261204p"></script>
+    <script src="chat_call.js?v=20261204p"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261204g"></script>
-    <script src="manage_settings.js?v=20261204g"></script>
-    <script src="manage_history.js?v=20261204g"></script>
-    <script src="manage_data.js?v=20261204g"></script>
-    <script src="music_lyrics.js?v=20261204g"></script>
-    <script src="share_songs.js?v=20261204g"></script>
-    <script src="chat_music.js?v=20261204g"></script>
+    <script src="manage_cards.js?v=20261204p"></script>
+    <script src="manage_settings.js?v=20261204p"></script>
+    <script src="manage_history.js?v=20261204p"></script>
+    <script src="manage_data.js?v=20261204p"></script>
+    <script src="music_lyrics.js?v=20261204p"></script>
+    <script src="share_songs.js?v=20261204p"></script>
+    <script src="chat_music.js?v=20261204p"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261204g"></script>
-    <script src="chat_mood.js?v=20261204g"></script>
-    <script src="calendar.js?v=20261204g"></script>
-    <script src="memory_editor.js?v=20261204g"></script>
-    <script src="photo_editor.js?v=20261204g"></script>
-    <script src="signal_check.js?v=20261204g"></script>
-    <script src="his_schedule.js?v=20261204g"></script>
-    <script src="schedule_lines.js?v=20261204g"></script>
-    <script src="shared_schedule.js?v=20261204g"></script>
-    <script src="schedule_reminders.js?v=20261204g"></script>
-    <script src="offline_absence.js?v=20261204g"></script>
-    <script src="router.js?v=20261204g"></script>
-    <script src="debug_tools.js?v=20261204g"></script>
+    <script src="mood_pools.js?v=20261204p"></script>
+    <script src="chat_mood.js?v=20261204p"></script>
+    <script src="calendar.js?v=20261204p"></script>
+    <script src="memory_editor.js?v=20261204p"></script>
+    <script src="photo_editor.js?v=20261204p"></script>
+    <script src="signal_check.js?v=20261204p"></script>
+    <script src="his_schedule.js?v=20261204p"></script>
+    <script src="schedule_lines.js?v=20261204p"></script>
+    <script src="shared_schedule.js?v=20261204p"></script>
+    <script src="schedule_reminders.js?v=20261204p"></script>
+    <script src="offline_absence.js?v=20261204p"></script>
+    <script src="router.js?v=20261204p"></script>
+    <script src="debug_tools.js?v=20261204p"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

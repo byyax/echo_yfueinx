@@ -1,5 +1,10 @@
 const delaySlider = document.getElementById('setReplyDelay');
-if(delaySlider) delaySlider.oninput = function() { document.getElementById('delayText').textContent = parseFloat(this.value).toFixed(1) + ' 分钟'; };
+if(delaySlider) delaySlider.oninput = function() {
+  const value = parseFloat(this.value) || 0.5;
+  document.getElementById('delayText').textContent = value.toFixed(1) + ' 分钟';
+  // 滑块一改就立即用于下一条回复，不用等点保存。
+  chatSettings.replyDelay = value;
+};
 
 const countSlider = document.getElementById('setReplyCount');
 if(countSlider) countSlider.oninput = function() { document.getElementById('countText').textContent = this.value + ' 条'; };

@@ -304,11 +304,13 @@ function calendarRenderAnniversaries() {
       ${withCover ? `<div class="anniv-card-cover" style="background-image:url('${calEscape(item.cover)}')"></div>` : ''}
       <div class="anniv-days"><strong>${num}</strong><span>${unit}</span></div>
       <div class="anniv-copy">
-        <div class="anniv-name">${calEscape(item.name || '纪念日')}${item.pinned ? ' <span class="anniv-pin-mark">★</span>' : ''}</div>
+        <div class="anniv-name">${calEscape(item.name || '纪念日')}${item.pinned ? ' <span class="anniv-pin-mark">置顶</span>' : ''}</div>
         <div class="anniv-meta">${calEscape(meta)}</div>
       </div>
-      <button type="button" class="anniv-preview" data-anniv-preview="${calEscape(item.id)}" title="预览贺卡">👁</button>
-      <button type="button" class="anniv-del" data-anniv-del="${calEscape(item.id)}" title="删除">×</button>
+      <div class="anniv-actions">
+        <button type="button" class="anniv-preview" data-anniv-preview="${calEscape(item.id)}" title="预览贺卡">贺卡</button>
+        <button type="button" class="anniv-del" data-anniv-del="${calEscape(item.id)}" title="删除">×</button>
+      </div>
     </div>`;
   }).join('');
 
@@ -1858,6 +1860,41 @@ function memoryBookRender() {
   });
 }
 
+const MEMORY_LAST_SHEET_KEY = 'echo_memory_last_sheet';
+
+function memorySheetStorageKey(sheet) {
+  if (!sheet) return '';
+  if (sheet.type === 'page' && sheet.entry) return 'page:' + sheet.entry.id;
+  if (sheet.type === 'legacy') return 'legacy:' + (sheet.date || '');
+  return 'empty:' + (sheet.date || '');
+}
+
+function memorySaveLastSheet() {
+  const sheet = memoryBookSheets()[memoryBookSheetIndex];
+  if (!sheet) return;
+  try { localStorage.setItem(MEMORY_LAST_SHEET_KEY, memorySheetStorageKey(sheet)); } catch (e) {}
+}
+
+function memoryRestoreLastSheet(sheets) {
+  let saved = '';
+  try { saved = localStorage.getItem(MEMORY_LAST_SHEET_KEY) || ''; } catch (e) {}
+  if (!saved) return -1;
+  return (sheets || []).findIndex(sheet => memorySheetStorageKey(sheet) === saved);
+}
+
+function memoryBookLatest() {
+  if (typeof memoryInlineCommit === 'function') memoryInlineCommit();
+  const sheets = memoryBookSheets();
+  if (!sheets.length) return;
+  memoryBookSheetIndex = sheets.length - 1;
+  memorySaveLastSheet();
+  memoryBookRender();
+}
+
+window.addEventListener('beforeunload', () => {
+  if (memoryBookSheetIndex >= 0) memorySaveLastSheet();
+});
+
 function memoryBookOpenDateMenu() {
   const menu = document.getElementById('memoryDateMenu');
   if (!menu) return;
@@ -1874,6 +1911,7 @@ function memoryBookOpenDateMenu() {
     btn.onclick = () => {
       memoryBookSheetIndex = Number(btn.dataset.memDateIndex) || 0;
       menu.classList.remove('show');
+      memorySaveLastSheet();
       memoryBookRender();
     };
   });
@@ -1887,6 +1925,7 @@ function memoryBookGo(delta) {
   const next = Math.max(0, Math.min(sheets.length - 1, index + delta));
   if (next === index) return;
   memoryBookSheetIndex = next;
+  memorySaveLastSheet();
   const diary = document.getElementById('memoryDiary');
   const listEl = document.getElementById('memoryPageEntries');
   const direction = delta > 0 ? 1 : -1;
@@ -1922,10 +1961,13 @@ function memoryBookGo(delta) {
 
 function openMemoryBook() {
   memoryEditingNoteId = null;
-  memoryBookSheetIndex = -1;
+  const sheets = memoryBookSheets();
+  const restored = memoryRestoreLastSheet(sheets);
+  memoryBookSheetIndex = restored >= 0 ? restored : sheets.length - 1;
   const form = document.getElementById('memoryDiaryForm');
   if (form) form.style.display = 'none';
   memoryBookRender();
+  if (typeof memoryPrepareIntro === 'function') memoryPrepareIntro();
   switchPage('pageMemory');
   const diary = document.getElementById('memoryDiary');
   if (diary) {
@@ -1934,10 +1976,14 @@ function openMemoryBook() {
     diary.classList.add('book-opening');
     setTimeout(() => diary.classList.remove('book-opening'), 800);
   }
+  setTimeout(() => {
+    if (typeof memoryPlayIntro === 'function') memoryPlayIntro();
+  }, 380);
 }
 
 function memoryBookClose() {
   if (typeof memoryInlineCommit === 'function') memoryInlineCommit();
+  memorySaveLastSheet();
   memoryEditingNoteId = null;
   switchPage('pageCalendar');
 }
@@ -1949,6 +1995,7 @@ function memoryBookToday() {
 
 function memoryBookShowLast() {
   memoryBookSheetIndex = memoryBookSheets().length - 1;
+  memorySaveLastSheet();
   memoryBookRender();
 }
 
@@ -3425,6 +3472,8 @@ function bindCalendarUI() {
   };
   const memoryDateJump = document.getElementById('memoryDateJump');
   if (memoryDateJump) memoryDateJump.onclick = memoryBookOpenDateMenu;
+  const memoryPageLatest = document.getElementById('memoryPageLatest');
+  if (memoryPageLatest) memoryPageLatest.onclick = memoryBookLatest;
   document.addEventListener('click', e => {
     const menu = document.getElementById('memoryDateMenu');
     if (!menu || !menu.classList.contains('show')) return;

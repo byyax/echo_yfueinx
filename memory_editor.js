@@ -39,6 +39,7 @@ let memoryInlineActiveText = null;
 let memoryLayoutMode = 'new';
 let memoryInlineToolsCollapsed = false;
 let memoryInlineExtraOpen = false;
+let memoryToolsAnimating = false;
 let memoryInlineSavedRange = null;
 let memoryInlineColors = {
   ink: '#574840',
@@ -94,11 +95,13 @@ function memoryNormalizePhoto(photo, index, count) {
   const defaultWidth = count > 1 ? 50 : 100;
   return {
     src: p.src || '',
+    origSrc: p.origSrc || p.src || '',
     x: Number.isFinite(Number(p.x)) ? Number(p.x) : (count > 1 ? index * 50 : 0),
     y: Number.isFinite(Number(p.y)) ? Number(p.y) : 0,
     w: Number.isFinite(Number(p.w)) ? Number(p.w) : defaultWidth,
     h: Number.isFinite(Number(p.h)) ? Number(p.h) : 100,
-    zoom: Number.isFinite(Number(p.zoom)) ? Number(p.zoom) : (Number(p.scale) || 1),
+    zoom: 1,
+    radius: Number.isFinite(Number(p.radius)) ? Number(p.radius) : 4,
     rotate: Number.isFinite(Number(p.rotate)) ? Number(p.rotate) : 0,
     frame: ['white', 'shadow', 'whiteShadow'].includes(p.frame) ? p.frame : 'none',
     shadow: !!p.shadow
@@ -286,6 +289,96 @@ function memoryInlineSave() {
   }
 }
 
+let memoryIntroTimers = [];
+
+function memoryIntroClear() {
+  memoryIntroTimers.forEach(id => clearInterval(id));
+  memoryIntroTimers = [];
+}
+
+function memoryTypeText(el, speed) {
+  if (!el) return;
+  const full = el.dataset.memFullText || el.textContent || '';
+  if (!full) return;
+  el.dataset.memFullText = full;
+  const chars = Array.from(full);
+  el.textContent = '';
+  el.classList.add('memory-typing');
+  let i = 0;
+  const timer = setInterval(() => {
+    el.textContent += chars[i++] || '';
+    if (i >= chars.length) {
+      clearInterval(timer);
+      el.classList.remove('memory-typing');
+    }
+  }, speed || 42);
+  memoryIntroTimers.push(timer);
+}
+
+function memoryPrepareIntro() {
+  const diary = document.getElementById('memoryDiary');
+  if (!diary) return;
+  memoryIntroClear();
+  const headers = [
+    diary.querySelector('.memory-notes-title'),
+    document.getElementById('memoryPageYear'),
+    diary.querySelector('.memory-sheet-date-text')
+  ];
+  headers.forEach(el => {
+    if (!el) return;
+    const full = el.dataset.memFullText || el.textContent || '';
+    if (!full) return;
+    el.dataset.memFullText = full;
+    el.textContent = '';
+  });
+  const wipes = [
+    diary.querySelector('.memory-notes-month'),
+    document.getElementById('memoryPageNo'),
+    diary.querySelector('.memory-sheet-actions')
+  ];
+  wipes.forEach(el => {
+    if (!el) return;
+    el.classList.remove('memory-wipe');
+    el.style.opacity = '0';
+  });
+  const cells = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-sheet-cell'));
+  cells.forEach((cell, index) => {
+    cell.classList.remove('memory-intro-show');
+    cell.classList.add('memory-intro-cell');
+    cell.style.setProperty('--intro-delay', (520 + index * 90) + 'ms');
+  });
+}
+
+function memoryPlayIntro() {
+  const diary = document.getElementById('memoryDiary');
+  if (!diary) return;
+  memoryIntroClear();
+  memoryTypeText(diary.querySelector('.memory-notes-title'), 62);
+  memoryTypeText(document.getElementById('memoryPageYear'), 38);
+  memoryTypeText(diary.querySelector('.memory-sheet-date-text'), 48);
+  const month = diary.querySelector('.memory-notes-month');
+  const no = document.getElementById('memoryPageNo');
+  const actions = diary.querySelector('.memory-sheet-actions');
+  [month, no, actions].forEach(el => {
+    if (!el) return;
+    el.style.removeProperty('opacity');
+    el.classList.remove('memory-wipe');
+    void el.offsetWidth;
+    el.classList.add('memory-wipe');
+  });
+  const cells = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-sheet-cell'));
+  cells.forEach((cell, index) => {
+    if (!cell.classList.contains('memory-intro-cell')) {
+      cell.classList.add('memory-intro-cell');
+      cell.style.setProperty('--intro-delay', (520 + index * 90) + 'ms');
+    }
+    cell.classList.add('memory-intro-show');
+  });
+  setTimeout(() => {
+    [month, no, actions].forEach(el => { if (el) el.classList.remove('memory-wipe'); });
+  }, 900);
+}
+
 function memoryBookApplyPaperStyle(sheet) {
   const diary = document.getElementById('memoryDiary');
   if (!diary) return;
@@ -302,6 +395,7 @@ function memoryBookApplyPaperStyle(sheet) {
     style = page.paperStyle || 'plain';
   }
   diary.classList.add('notebook-paper-' + paper, 'paper-style-' + style);
+  diary.classList.toggle('paper-tone-dark', ['coffee', 'night', 'black'].includes(paper));
   diary.classList.toggle('memory-inline-editing', !!(memoryInlineDoc && memoryInlineEditingId &&
     sheet && sheet.type === 'page' && sheet.entry && sheet.entry.id === memoryInlineEditingId));
 }
@@ -312,6 +406,25 @@ function memoryInlineRender() {
 
 function memoryInlineCommit() {
   if (memoryInlineDoc && memoryInlineEditingId) memoryInlineSave();
+}
+
+function memoryToggleTools() {
+  if (!memoryInlineEditingId || memoryToolsAnimating) return;
+  if (!memoryInlineToolsCollapsed) {
+    const toolbar = document.getElementById('memoryInlineToolbar');
+    if (toolbar) {
+      memoryToolsAnimating = true;
+      toolbar.classList.add('is-closing');
+      setTimeout(() => {
+        memoryInlineToolsCollapsed = true;
+        memoryToolsAnimating = false;
+        memoryInlineRender();
+      }, 180);
+      return;
+    }
+  }
+  memoryInlineToolsCollapsed = false;
+  memoryInlineRender();
 }
 
 function memoryPageViewerHtml(item) {
@@ -386,8 +499,8 @@ function memoryCollageItemHtml(photo, row, col, index, editing) {
   const shadow = photo.shadow ? ' frame-shadow' : '';
   return `<div class="memory-collage-item${frame}${shadow}${selected ? ' is-selected' : ''}"
     data-photo-item="${row}-${col}-${index}"
-    style="left:${photo.x}%;top:${photo.y}%;width:${photo.w}%;height:${photo.h}%;transform:rotate(${photo.rotate || 0}deg)">
-    <img src="${photo.src}" alt="" style="transform:scale(${photo.zoom || 1})">
+    style="left:${photo.x}%;top:${photo.y}%;width:${photo.w}%;height:${photo.h}%;transform:rotate(${photo.rotate || 0}deg);border-radius:${photo.radius || 0}px">
+    <img src="${photo.src}" alt="">
     ${selected ? `<button type="button" class="memory-collage-resize" data-photo-resize="${row}-${col}-${index}" aria-label="调整大小"></button>
       <button type="button" class="memory-collage-rotate" data-photo-rotate-handle="${row}-${col}-${index}" aria-label="旋转">↻</button>` : ''}
   </div>`;
@@ -421,10 +534,11 @@ function memoryInlineToolbarHtml(page) {
   const photoRow = photo ? `<div class="memory-inline-row memory-inline-photo-row">
     <span>照片</span>
     <span>大小</span><input type="range" min="10" max="180" step="1" value="${Math.round(photo.w)}" data-photo-prop="size">
-    <span>缩放</span><input type="range" min="0.4" max="2.6" step="0.02" value="${photo.zoom}" data-photo-prop="zoom">
+    <span>圆角</span><input type="range" min="0" max="40" step="1" value="${Math.round(photo.radius || 0)}" data-photo-prop="radius">
     <span>旋转</span><input type="range" min="-180" max="180" step="1" value="${photo.rotate}" data-photo-prop="rotate">
     <button type="button" data-photo-frame-cycle>边框</button>
     <button type="button" data-photo-shadow>${photo.shadow ? '去阴影' : '阴影'}</button>
+    <button type="button" data-photo-center>居中</button>
     <button type="button" data-photo-delete>删掉这张</button>
   </div>` : '';
   const fontOptions = (selected) => Object.entries(MEMORY_FONT_STACKS).map(([key, value]) => {
@@ -461,7 +575,7 @@ function memoryInlineToolbarHtml(page) {
     </div>`;
   return `<div class="memory-inline-row">
       <span>纸色</span>
-      ${['cream', 'rose', 'sage', 'blue', 'lavender', 'sand'].map(color => `<button type="button" class="memory-inline-paper${paper === color ? ' active' : ''}" data-paper-inline="${color}" title="${color}"></button>`).join('')}
+      ${['cream', 'white', 'rose', 'sage', 'blue', 'lavender', 'sand', 'coffee', 'night', 'black'].map(color => `<button type="button" class="memory-inline-paper${paper === color ? ' active' : ''}" data-paper-inline="${color}" title="${color}"></button>`).join('')}
       <span>纸纹</span>
       <select data-paper-style>${Object.entries(MEMORY_PAPER_STYLES).map(([key, label]) => `<option value="${key}"${paperStyle === key ? ' selected' : ''}>${label}</option>`).join('')}</select>
     </div>
@@ -492,8 +606,7 @@ function memoryInlineSyncPhoto() {
   el.style.width = photo.w + '%';
   el.style.height = photo.h + '%';
   el.style.transform = `rotate(${photo.rotate || 0}deg)`;
-  const img = el.querySelector('img');
-  if (img) img.style.transform = `scale(${photo.zoom || 1})`;
+  el.style.borderRadius = (photo.radius || 0) + 'px';
 }
 
 function memoryInlineSelectPhoto(row, col, index) {
@@ -654,6 +767,7 @@ function memoryInlineReceivePhoto(dataUrl) {
   const count = photos.length;
   photos.push(memoryNormalizePhoto({
     src: dataUrl,
+    origSrc: dataUrl,
     x: count === 0 ? 0 : (count === 1 ? 50 : 33),
     y: 0,
     w: count === 0 ? 100 : (count === 1 ? 50 : 34),
@@ -957,6 +1071,24 @@ function memoryInlinePhotoDrag(root) {
       document.addEventListener('pointermove', move);
       document.addEventListener('pointerup', up);
     };
+    el.ondblclick = e => {
+      if (!memoryInlineEditingId || typeof openPhotoEditor !== 'function') return;
+      e.preventDefault();
+      e.stopPropagation();
+      const parts = el.dataset.photoItem.split('-').map(Number);
+      if (parts.length !== 3) return;
+      const cell = memoryInlineDoc.rows[parts[0]] && memoryInlineDoc.rows[parts[0]].cells[parts[1]];
+      const photo = cell && cell.photos && cell.photos[parts[2]];
+      if (!photo || !photo.src) return;
+      memoryInlineSelectPhoto(parts[0], parts[1], parts[2]);
+      fetch(photo.origSrc || photo.src).then(res => res.blob()).then(blob => {
+        const file = new File([blob], 'memory-photo.jpg', { type: blob.type || 'image/jpeg' });
+        openPhotoEditor(file, dataUrl => {
+          photo.src = dataUrl;
+          memoryInlineRender();
+        }, 4 / 3, { title: '重新裁剪照片' });
+      }).catch(() => {});
+    };
   });
   root.querySelectorAll('[data-photo-resize]').forEach(memoryInlineBindResize);
   root.querySelectorAll('[data-photo-rotate-handle]').forEach(memoryInlineBindRotate);
@@ -970,8 +1102,7 @@ function memoryInlineHandleClick(e) {
   if (target.closest('[data-mem-inline-cancel]')) { memoryInlineCancel(); return; }
   if (target.closest('[data-mem-inline-layout]')) { openMemoryLayoutPicker('change'); return; }
   if (target.closest('[data-mem-inline-tools]')) {
-    memoryInlineToolsCollapsed = !memoryInlineToolsCollapsed;
-    memoryInlineRender();
+    memoryToggleTools();
     return;
   }
   if (target.closest('[data-mem-inline-more]')) {
@@ -1046,6 +1177,15 @@ function memoryInlineHandleClick(e) {
     if (!photo) return;
     photo.shadow = !photo.shadow;
     memoryInlineRender();
+    return;
+  }
+  const centerBtn = target.closest('[data-photo-center]');
+  if (centerBtn) {
+    const photo = memorySelectedPhoto();
+    if (!photo) return;
+    photo.x = (100 - photo.w) / 2;
+    photo.y = (100 - photo.h) / 2;
+    memoryInlineSyncPhoto();
     return;
   }
   const paperBtn = target.closest('[data-paper-inline]');
@@ -1169,13 +1309,7 @@ function memoryPageEntryHtml(item) {
   const layoutModal = document.getElementById('memoryLayoutModal');
   if (layoutModal) layoutModal.onclick = e => { if (e.target === layoutModal) closeMemoryLayoutPicker(); };
   const toolsToggle = document.getElementById('memoryToolsToggle');
-  if (toolsToggle) {
-    toolsToggle.onclick = () => {
-      if (!memoryInlineEditingId) return;
-      memoryInlineToolsCollapsed = !memoryInlineToolsCollapsed;
-      memoryInlineRender();
-    };
-  }
+  if (toolsToggle) toolsToggle.onclick = memoryToggleTools;
   const photoInput = document.getElementById('memoryInlinePhotoInput');
   if (photoInput) {
     photoInput.onchange = () => {
@@ -1195,3 +1329,5 @@ window.memoryPageViewerHtml = memoryPageViewerHtml;
 window.memoryPageBindEntries = memoryPageBindEntries;
 window.memoryEditorReceivePhoto = memoryEditorReceivePhoto;
 window.memoryPageEntryHtml = memoryPageEntryHtml;
+window.memoryPlayIntro = memoryPlayIntro;
+window.memoryPrepareIntro = memoryPrepareIntro;

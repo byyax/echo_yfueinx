@@ -32,6 +32,62 @@ function photoEditorApply() {
   if (zoomEl) zoomEl.value = String(photoEditorZoom);
   if (rotateEl) rotateEl.value = String(photoEditorRotate);
   if (rot) rot.textContent = '↻';
+  photoEditorUpdateOriginalBox();
+}
+
+function photoEditorApplyPreview() {
+  const view = document.getElementById('photoCropViewport');
+  if (!view) return;
+  ['white', 'shadow', 'whiteShadow'].forEach(v => view.classList.remove('frame-' + v));
+  ['tape', 'pin', 'stamp', 'clip', 'bow'].forEach(v => view.classList.remove('deco-' + v));
+  if (photoEditorFrame && photoEditorFrame !== 'none') view.classList.add('frame-' + photoEditorFrame);
+  if (photoEditorDeco && photoEditorDeco !== 'none') view.classList.add('deco-' + photoEditorDeco);
+}
+
+function photoEditorLayoutOriginal() {
+  const thumb = document.getElementById('photoOriginalThumb');
+  const img = document.getElementById('photoOriginalImg');
+  if (!thumb || !img || !photoEditorImage) return;
+  const iw = photoEditorImage.naturalWidth || 1;
+  const ih = photoEditorImage.naturalHeight || 1;
+  const maxH = 72, maxW = 112;
+  let h = maxH, w = h * (iw / ih);
+  if (w > maxW) { w = maxW; h = w * (ih / iw); }
+  thumb.style.width = Math.round(w) + 'px';
+  thumb.style.height = Math.round(h) + 'px';
+  img.src = photoEditorImage.src;
+  photoEditorUpdateOriginalBox();
+}
+
+function photoEditorUpdateOriginalBox() {
+  const thumb = document.getElementById('photoOriginalThumb');
+  const view = document.getElementById('photoCropViewport');
+  const box = document.getElementById('photoOriginalBox');
+  if (!thumb || !view || !box || !photoEditorImage) return;
+  const tr = thumb.getBoundingClientRect();
+  const vr = view.getBoundingClientRect();
+  const iw = photoEditorImage.naturalWidth || 1;
+  const ih = photoEditorImage.naturalHeight || 1;
+  if (!tr.width || !tr.height || !vr.width || !vr.height || !photoEditorScale) {
+    box.style.display = 'none';
+    return;
+  }
+  const fit = Math.min(tr.width / iw, tr.height / ih);
+  const dw = iw * fit, dh = ih * fit;
+  const ox = (tr.width - dw) / 2, oy = (tr.height - dh) / 2;
+  const s = photoEditorScale;
+  const x0 = iw / 2 + (-vr.width / 2 - photoEditorPanX) / s;
+  const y0 = ih / 2 + (-vr.height / 2 - photoEditorPanY) / s;
+  const rw = vr.width / s, rh = vr.height / s;
+  const left = Math.max(0, Math.min(dw, ox + x0 * fit));
+  const top = Math.max(0, Math.min(dh, oy + y0 * fit));
+  const right = Math.max(0, Math.min(dw, ox + (x0 + rw) * fit));
+  const bottom = Math.max(0, Math.min(dh, oy + (y0 + rh) * fit));
+  box.style.display = right > left && bottom > top ? 'block' : 'none';
+  box.style.left = left + 'px';
+  box.style.top = top + 'px';
+  box.style.width = Math.max(0, right - left) + 'px';
+  box.style.height = Math.max(0, bottom - top) + 'px';
 }
 
 function photoEditorLayoutViewport() {
@@ -48,7 +104,7 @@ function photoEditorLayoutViewport() {
   const panel = view.closest('.photo-editor-panel');
   const panelWidth = panel ? panel.clientWidth : window.innerWidth;
   const availW = Math.max(180, Math.min(panelWidth || 360, 560) - 28);
-  const availH = Math.max(240, Math.min(window.innerHeight * 0.56, 540));
+  const availH = Math.max(230, Math.min(window.innerHeight * 0.48, 500));
   const ratio = photoEditorRatio > 0 ? photoEditorRatio : 3 / 4;
   let w = availW, h = w / ratio;
   if (h > availH) { h = availH; w = h * ratio; }
@@ -82,6 +138,7 @@ function photoEditorOpen(file, callback, ratio, options) {
       if (panel) panel.classList.toggle('photo-lock-mode', photoEditorLocked);
       const title = document.getElementById('photoEditorTitle');
       if (title) title.textContent = opts.title || '裁剪照片';
+      photoEditorApplyPreview();
       photoEditorLayoutViewport();
       view.parentElement.querySelectorAll('[data-photo-ratio]').forEach(b => {
         b.classList.toggle('active', !photoEditorLocked && Math.abs(Number(b.dataset.photoRatio) - initialRatio) < 0.01);
@@ -93,6 +150,7 @@ function photoEditorOpen(file, callback, ratio, options) {
       if (modal) modal.classList.add('show');
       requestAnimationFrame(() => {
         photoEditorLayoutViewport();
+        photoEditorLayoutOriginal();
         requestAnimationFrame(photoEditorApply);
       });
     };
@@ -152,12 +210,14 @@ function photoEditorConfirm() {
   view.parentElement.querySelectorAll('[data-photo-frame]').forEach(btn => {
     btn.onclick = () => {
       photoEditorFrame = btn.dataset.photoFrame;
+      photoEditorApplyPreview();
       view.parentElement.querySelectorAll('[data-photo-frame]').forEach(b => b.classList.toggle('active', b === btn));
     };
   });
   view.parentElement.querySelectorAll('[data-photo-deco]').forEach(btn => {
     btn.onclick = () => {
       photoEditorDeco = btn.dataset.photoDeco;
+      photoEditorApplyPreview();
       view.parentElement.querySelectorAll('[data-photo-deco]').forEach(b => b.classList.toggle('active', b === btn));
     };
   });
@@ -230,6 +290,7 @@ function photoEditorConfirm() {
   window.addEventListener('resize', () => {
     if (!photoEditorImage || !modal.classList.contains('show')) return;
     photoEditorLayoutViewport();
+    photoEditorLayoutOriginal();
     photoEditorApply();
   });
   window.openPhotoEditor = photoEditorOpen;

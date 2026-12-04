@@ -1222,7 +1222,10 @@ function triggerPat(isMePatting) {
 }
 
 function getRandomDelay() {
-  let delay = Math.floor(Math.random() * ((chatSettings.replyDelay || 1) * 60 * 1000));
+  const minutes = Math.max(0.1, Number(chatSettings.replyDelay) || 1);
+  const max = minutes * 60 * 1000;
+  // 留一点最短等待，避免设置了几分钟却经常抽到接近 0 秒，看起来像“秒回”。
+  let delay = Math.floor(max * (0.18 + Math.random() * 0.82));
   // 2G 在用户设置的随机延迟基础上额外加 10 秒，只做轻微拖慢。
   if (typeof getOtherNetworkMode === 'function' && getOtherNetworkMode() === '2G') delay += 10000;
   return delay;
