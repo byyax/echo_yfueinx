@@ -342,7 +342,18 @@ let anniversaryCoverDraft = '';
 let anniversaryStyleDraft = 'paper';
 let anniversaryIconDraft = '';
 let anniversaryDecorDraft = '';
+let anniversaryAssetDraft = '';
 let anniversaryBgDraft = '';
+
+function calendarUpdateAnniversaryAssetUi() {
+  const asset = typeof decorAssetById === 'function' ? decorAssetById(anniversaryAssetDraft) : null;
+  const current = document.getElementById('anniversaryAssetCurrent');
+  if (current) current.textContent = asset ? asset.name : '未选择';
+  const clear = document.getElementById('anniversaryAssetClear');
+  if (clear) clear.classList.toggle('is-disabled', !asset);
+  const host = document.getElementById('anniversaryEditAssets');
+  if (host && typeof decorAssetRenderCard === 'function') decorAssetRenderCard(host, anniversaryAssetDraft);
+}
 
 function calendarUpdateAnniversaryLivePreview() {
   const card = document.getElementById('anniversaryEditCard');
@@ -372,6 +383,7 @@ function calendarUpdateAnniversaryLivePreview() {
     decorEl.className = 'anniv-card-decor';
     if (anniversaryDecorDraft) decorEl.classList.add('decor-' + anniversaryDecorDraft);
   }
+  calendarUpdateAnniversaryAssetUi();
   if (anniversaryBgDraft) card.style.setProperty('--anniv-wallpaper', `url("${anniversaryBgDraft}")`);
   else card.style.removeProperty('--anniv-wallpaper');
   const inline = document.getElementById('anniversaryInlinePreview');
@@ -594,6 +606,7 @@ function calendarOpenAnniversary(id) {
   anniversaryStyleDraft = (item && item.cardStyle) || 'paper';
   anniversaryIconDraft = (item && item.cardIcon) || '';
   anniversaryDecorDraft = (item && item.cardDecor) || '';
+  anniversaryAssetDraft = (item && item.cardAsset) || '';
   anniversaryBgDraft = (item && item.popupBg) || '';
   calendarUpdateAnniversaryBgPreview();
   calendarSyncAnniversaryCardPickers();
@@ -676,7 +689,8 @@ function calendarSaveCardEditor(save) {
           popupBg: anniversaryBgDraft || '',
           cardStyle: anniversaryStyleDraft || 'paper',
           cardIcon: anniversaryIconDraft || '',
-          cardDecor: anniversaryDecorDraft || ''
+          cardDecor: anniversaryDecorDraft || '',
+          cardAsset: anniversaryAssetDraft || ''
         })
         : x);
       calendarSaveAnniversaries(list);
@@ -714,6 +728,7 @@ function calendarSaveAnniversary() {
     cardStyle: anniversaryStyleDraft || 'paper',
     cardIcon: anniversaryIconDraft || '',
     cardDecor: anniversaryDecorDraft || '',
+    cardAsset: anniversaryAssetDraft || '',
     popupBg: anniversaryBgDraft || '',
     showCardCover: !!(document.getElementById('anniversaryShowCardCover') || {}).checked,
     pinned: !!(document.getElementById('anniversaryPinned') || {}).checked,
@@ -803,9 +818,50 @@ function calendarCheckAnniversaryReminders() {
   });
   if (!due.length) return;
   due.forEach(x => anniversaryRemindMark(x.key));
-  const lines = due.map(x => `「${x.item.name || '纪念日'}」还有 ${x.info.days} 天（${x.info.dateLabel}）`).join('；');
-  showConfirm('纪念日提醒', `${lines}。要现在去日历看看吗？`, () => openCalendarPage());
+  showAnniversaryReminder(due);
 }
+
+function showAnniversaryReminder(due) {
+  const modal = document.getElementById('anniversaryReminderModal');
+  const list = document.getElementById('annivReminderList');
+  const title = document.getElementById('annivReminderTitle');
+  const icon = document.getElementById('annivReminderIcon');
+  if (!modal || !list || !title) {
+    const lines = (due || []).map(x => `「${x.item.name || '纪念日'}」还有 ${x.info.days} 天（${x.info.dateLabel}）`).join('；');
+    showConfirm('纪念日快到了', `${lines}。要现在去日历看看吗？`, () => openCalendarPage());
+    return;
+  }
+  const first = due && due[0];
+  const cat = first ? calendarAnniversaryCategory(first.item) : 'custom';
+  if (icon) icon.textContent = cat === 'birthday' ? '🎂' : cat === 'together' ? '💞' : cat === 'countdown' ? '⏳' : '✉️';
+  if (title) {
+    title.textContent = due.length === 1
+      ? `「${first.item.name || '纪念日'}」还有 ${first.info.days} 天`
+      : `${due.length} 个纪念日快到了`;
+  }
+  list.innerHTML = due.map(x => `
+    <div class="anniv-reminder-row">
+      <span>${calEscape(x.item.name || '纪念日')}</span>
+      <small>${calEscape(x.info.dateLabel)} · 还有 ${x.info.days} 天</small>
+    </div>
+  `).join('');
+  modal.classList.add('show');
+}
+
+function closeAnniversaryReminder(goCalendar) {
+  const modal = document.getElementById('anniversaryReminderModal');
+  if (modal) modal.classList.remove('show');
+  if (goCalendar) openCalendarPage();
+}
+
+(function bindAnniversaryReminder() {
+  const later = document.getElementById('annivReminderLater');
+  const open = document.getElementById('annivReminderOpen');
+  const modal = document.getElementById('anniversaryReminderModal');
+  if (later) later.onclick = () => closeAnniversaryReminder(false);
+  if (open) open.onclick = () => closeAnniversaryReminder(true);
+  if (modal) modal.onclick = e => { if (e.target === modal) closeAnniversaryReminder(false); };
+})();
 
 function calendarAnniversaryExtra() {
   const cards = (Array.isArray(contents) ? contents : [])
@@ -960,6 +1016,8 @@ function showAnniversaryPopup(item, preview) {
     const d = ['tape', 'flower', 'stars', 'ribbon', 'bow', 'seal', 'stamp', 'leaf', 'music'].includes(item.cardDecor) ? item.cardDecor : '';
     if (d) decor.classList.add('decor-' + d);
   }
+  const assets = document.getElementById('anniversaryPopupAssets');
+  if (assets && typeof decorAssetRenderCard === 'function') decorAssetRenderCard(assets, item.cardAsset || '');
   const icon = document.getElementById('anniversaryPopupIcon');
   if (icon) icon.textContent = item.cardIcon || ANNIVERSARY_ICONS[cat] || '✨';
   const kicker = document.getElementById('anniversaryPopupKicker');
@@ -1918,6 +1976,11 @@ function memoryBookOpenDateMenu() {
 }
 
 function memoryBookGo(delta) {
+  // 正在编辑这一页时锁住翻页，避免手机上滑一下就误翻到下一页。
+  if (document.querySelector('.memory-sheet-page.is-editing')) {
+    showToast('先点「完成」，再翻页');
+    return;
+  }
   if (typeof memoryInlineCommit === 'function') memoryInlineCommit();
   const sheets = memoryBookSheets();
   if (!sheets.length) return;
@@ -1962,12 +2025,26 @@ function memoryBookGo(delta) {
 function openMemoryBook() {
   memoryEditingNoteId = null;
   const sheets = memoryBookSheets();
+  let draft = typeof memoryLoadDraft === 'function' ? memoryLoadDraft() : null;
+  let draftIndex = -1;
+  if (draft) {
+    draftIndex = sheets.findIndex(sheet => sheet && sheet.type === 'page' &&
+      sheet.entry && sheet.entry.id === draft.entryId);
+    if (draftIndex < 0) {
+      if (typeof memoryDraftClear === 'function') memoryDraftClear();
+      draft = null;
+    }
+  }
   const restored = memoryRestoreLastSheet(sheets);
-  memoryBookSheetIndex = restored >= 0 ? restored : sheets.length - 1;
+  memoryBookSheetIndex = draft ? draftIndex : (restored >= 0 ? restored : sheets.length - 1);
   const form = document.getElementById('memoryDiaryForm');
   if (form) form.style.display = 'none';
   memoryBookRender();
-  if (typeof memoryPrepareIntro === 'function') memoryPrepareIntro();
+  if (draft && typeof memoryInlineStart === 'function') {
+    memoryInlineStart(draft.entryId, draft.page);
+  } else if (typeof memoryPrepareIntro === 'function') {
+    memoryPrepareIntro();
+  }
   switchPage('pageMemory');
   const diary = document.getElementById('memoryDiary');
   if (diary) {
@@ -1976,9 +2053,13 @@ function openMemoryBook() {
     diary.classList.add('book-opening');
     setTimeout(() => diary.classList.remove('book-opening'), 800);
   }
-  setTimeout(() => {
-    if (typeof memoryPlayIntro === 'function') memoryPlayIntro();
-  }, 380);
+  if (draft) {
+    showToast('已恢复上次未保存的编辑');
+  } else {
+    setTimeout(() => {
+      if (typeof memoryPlayIntro === 'function') memoryPlayIntro();
+    }, 380);
+  }
 }
 
 function memoryBookClose() {
@@ -3489,11 +3570,13 @@ function bindCalendarUI() {
     let touchX = 0;
     let touchY = 0;
     memoryDiaryEl.addEventListener('touchstart', e => {
+      if (document.querySelector('.memory-sheet-page.is-editing')) return;
       if (!e.touches || e.touches.length !== 1) return;
       touchX = e.touches[0].clientX;
       touchY = e.touches[0].clientY;
     }, { passive: true });
     memoryDiaryEl.addEventListener('touchend', e => {
+      if (document.querySelector('.memory-sheet-page.is-editing')) return;
       if (!e.changedTouches || e.changedTouches.length !== 1) return;
       const dx = e.changedTouches[0].clientX - touchX;
       const dy = e.changedTouches[0].clientY - touchY;
@@ -3630,6 +3713,23 @@ function bindCalendarUI() {
       calendarSyncAnniversaryCardPickers();
     };
   });
+  const annivAssetOpen = document.getElementById('anniversaryAssetOpen');
+  if (annivAssetOpen) annivAssetOpen.onclick = () => {
+    if (typeof openDecorAssetPicker !== 'function') return;
+    openDecorAssetPicker({
+      selected: anniversaryAssetDraft,
+      allowNone: true,
+      onPick: asset => {
+        anniversaryAssetDraft = asset ? asset.id : '';
+        calendarSyncAnniversaryCardPickers();
+      }
+    });
+  };
+  const annivAssetClear = document.getElementById('anniversaryAssetClear');
+  if (annivAssetClear) annivAssetClear.onclick = () => {
+    anniversaryAssetDraft = '';
+    calendarSyncAnniversaryCardPickers();
+  };
   const annivCategoryEl = document.getElementById('anniversaryCategory');
   if (annivCategoryEl) annivCategoryEl.onchange = () => {
     const specialEl = document.getElementById('anniversarySpecial');

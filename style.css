@@ -43,6 +43,28 @@
 
 /* 全局及输入框统一切换思源宋体 */
 html { background: var(--bg-color); }
+@font-face {
+  font-family: 'LXGW WenKai';
+  src: url('assets/fonts/LXGWWenKai-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Xiaolai';
+  src: url('assets/fonts/Xiaolai-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Yozai';
+  src: url('assets/fonts/Yozai-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 body {
   font-family: 'Noto Serif SC', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   background: var(--bg-color);
@@ -128,14 +150,14 @@ button:active, .icon-btn:active, .text-btn:active { transform: scale(0.92) !impo
   justify-content: center;
   border: 1px solid rgba(255,255,255,.68);
   border-radius: 999px;
-  background: linear-gradient(145deg, rgba(255,255,255,.70), rgba(255,255,255,.42));
+  background: linear-gradient(145deg, rgba(255,255,255,.56), rgba(255,255,255,.28));
   color: var(--primary-dark);
   line-height: 1;
   box-shadow:
-    0 8px 24px rgba(60,45,35,.14),
-    inset 0 1px 0 rgba(255,255,255,.85);
-  backdrop-filter: blur(16px) saturate(1.25);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+    0 8px 24px rgba(60,45,35,.12),
+    inset 0 1px 0 rgba(255,255,255,.75);
+  backdrop-filter: blur(8px) saturate(1.12);
+  -webkit-backdrop-filter: blur(8px) saturate(1.12);
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 7px);
@@ -146,9 +168,9 @@ button:active, .icon-btn:active, .text-btn:active { transform: scale(0.92) !impo
 .chat-jump-bottom:active { transform: translate(-50%, 0) scale(.94) !important; }
 [data-theme="dark"] .chat-jump-bottom {
   border-color: rgba(255,255,255,.14);
-  background: linear-gradient(145deg, rgba(52,52,52,.68), rgba(30,30,30,.48));
+  background: linear-gradient(145deg, rgba(52,52,52,.58), rgba(30,30,30,.38));
   color: var(--primary-light);
-  box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.10);
+  box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
 }
 .sys { text-align: center; font-size: 12px; color: #999; margin: 16px 0; }
 .load-earlier {
@@ -6581,6 +6603,17 @@ html[data-palette="mono"]:not([data-theme="dark"]) .schedule-shared-tag { color:
   from { opacity: 0; transform: translateY(9px); }
   to { opacity: 1; transform: translateY(0); }
 }
+.memory-custom-sticker.memory-intro-sticker,
+.mj-sticker.memory-intro-sticker { opacity: 0; }
+.memory-custom-sticker.memory-intro-sticker.memory-intro-show,
+.mj-sticker.memory-intro-sticker.memory-intro-show {
+  animation: memoryStickerIn .55s cubic-bezier(.2,.8,.2,1) both;
+  animation-delay: var(--intro-delay, 0ms);
+}
+@keyframes memoryStickerIn {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: blur(0); }
+}
 .memory-notes-meta {
   flex: 0 0 auto;
   display: flex;
@@ -6876,8 +6909,9 @@ html[data-palette="mono"]:not([data-theme="dark"]) .schedule-shared-tag { color:
   opacity: .22;
   pointer-events: none;
 }
-.anniv-edit-card .anniv-card-decor { border-radius: 14px; z-index: 3; }
-.anniv-edit-card > *:not(.anniv-card-decor) { position: relative; z-index: 1; }
+.anniv-edit-card .anniv-card-decor,
+.anniv-edit-card .anniv-card-assets { border-radius: 14px; z-index: 3; }
+.anniv-edit-card > *:not(.anniv-card-decor):not(.anniv-card-assets) { position: relative; z-index: 1; }
 .anniv-edit-head { position: relative; z-index: 1; display: flex; align-items: center; gap: 9px; }
 .anniv-edit-icon {
   width: 36px; height: 36px;
@@ -8944,13 +8978,17 @@ input[type="file"]::file-selector-button {
   font-size: 20px;
 }
 .memory-sheet-date-text {
-  font-family: var(--mem-title-font, 'Kaiti SC', 'STKaiti', 'KaiTi', serif);
+  font-family: var(--mem-title-font, 'Noto Serif SC', 'Songti SC', serif);
   font-style: italic;
   font-size: 22px;
   letter-spacing: .02em;
 }
 .memory-sheet-weather { margin-left: 5px; font-style: normal; font-size: 17px; }
-.memory-sheet-actions { display: flex; gap: 10px; }
+.memory-sheet-actions {
+  display: flex;
+  gap: 10px;
+  font-family: 'Noto Serif SC', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
 .memory-sheet-edit {
   border: 0; background: transparent; color: #b09a88; font: inherit; font-size: 10px;
 }
@@ -9074,6 +9112,7 @@ input[type="file"]::file-selector-button {
 }
 .memory-inline-toolbar {
   position: sticky; bottom: 0; z-index: 14;
+  font-family: 'Noto Serif SC', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
   display: flex; flex-direction: column; gap: 5px;
   margin: 14px -8px -8px; padding: 7px 9px;
   border: 1px solid rgba(var(--primary-rgb), .16); border-radius: 12px;
@@ -9349,7 +9388,7 @@ input[type="file"]::file-selector-button {
 .memory-sheet-page.paper-forest,
 .memory-sheet-page.paper-olive,
 .memory-sheet-page.paper-orange { background: transparent; }
-.memory-sheet-text { font-family: var(--mem-body-font, 'Kaiti SC', 'STKaiti', 'KaiTi', 'Noto Serif SC', serif); }
+.memory-sheet-text { font-family: var(--mem-body-font, 'Noto Serif SC', 'Songti SC', 'Noto Serif CJK SC', serif); }
 .memory-custom-sticker {
   position: absolute;
   z-index: 7;
@@ -9617,3 +9656,323 @@ input[type="file"]::file-selector-button {
   .anniv-card-editor-preview .anniv-edit-card { max-width: 100%; }
   .anniv-card-editor-form { padding: 14px 14px; }
 }
+
+/* ===== 贺卡 PNG 素材 ===== */
+.anniv-card-assets {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.anniv-card-asset {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+  transform-origin: center;
+  filter: drop-shadow(0 3px 6px rgba(70, 50, 35, .16));
+  user-select: none;
+  pointer-events: none;
+}
+.anniv-asset-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.anniv-asset-open,
+.anniv-asset-clear {
+  border: 1px solid rgba(var(--primary-rgb), .20);
+  border-radius: 999px;
+  padding: 5px 11px;
+  background: rgba(255, 255, 255, .55);
+  color: var(--text-main);
+  font: inherit;
+  font-size: 11px;
+}
+.anniv-asset-open { color: var(--primary-dark); }
+.anniv-asset-clear.is-disabled { opacity: .45; }
+.anniv-asset-current { color: var(--card-soft, #9b877d); font-size: 10.5px; }
+
+/* ===== 装饰素材库弹窗 ===== */
+.decor-asset-panel {
+  width: min(92vw, 620px);
+  max-height: 88vh;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 22px;
+}
+.decor-asset-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 10px;
+  border-bottom: 1px solid rgba(var(--primary-rgb), .10);
+}
+.decor-asset-head h3 { margin: 3px 0 0; text-align: left; font-size: 18px; }
+.decor-asset-kicker { color: var(--primary-dark); font-size: 8.5px; letter-spacing: .22em; opacity: .7; }
+.decor-asset-hint { margin: 0; padding: 9px 18px 0; color: #8b949e; font-size: 11px; }
+.decor-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.decor-asset-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 6px;
+  border: 1px solid rgba(var(--primary-rgb), .14);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .52);
+  color: var(--text-main);
+  font: inherit;
+}
+.decor-asset-item.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  box-shadow: 0 0 0 2px rgba(var(--primary-rgb), .12);
+}
+.decor-asset-item b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 500;
+}
+.decor-asset-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    linear-gradient(45deg, rgba(0,0,0,.035) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.035) 75%) 0 0 / 14px 14px,
+    linear-gradient(45deg, rgba(0,0,0,.035) 25%, transparent 25%, transparent 75%, rgba(0,0,0,.035) 75%) 7px 7px / 14px 14px,
+    rgba(255,255,255,.62);
+}
+.decor-asset-thumb img {
+  width: auto;
+  height: auto;
+  max-width: 82%;
+  max-height: 82%;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 4px rgba(70,50,35,.14));
+}
+.decor-asset-none { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #b09a88; font-size: 24px; }
+
+/* ===== 纪念日提醒：沿用普通弹窗，只有图标保留一点烫金 ===== */
+.anniv-reminder-panel {
+  width: 100%;
+  max-width: 400px;
+  padding: 24px 22px calc(20px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.anniv-reminder-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, #c49a49 44%, transparent);
+  background: radial-gradient(circle at 35% 28%,
+    color-mix(in srgb, #fff9e8 70%, var(--card-bg)),
+    color-mix(in srgb, #f0ddb1 55%, var(--card-bg)));
+  box-shadow: 0 0 0 7px color-mix(in srgb, #fffaf0 45%, transparent), 0 8px 18px rgba(160, 116, 32, .12);
+  font-size: 28px;
+}
+.anniv-reminder-kicker {
+  color: color-mix(in srgb, #b88632 72%, var(--text-main));
+  font-size: 9px;
+  letter-spacing: .22em;
+}
+.anniv-reminder-title { margin: 2px 0 2px; color: var(--text-main); font-size: 20px; font-weight: 600; }
+.anniv-reminder-list { display: grid; gap: 6px; width: 100%; text-align: left; }
+.anniv-reminder-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  border: 1px dashed rgba(var(--primary-rgb), .20);
+  border-radius: 10px;
+  background: rgba(var(--primary-rgb), .035);
+}
+.anniv-reminder-row span { color: var(--text-main); font-size: 12.5px; }
+.anniv-reminder-row small {
+  color: color-mix(in srgb, #a97b28 66%, var(--text-main));
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.anniv-reminder-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  margin-top: 6px;
+}
+.anniv-reminder-actions .btn-cancel,
+.anniv-reminder-actions .btn-save {
+  flex: 1;
+  width: auto;
+  height: 44px;
+  padding: 0;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.anniv-reminder-actions .btn-cancel {
+  border: 0;
+  background: var(--border-color);
+  color: var(--text-main);
+}
+.anniv-reminder-actions .btn-save {
+  border: 0;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(var(--primary-rgb), .35);
+}
+@media (max-width: 480px) {
+  .decor-asset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding: 10px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .decor-asset-panel { width: 94vw; max-height: 86vh; }
+  .decor-asset-head { padding: 14px 14px 9px; }
+  .decor-asset-hint { padding: 7px 14px 0; font-size: 10px; }
+  .decor-asset-item { padding: 6px 5px; border-radius: 12px; }
+}
+
+/* ===== 回忆录：日期旁的天气 + 可展开纸色 ===== */
+.memory-sheet-date-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.memory-weather-wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.memory-sheet-weather {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px dashed rgba(150, 118, 90, .34);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .24);
+  color: #a1836f;
+  font-family: 'Noto Serif SC', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1;
+}
+.memory-sheet-weather.is-editing { cursor: pointer; }
+.memory-sheet-weather.has-weather { border-style: solid; background: rgba(255, 255, 255, .36); }
+.memory-sheet-weather:disabled { opacity: 1; cursor: default; border-color: transparent; background: transparent; }
+.memory-weather-menu {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 190px;
+  padding: 7px;
+  font-family: 'Noto Serif SC', -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  border: 1px solid rgba(var(--primary-rgb), .16);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--card-bg) 76%, transparent);
+  color: var(--text-main);
+  box-shadow: 0 12px 30px rgba(60, 45, 35, .14), inset 0 1px 0 rgba(255, 255, 255, .5);
+  transform: translateX(-50%);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+}
+.memory-weather-menu button {
+  height: auto;
+  padding: 3px 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.1;
+}
+.memory-weather-menu button:hover { background: rgba(var(--primary-rgb), .10); }
+.memory-weather-menu small { color: color-mix(in srgb, var(--text-main) 48%, transparent); font-size: 8px; }
+.memory-weather-menu .weather-clear {
+  grid-column: 1 / -1;
+  height: 22px;
+  flex-direction: row;
+  justify-content: center;
+  font-size: 10px;
+  color: #a1836f;
+}
+.memory-paper-tools { align-items: center; }
+.memory-paper-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.memory-paper-toggle .memory-paper-current {
+  display: inline-block;
+  pointer-events: none;
+  flex: 0 0 auto;
+}
+.memory-paper-toggle em {
+  color: #b09a88;
+  font-size: 8.5px;
+  font-style: normal;
+  opacity: .85;
+}
+.memory-paper-toggle.open { border-color: rgba(var(--primary-rgb), .42); background: var(--primary-light); color: var(--primary-dark); }
+.memory-paper-expanded {
+  margin-top: -2px;
+  padding: 6px 0 2px;
+  border-top: 1px dashed rgba(150, 118, 90, .14);
+}
+.memory-paper-expanded .memory-paper-swatches { flex: 1 1 100%; }
+.memory-inline-history {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.memory-history-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--primary-dark) !important;
+}
+.memory-history-btn span { font-size: 9.5px; }
+.memory-history-btn:disabled { opacity: .30; }
+@media (max-width: 760px) {
+  .memory-history-btn { padding: 0 5px !important; }
+  .memory-history-btn span { display: none; }
+}
+.paper-tone-dark .memory-sheet-weather {
+  border-color: rgba(255, 255, 255, .28);
+  background: rgba(255, 255, 255, .08);
+  color: #f2ede5;
+}
+
+

@@ -1825,15 +1825,35 @@ if(sendBtn) sendBtn.onclick = () => {
   document.getElementById('quotePreview').style.display = 'none';
   closePanels(); simulateReplyWithDelay(); 
 };
+// 💌 让他主动发消息：按设置条数逐条发，每条都重新抽一次回复延迟。
+// 后一条从前一条发完后 1 秒才开始计时，避免同一次点击里的消息挤成一团。
+let proactiveReplyRemaining = 0;
+function runProactiveReplyBatch() {
+  if (proactiveReplyRemaining <= 0) return;
+  const delay = getRandomDelay();
+  const typingOn = chatSettings.showTyping !== false;
+  if (typingOn && delay > 2000) {
+    setTimeout(showTypingIndicator, Math.min(1000, delay / 2));
+  }
+  setTimeout(() => {
+    hideTypingIndicator();
+    lastInteractionTime = Date.now();
+    if (typeof randomReply === 'function') randomReply();
+    proactiveReplyRemaining--;
+    if (proactiveReplyRemaining > 0) {
+      setTimeout(runProactiveReplyBatch, 1000);
+    }
+  }, delay);
+}
 const proactiveBtn = document.getElementById('proactiveBtn');
 if(proactiveBtn) proactiveBtn.onclick = () => {
-  lastInteractionTime = Date.now();
-  const count = Math.max(1, Math.min(5, Number(chatSettings.replyCount) || 1));
-  for (let i = 0; i < count; i++) {
-    setTimeout(() => {
-      if (typeof randomReply === 'function') randomReply();
-    }, 350 + i * 900);
+  if (proactiveReplyRemaining > 0) {
+    showToast('他还在发消息，等一等');
+    return;
   }
+  lastInteractionTime = Date.now();
+  proactiveReplyRemaining = Math.max(1, Math.min(5, Number(chatSettings.replyCount) || 1));
+  runProactiveReplyBatch();
 };
 if(msgInput) msgInput.onkeydown = e => { if (e.key === 'Enter') sendBtn.click(); };
 

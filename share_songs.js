@@ -37,11 +37,17 @@ const SHARE_ONLY_SONGS = [
   { title: 'Creep', artist: 'Radiohead', lyric: "But I'm a creep/但我只是一个怪人，I'm a weirdo/一个不合时宜的人。What the hell am I doing here/我到底在这里做什么？I don't belong here/我不属于这里。"},
   { title: '曾经我也想过一了百了', artist: '中岛美嘉', lyric: '因为有像你这样的人出生，我对世界稍微有了好感。'},
   { title: '전부 거짓말 (全是谎言)', artist: 'B.A.P', lyric: '전부 거짓말 잊을 수 있단 말/说能忘记你全部都是谎言，내가 널 제일 잘 알아 잘 알아/我最了解你 最了解，누구보다 더 잘 알아/比谁都了解你。우린 사랑했잖아/我们不是相爱吗？'},
-
-
-
-
-
+  { title: '心率 (Like a Dream)', artist: '鹿晗', lyric: '上一秒这里还是倾盆大雨，这一秒我的心就因你晴空万里。'},
+  { title: '心率 (Like a Dream)', artist: '鹿晗', lyric: '好奇你的名字你的过去，想用美丽形容你的忧郁。'},
+  { title: '心率 (Like a Dream)', artist: '鹿晗', lyric: '想牵着着你穿过水泥森林，穿过众人目光不怕穿过闲言碎语，为你不管是否迷失自己，只要是你好的坏的都可以。'},
+  { title: '遇见', artist: '郑润泽', lyric: '请把你的手给我，再次把心交给我，有很多个冬天，我们一起冬眠。'},
+  { title: '遇见', artist: '郑润泽', lyric: '我们走过的迷宫，相遇前肯定激动，下一次的见面，会有一点腼腆。'},
+  { title: '普通女孩', artist: '沙一汀EL', lyric: '她歪着脑袋总在问我，如果我会失败，我要我每处伤口是你亲手缠的绷带。'},
+  { title: 'What Is Love (Chinese Ver.)', artist: 'EXO-M', lyric: '爱无所不在，会让我忘记伤害分担悲哀学习关怀，吵过 哭过 还能拥抱，请你告诉我如果这样就是爱。'},
+  { title: 'What Is Love (Chinese Ver.)', artist: 'EXO-M', lyric: '当我牵你手全世界羡慕不已，当你吻我才懂这感觉不会更改，他们说的天长地久也许已不在，但你可信赖我是不顾一切去爱你的人。'},
+  { title: 'What Is Love (Chinese Ver.)', artist: 'EXO-M', lyric: '爱是突如其来的意外，你让我变成最佳男人，只要在你身边生命变得光彩。'},
+  { title: 'What Is Love (Chinese Ver.)', artist: 'EXO-M', lyric: 'I lost my mind，当你走进我视线，就在你周围 整个世界 get in slow motion，'},
+  { title: 'What Is Love (Chinese Ver.)', artist: 'EXO-M', lyric: '我无法不想你 是否这样就是爱，只想让你笑得像个纯真小孩，只想给你安慰像个朋友般的依赖。'},
 
 
 

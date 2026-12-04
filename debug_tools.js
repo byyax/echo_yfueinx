@@ -53,6 +53,7 @@
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
       ['echoDebug.anniversarySpecial("together")', '预览特殊开场贺卡（可传 birthday / together / custom）'],
       ['echoDebug.anniversarySpecialFlip()', '把当前特殊贺卡翻到背面/正面'],
+      ['echoDebug.anniversaryReminder()', '预览新的柔和纪念日提醒弹窗'],
       ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
       ['echoDebug.memoryBook()', '打开回忆录测试收藏效果'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
@@ -351,6 +352,15 @@
   E.memoryBook = function () {
     if (typeof openMemoryBook === 'function') { openMemoryBook(); return '已打开回忆录'; }
     return 'calendar.js 没有加载';
+  };
+
+  E.anniversaryReminder = function () {
+    if (typeof showAnniversaryReminder !== 'function') return 'calendar.js 没有加载';
+    showAnniversaryReminder([
+      { item: { name: '在一起', category: 'together' }, info: { days: 3, dateLabel: '12月8日' } },
+      { item: { name: '阿桃的生日', category: 'birthday' }, info: { days: 1, dateLabel: '12月6日' } }
+    ]);
+    return '已显示纪念日提醒预览；点「稍后再说」可关闭';
   };
 
   E.anniversaryReminderCheck = function () {

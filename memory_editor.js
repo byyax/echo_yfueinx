@@ -13,11 +13,25 @@ const MEMORY_LAYOUTS = {
 };
 
 const MEMORY_FONT_STACKS = {
+  default: "'Noto Serif SC', 'Songti SC', 'Noto Serif CJK SC', 'SimSun', serif",
+  wenkai: "'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+  xiaolai: "'Xiaolai', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+  yozai: "'Yozai', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+  mashanzheng: "'Ma Shan Zheng', 'STXingkai', 'Xingkai SC', 'Kaiti SC', serif",
+  // 旧页面兼容，不再出现在字体下拉里。
   kaiti: "'Kaiti SC', 'STKaiti', 'KaiTi', 'Noto Serif SC', serif",
   xingkai: "'Ma Shan Zheng', 'STXingkai', 'Xingkai SC', '华文行楷', 'Kaiti SC', serif",
   lishu: "'LiSu', 'STLiti', '隶书', 'Kaiti SC', serif",
   song: "'Songti SC', 'SimSun', 'Noto Serif SC', serif",
   round: "'YouYuan', 'Microsoft YaHei', 'PingFang SC', sans-serif"
+};
+const MEMORY_FONT_ORDER = ['default', 'wenkai', 'xiaolai', 'yozai', 'mashanzheng'];
+const MEMORY_FONT_LABELS = {
+  default: '默认（思源宋体）',
+  wenkai: '霞鹜文楷',
+  xiaolai: '小赖手写',
+  yozai: '悠哉手写',
+  mashanzheng: '马善政毛笔'
 };
 const MEMORY_PAPER_STYLES = {
   plain: '无纹理',
@@ -40,7 +54,13 @@ let memoryInlineActiveText = null;
 let memoryLayoutMode = 'new';
 let memoryInlineToolsCollapsed = false;
 let memoryInlineExtraOpen = false;
+let memoryInlinePaperOpen = false;
+let memoryInlineWeatherOpen = false;
 let memoryToolsAnimating = false;
+let memoryUndoStack = [];
+let memoryUndoRedo = [];
+let memoryUndoSuppress = false;
+let memoryUndoSoonTimer = null;
 let memoryInlineSavedRange = null;
 let memoryInlineColors = {
   ink: '#574840',
@@ -59,13 +79,12 @@ function memoryPageDateDisplay(key, page) {
   if (!m) return key || '';
   const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getDay();
   const week = ['Sun.', 'Mon.', 'Tue.', 'Wed.', 'Thu.', 'Fri.', 'Sat.'][day] || '';
-  const weather = page && page.weather ? ` ${page.weather}` : '';
-  return `${Number(m[2])}.${Number(m[3])} ${week}${weather}`;
+  return `${Number(m[2])}.${Number(m[3])} ${week}`;
 }
 
 function memoryPageFontStyle(page) {
-  const title = MEMORY_FONT_STACKS[page && page.titleFont] || MEMORY_FONT_STACKS.kaiti;
-  const body = MEMORY_FONT_STACKS[page && page.bodyFont] || MEMORY_FONT_STACKS.kaiti;
+  const title = MEMORY_FONT_STACKS[page && page.titleFont] || MEMORY_FONT_STACKS.default;
+  const body = MEMORY_FONT_STACKS[page && page.bodyFont] || MEMORY_FONT_STACKS.default;
   return `--mem-title-font:${title};--mem-body-font:${body};`;
 }
 
@@ -140,12 +159,21 @@ function memoryNormalizePage(page) {
   }
   rows = rows.filter(row => row.cells && row.cells.length);
   if (!rows.length) rows = memoryRowsFromLayout('text');
+  const legacyFontKeys = ['kaiti', 'xingkai', 'lishu', 'song', 'round'];
+  const fontVersion = Number(source.fontVersion) || 0;
+  const normalizeFont = value => {
+    let key = MEMORY_FONT_STACKS[value] ? value : 'default';
+    // 旧页面没有 fontVersion：以前默认的楷体 / 行楷等统一收回到网站默认字体。
+    if (!fontVersion && legacyFontKeys.includes(key)) key = 'default';
+    return key;
+  };
   return {
     layout: MEMORY_LAYOUTS[source.layout] ? source.layout : 'custom',
     paper: source.paper || 'cream',
     paperStyle: MEMORY_PAPER_STYLES[source.paperStyle] ? source.paperStyle : 'plain',
-    titleFont: MEMORY_FONT_STACKS[source.titleFont] ? source.titleFont : 'kaiti',
-    bodyFont: MEMORY_FONT_STACKS[source.bodyFont] ? source.bodyFont : 'kaiti',
+    titleFont: normalizeFont(source.titleFont),
+    bodyFont: normalizeFont(source.bodyFont),
+    fontVersion: 2,
     weather: String(source.weather || ''),
     rows,
     stickers: Array.isArray(source.stickers) ? source.stickers : []
@@ -178,8 +206,9 @@ function memoryCreatePage(layout) {
     layout: MEMORY_LAYOUTS[layout] ? layout : 'text',
     paper: 'cream',
     paperStyle: 'plain',
-    titleFont: 'kaiti',
-    bodyFont: 'kaiti',
+    titleFont: 'default',
+    bodyFont: 'default',
+    fontVersion: 2,
     weather: '',
     rows: memoryRowsFromLayout(layout),
     stickers: []
@@ -193,6 +222,7 @@ function memoryCreatePage(layout) {
   memoryInlineActiveText = null;
   memoryInlineToolsCollapsed = false;
   memoryInlineExtraOpen = false;
+  memoryUndoReset();
   if (typeof memoryBookAdd === 'function') {
     memoryBookAdd({
       id,
@@ -232,12 +262,12 @@ function memoryInlineApplyLayout(layout) {
   memoryInlineRender();
 }
 
-function memoryInlineStart(entryId) {
+function memoryInlineStart(entryId, pageOverride) {
   const entry = memoryBookEntries().find(x => x.id === entryId);
   if (!entry || !entry.page) return;
   memoryInlineEditingId = entry.id;
   memoryInlineNewId = null;
-  memoryInlineDoc = memoryNormalizePage(entry.page);
+  memoryInlineDoc = memoryNormalizePage(pageOverride || entry.page);
   memoryInlineMenu = null;
   memoryInlineSelected = null;
   memoryInlineStickerSelected = null;
@@ -245,6 +275,9 @@ function memoryInlineStart(entryId) {
   memoryInlineSavedRange = null;
   memoryInlineToolsCollapsed = false;
   memoryInlineExtraOpen = false;
+  memoryInlinePaperOpen = false;
+  memoryInlineWeatherOpen = false;
+  memoryUndoReset();
   if (typeof memoryBookRender === 'function') memoryBookRender();
 }
 
@@ -265,11 +298,17 @@ function memoryInlineReset() {
   memoryInlineSavedRange = null;
   memoryInlineToolsCollapsed = false;
   memoryInlineExtraOpen = false;
+  memoryInlinePaperOpen = false;
+  memoryInlineWeatherOpen = false;
+  memoryUndoStack = [];
+  memoryUndoRedo = [];
+  memoryUndoSyncButtons();
 }
 
 function memoryInlineCancel() {
   const id = memoryInlineEditingId;
   const wasNew = !!id && memoryInlineNewId === id;
+  memoryDraftClear();
   memoryInlineReset();
   if (wasNew && typeof memoryBookSave === 'function') {
     memoryBookSave(memoryBookEntries().filter(x => x.id !== id));
@@ -282,6 +321,7 @@ function memoryInlineSave() {
   if (!memoryInlineDoc || !memoryInlineEditingId) return;
   const id = memoryInlineEditingId;
   const page = memoryNormalizePage(memoryInlineDoc);
+  memoryDraftClear();
   memoryInlineReset();
   if (typeof memoryBookSave === 'function') {
     memoryBookSave(memoryBookEntries().map(x => x.id === id
@@ -350,6 +390,22 @@ function memoryPrepareIntro() {
     cell.classList.add('memory-intro-cell');
     cell.style.setProperty('--intro-delay', (520 + index * 90) + 'ms');
   });
+  const stickers = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-custom-sticker, #memoryPageEntries .mj-sticker'))
+    .sort((a, b) => {
+      const layerA = Number(a.dataset.stickerLayer) || 0;
+      const layerB = Number(b.dataset.stickerLayer) || 0;
+      if (layerA !== layerB) return layerA - layerB;
+      const yA = Number(a.dataset.stickerY) || 0;
+      const yB = Number(b.dataset.stickerY) || 0;
+      if (yA !== yB) return yA - yB;
+      return (Number(a.dataset.stickerX) || 0) - (Number(b.dataset.stickerX) || 0);
+    });
+  const stickerBase = 520 + cells.length * 90;
+  stickers.forEach((sticker, index) => {
+    sticker.classList.remove('memory-intro-show');
+    sticker.classList.add('memory-intro-sticker');
+    sticker.style.setProperty('--intro-delay', (stickerBase + index * 90) + 'ms');
+  });
 }
 
 function memoryPlayIntro() {
@@ -377,6 +433,8 @@ function memoryPlayIntro() {
     }
     cell.classList.add('memory-intro-show');
   });
+  const stickers = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-intro-sticker'));
+  stickers.forEach(sticker => sticker.classList.add('memory-intro-show'));
   setTimeout(() => {
     [month, no, actions].forEach(el => { if (el) el.classList.remove('memory-wipe'); });
   }, 900);
@@ -405,6 +463,130 @@ function memoryBookApplyPaperStyle(sheet) {
 
 function memoryInlineRender() {
   if (typeof memoryBookRender === 'function') memoryBookRender();
+  if (!memoryUndoSuppress) memoryUndoCapture();
+  memorySaveDraftSoon();
+}
+
+function memoryUndoSyncButtons() {
+  document.querySelectorAll('[data-mem-undo]').forEach(btn => {
+    btn.disabled = memoryUndoStack.length < 2;
+  });
+  document.querySelectorAll('[data-mem-redo]').forEach(btn => {
+    btn.disabled = memoryUndoRedo.length === 0;
+  });
+}
+
+function memoryUndoReset() {
+  memoryUndoStack = memoryInlineDoc ? [JSON.stringify(memoryInlineDoc)] : [];
+  memoryUndoRedo = [];
+  memoryUndoSyncButtons();
+}
+
+function memoryUndoCapture() {
+  if (!memoryInlineDoc || memoryInlineEditingId == null || memoryUndoSuppress) return;
+  const snapshot = JSON.stringify(memoryInlineDoc);
+  if (memoryUndoStack[memoryUndoStack.length - 1] === snapshot) return;
+  memoryUndoStack.push(snapshot);
+  let total = memoryUndoStack.reduce((sum, item) => sum + item.length, 0);
+  while (memoryUndoStack.length > 15 || (total > 5 * 1024 * 1024 && memoryUndoStack.length > 2)) {
+    total -= memoryUndoStack.shift().length;
+  }
+  memoryUndoRedo = [];
+  memoryUndoSyncButtons();
+}
+
+function memoryUndoCaptureSoon() {
+  if (memoryUndoSoonTimer) clearTimeout(memoryUndoSoonTimer);
+  memoryUndoSoonTimer = setTimeout(() => {
+    memoryUndoSoonTimer = null;
+    memoryUndoCapture();
+  }, 360);
+}
+
+function memoryUndoApply(snapshot) {
+  if (!snapshot) return;
+  memoryUndoSuppress = true;
+  memoryInlineDoc = JSON.parse(snapshot);
+  memoryInlineSelected = null;
+  memoryInlineStickerSelected = null;
+  memoryInlineMenu = null;
+  memoryInlineWeatherOpen = false;
+  memoryInlineActiveText = null;
+  memoryInlineSavedRange = null;
+  memoryInlineRender();
+  memoryUndoSuppress = false;
+  memoryUndoSyncButtons();
+}
+
+function memoryUndo() {
+  memoryUndoCapture();
+  if (memoryUndoStack.length < 2) return false;
+  const current = memoryUndoStack.pop();
+  memoryUndoRedo.push(current);
+  if (memoryUndoRedo.length > 15) memoryUndoRedo.shift();
+  memoryUndoApply(memoryUndoStack[memoryUndoStack.length - 1]);
+  showToast('已撤销');
+  return true;
+}
+
+function memoryRedo() {
+  if (!memoryUndoRedo.length) return false;
+  const snapshot = memoryUndoRedo.pop();
+  memoryUndoStack.push(snapshot);
+  memoryUndoApply(snapshot);
+  showToast('已还原');
+  return true;
+}
+
+// ===== 未保存编辑的本地草稿 =====
+const MEMORY_DRAFT_KEY = 'echo_memory_edit_draft';
+let memoryDraftTimer = null;
+let memoryDraftLast = '';
+
+function memoryDraftClear() {
+  if (memoryDraftTimer) {
+    clearTimeout(memoryDraftTimer);
+    memoryDraftTimer = null;
+  }
+  memoryDraftLast = '';
+  try { localStorage.removeItem(MEMORY_DRAFT_KEY); } catch (e) {}
+}
+
+function memorySaveDraftNow() {
+  if (!memoryInlineEditingId || !memoryInlineDoc) return;
+  try {
+    const payload = JSON.stringify({
+      entryId: memoryInlineEditingId,
+      page: memoryInlineDoc,
+      savedAt: Date.now()
+    });
+    if (payload === memoryDraftLast) return;
+    localStorage.setItem(MEMORY_DRAFT_KEY, payload);
+    memoryDraftLast = payload;
+  } catch (e) {
+    // 图片太多写不下时不要打断编辑；正常点「完成」仍会保存到日历数据。
+  }
+}
+
+function memorySaveDraftSoon() {
+  if (!memoryInlineEditingId || !memoryInlineDoc) return;
+  if (memoryDraftTimer) clearTimeout(memoryDraftTimer);
+  memoryDraftTimer = setTimeout(() => {
+    memoryDraftTimer = null;
+    memorySaveDraftNow();
+  }, 300);
+}
+
+function memoryLoadDraft() {
+  try {
+    const raw = localStorage.getItem(MEMORY_DRAFT_KEY);
+    if (!raw) return null;
+    const rec = JSON.parse(raw);
+    if (!rec || !rec.entryId || !rec.page || typeof rec.page !== 'object') return null;
+    return rec;
+  } catch (e) {
+    return null;
+  }
 }
 
 function memoryInlineCommit() {
@@ -455,19 +637,37 @@ function memoryPageViewerHtml(item) {
     if (s.src) {
       const selected = editing && memoryInlineStickerSelected === i;
       return `<div class="memory-custom-sticker${selected ? ' is-selected' : ''}" data-custom-sticker="${i}"
+        data-sticker-layer="${i}" data-sticker-x="${s.x}" data-sticker-y="${s.y}"
         style="left:${s.x}%;top:${s.y}%;width:${s.w || 28}%;transform:translate(-50%,-50%) rotate(${s.rotate || 0}deg) scaleX(${s.flip ? -1 : 1})">
         <img src="${s.src}" alt="">
       </div>`;
     }
-    return `<span class="mj-sticker" style="left:${s.x}%;top:${s.y}%">${s.emoji || ''}</span>`;
+    return `<span class="mj-sticker" data-sticker-layer="${i}" data-sticker-x="${s.x}" data-sticker-y="${s.y}" style="left:${s.x}%;top:${s.y}%">${s.emoji || ''}</span>`;
   }).join('');
   const toolbar = editing && !memoryInlineToolsCollapsed
     ? `<div class="memory-inline-toolbar" id="memoryInlineToolbar">${memoryInlineToolbarHtml(page)}</div>`
     : '';
+  const weather = page.weather || '';
+  const weatherOptions = [
+    ['☀️', '晴'], ['⛅', '多云'], ['☁️', '阴'], ['🌧️', '雨'], ['❄️', '雪'], ['🌙', '夜']
+  ];
+  const weatherControl = (editing || weather)
+    ? `<span class="memory-weather-wrap">
+        <button type="button" class="memory-sheet-weather${editing ? ' is-editing' : ''}${weather ? ' has-weather' : ''}"
+          data-page-weather-open ${editing ? '' : 'disabled'} aria-label="选择天气">${weather || '＋'}</button>
+        ${editing && memoryInlineWeatherOpen ? `<span class="memory-weather-menu">
+          ${weatherOptions.map(([value, label]) => `<button type="button" data-page-weather-set="${value}" title="${label}">${value}<small>${label}</small></button>`).join('')}
+          <button type="button" class="weather-clear" data-page-weather-clear>清除</button>
+        </span>` : ''}
+      </span>`
+    : '';
   return `<div class="memory-sheet-page layout-${page.layout || 'custom'} paper-${page.paper || 'cream'}${editing ? ' is-editing' : ''}"
     data-mem-page-id="${calEscape(item.id)}" style="${memoryPageFontStyle(page)}">
     <div class="memory-sheet-date">
-      <span class="memory-sheet-date-text">${memoryPageDateDisplay(item.date, page)}</span>
+      <span class="memory-sheet-date-main">
+        <span class="memory-sheet-date-text">${memoryPageDateDisplay(item.date, page)}</span>
+        ${weatherControl}
+      </span>
       <span class="memory-sheet-actions">${actions}</span>
     </div>
     <div class="memory-sheet-rows" style="grid-template-rows:repeat(${Math.max(1, rows.length)},minmax(0,1fr))">${rowsHtml}</div>
@@ -555,10 +755,9 @@ function memoryInlineToolbarHtml(page) {
     <button type="button" data-photo-center>居中</button>
     <button type="button" data-photo-delete>删掉这张</button>
   </div>` : '';
-  const fontOptions = (selected) => Object.entries(MEMORY_FONT_STACKS).map(([key, value]) => {
-    const labels = { kaiti: '楷体', xingkai: '行楷', lishu: '隶书', song: '宋体', round: '圆体' };
-    return `<option value="${key}"${selected === key ? ' selected' : ''}>${labels[key] || key}</option>`;
-  }).join('');
+  const fontOptions = (selected) => MEMORY_FONT_ORDER.map(key =>
+    `<option value="${key}"${selected === key ? ' selected' : ''}>${MEMORY_FONT_LABELS[key] || key}</option>`
+  ).join('');
   const stickerRow = sticker ? `<div class="memory-inline-row memory-inline-sticker-row">
     <span>贴纸</span>
     <span>大小</span><input type="range" min="8" max="70" step="1" value="${Math.round(sticker.w || 28)}" data-sticker-prop="w">
@@ -576,9 +775,6 @@ function memoryInlineToolbarHtml(page) {
         <option value="">字号</option>
         <option value="2">小号</option><option value="3">正文</option><option value="4">大号</option><option value="6">标题</option>
       </select>
-      <span>天气</span><select data-page-weather>
-        ${['', '☀️', '⛅', '☁️', '🌧️', '❄️', '🌙'].map(v => `<option value="${v}"${weather === v ? ' selected' : ''}>${v || '无'}</option>`).join('')}
-      </select>
     </div>
     <div class="memory-inline-row">
       <button type="button" data-inline-format="bold"><b>B</b></button>
@@ -586,27 +782,38 @@ function memoryInlineToolbarHtml(page) {
       <button type="button" data-inline-format="underline"><u>U</u></button>
       <button type="button" data-inline-check="box">☐</button>
       <button type="button" data-inline-check="circle">○</button>
-      <button type="button" class="memory-inline-more-btn" data-mem-inline-more>${memoryInlineExtraOpen ? '收起更多' : '更多'}</button>
-    </div>
-    <div class="memory-inline-row memory-inline-extra${memoryInlineExtraOpen ? ' expanded' : ''}">
       <button type="button" data-inline-format="wavy">波浪</button>
       <button type="button" data-inline-format="highlight">高亮</button>
-      <button type="button" data-inline-sticker-add>导入贴纸</button>
-      <button type="button" data-inline-draw>画贴纸</button>
       <label class="memory-inline-color">字色<input type="color" value="${memoryInlineColors.ink}" data-inline-color="ink"></label>
       <label class="memory-inline-color">高亮色<input type="color" value="${memoryInlineColors.highlight}" data-inline-color="highlight"></label>
       <label class="memory-inline-color">波浪色<input type="color" value="${memoryInlineColors.wavy}" data-inline-color="wavy"></label>
+      <button type="button" class="memory-inline-more-btn" data-mem-inline-more>${memoryInlineExtraOpen ? '收起更多' : '更多'}</button>
+    </div>
+    <div class="memory-inline-row memory-inline-extra${memoryInlineExtraOpen ? ' expanded' : ''}">
+      <button type="button" data-inline-asset-add>素材库</button>
+      <button type="button" data-inline-sticker-add>导入贴纸</button>
+      <button type="button" data-inline-draw>画贴纸</button>
     </div>`;
   // 纸色按同色系排列：前两个基础色，后面暖黄 → 绿 → 蓝 → 粉紫，由浅到深。
   const paperColors = ['cream', 'white', 'amber', 'lemon', 'grass', 'peach', 'orange', 'sage', 'mint', 'green', 'olive', 'forest', 'sky', 'stone', 'mist', 'azure', 'pink', 'lilac'];
-  return `<div class="memory-inline-row">
-      <span class="memory-inline-group paper-colors"><span>纸色</span>
-        <span class="memory-paper-swatches">${paperColors.map(color => `<button type="button" class="memory-inline-paper${paper === color ? ' active' : ''}" data-paper-inline="${color}" title="${color}"></button>`).join('')}</span>
-      </span>
+  const paperSwatches = paperColors.map(color => `<button type="button" class="memory-inline-paper${paper === color ? ' active' : ''}" data-paper-inline="${color}" title="${color}"></button>`).join('');
+  const canUndo = memoryUndoStack.length > 1;
+  const canRedo = memoryUndoRedo.length > 0;
+  const paperTools = `<div class="memory-inline-row memory-paper-tools">
+      <button type="button" class="memory-paper-toggle${memoryInlinePaperOpen ? ' open' : ''}" data-memory-paper-toggle>
+        <i class="memory-inline-paper memory-paper-current" data-paper-inline="${paper}" aria-hidden="true"></i>
+        <span>纸色</span><em>${memoryInlinePaperOpen ? '收起' : '展开'}</em>
+      </button>
       <span class="memory-inline-group"><span>纸纹</span>
         <select data-paper-style>${Object.entries(MEMORY_PAPER_STYLES).map(([key, label]) => `<option value="${key}"${paperStyle === key ? ' selected' : ''}>${label}</option>`).join('')}</select>
       </span>
+      <span class="memory-inline-history">
+        <button type="button" class="memory-history-btn" data-mem-undo title="撤销" aria-label="撤销"${canUndo ? '' : ' disabled'}>↶<span>撤销</span></button>
+        <button type="button" class="memory-history-btn" data-mem-redo title="还原" aria-label="还原"${canRedo ? '' : ' disabled'}>↷<span>还原</span></button>
+      </span>
     </div>
+    ${memoryInlinePaperOpen ? `<div class="memory-inline-row memory-paper-expanded"><span class="memory-paper-swatches">${paperSwatches}</span></div>` : ''}`;
+  return `${paperTools}
     ${textTools}
     ${photoRow}
     ${stickerRow}`;
@@ -626,14 +833,15 @@ function memorySelectedSticker() {
     ? list[memoryInlineStickerSelected] : null;
 }
 
-function memoryAddCustomSticker(src) {
+function memoryAddCustomSticker(src, options) {
   if (!memoryInlineDoc || !src) return;
   if (!Array.isArray(memoryInlineDoc.stickers)) memoryInlineDoc.stickers = [];
+  const opts = options || {};
   memoryInlineDoc.stickers.push({
     src,
     x: 50,
     y: 38,
-    w: 26,
+    w: Math.max(4, Math.min(80, Number(opts.w) || 26)),
     rotate: 0,
     flip: false
   });
@@ -1062,8 +1270,17 @@ function memoryInlineApplySize(size) {
 
 function memoryInlineApplyFont(fontKey) {
   const stack = MEMORY_FONT_STACKS[fontKey];
+  if (!stack) return;
   const el = memoryInlineActiveText;
-  if (!stack || !el) return;
+  const sel = window.getSelection();
+  const hasSelection = !!(el && sel && sel.rangeCount && !sel.isCollapsed && el.contains(sel.anchorNode));
+  // 没有选中文字时，把它当作整页默认字体；选中文字时才只改选中的那一小段。
+  if (!hasSelection) {
+    if (!memoryInlineDoc) return;
+    memoryInlineDoc.bodyFont = fontKey;
+    memoryInlineRender();
+    return;
+  }
   memoryInlineRestoreRange(el);
   document.execCommand('fontName', false, stack);
   memoryInlineUpdateTextDoc();
@@ -1166,6 +1383,7 @@ function memoryInlineSetFont(which, font) {
 
 function memoryInlineSetWeather(value) {
   if (!memoryInlineDoc) return;
+  memoryInlineWeatherOpen = false;
   memoryInlineDoc.weather = value || '';
   memoryInlineRender();
 }
@@ -1261,9 +1479,42 @@ function memoryInlineHandleClick(e) {
   const target = e.target;
   const edit = target.closest('[data-mem-page-edit]');
   if (edit) { memoryInlineStart(edit.dataset.memPageEdit); return; }
+  if (target.closest('[data-mem-undo]')) { memoryUndo(); return; }
+  if (target.closest('[data-mem-redo]')) { memoryRedo(); return; }
   if (target.closest('[data-mem-inline-save]')) { memoryInlineSave(); return; }
   if (target.closest('[data-mem-inline-cancel]')) { memoryInlineCancel(); return; }
   if (target.closest('[data-mem-inline-layout]')) { openMemoryLayoutPicker('change'); return; }
+  if (target.closest('[data-memory-paper-toggle]')) {
+    memoryInlinePaperOpen = !memoryInlinePaperOpen;
+    memoryInlineUpdateToolbar();
+    return;
+  }
+  if (target.closest('[data-page-weather-open]')) {
+    memoryInlineWeatherOpen = !memoryInlineWeatherOpen;
+    memoryInlineRender();
+    return;
+  }
+  const weatherSet = target.closest('[data-page-weather-set]');
+  if (weatherSet) {
+    memoryInlineWeatherOpen = false;
+    memoryInlineSetWeather(weatherSet.dataset.pageWeatherSet || '');
+    return;
+  }
+  if (target.closest('[data-page-weather-clear]')) {
+    memoryInlineWeatherOpen = false;
+    memoryInlineSetWeather('');
+    return;
+  }
+  if (target.closest('[data-inline-asset-add]')) {
+    if (typeof openDecorAssetPicker !== 'function') return;
+    openDecorAssetPicker({
+      allowNone: false,
+      onPick: asset => {
+        if (asset) memoryAddCustomSticker(asset.src, { w: asset.memoryW });
+      }
+    });
+    return;
+  }
   if (target.closest('[data-inline-sticker-add]')) {
     const input = document.getElementById('memoryCustomStickerInput');
     if (input) input.click();
@@ -1394,6 +1645,8 @@ function memoryInlineHandleInput(e) {
   if (text) {
     const hit = memoryInlineCellAt(text.dataset.cellText);
     if (hit && hit.cell.type === 'text') hit.cell.html = text.innerHTML;
+    memoryUndoCaptureSoon();
+    memorySaveDraftSoon();
     return;
   }
   const stickerRange = e.target.closest('[data-sticker-prop]');
@@ -1402,6 +1655,8 @@ function memoryInlineHandleInput(e) {
     if (!s) return;
     s[stickerRange.dataset.stickerProp] = Number(stickerRange.value);
     memoryInlineSyncSticker();
+    memoryUndoCaptureSoon();
+    memorySaveDraftSoon();
     return;
   }
   const range = e.target.closest('[data-photo-prop]');
@@ -1422,6 +1677,8 @@ function memoryInlineHandleInput(e) {
       photo[prop] = Number(range.value);
     }
     memoryInlineSyncPhoto();
+    memoryUndoCaptureSoon();
+    memorySaveDraftSoon();
   }
 }
 
@@ -1439,8 +1696,6 @@ function memoryInlineHandleChange(e) {
   if (font) { memoryInlineApplyFont(font.value); return; }
   const paperStyle = e.target.closest('[data-paper-style]');
   if (paperStyle) { memoryInlineSetPaperStyle(paperStyle.value); return; }
-  const weather = e.target.closest('[data-page-weather]');
-  if (weather) { memoryInlineSetWeather(weather.value); return; }
 }
 
 function memoryPageBindEntries(root) {
@@ -1482,6 +1737,26 @@ function memoryPageEntryHtml(item) {
 }
 
 (function bindMemoryEditor() {
+  document.addEventListener('keydown', e => {
+    if (!memoryInlineEditingId || !(e.ctrlKey || e.metaKey)) return;
+    if (document.querySelector('.modal.show')) return;
+    const key = String(e.key || '').toLowerCase();
+    if (key === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) memoryRedo();
+      else memoryUndo();
+    } else if (key === 'y') {
+      e.preventDefault();
+      memoryRedo();
+    }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (!memoryInlineWeatherOpen) return;
+    if (e.target.closest && e.target.closest('.memory-weather-wrap')) return;
+    memoryInlineWeatherOpen = false;
+    const menu = document.querySelector('.memory-weather-menu');
+    if (menu) menu.remove();
+  }, true);
   document.addEventListener('focusin', e => {
     const text = e.target.closest && e.target.closest('[data-cell-text]');
     if (!text) return;
@@ -1591,6 +1866,17 @@ function memoryPageEntryHtml(item) {
   const editorSave = document.getElementById('memoryEditorSave');
   if (editorSave) editorSave.onclick = memoryInlineSave;
 })();
+
+setInterval(() => {
+  if (memoryInlineEditingId) memoryUndoCapture();
+}, 1000);
+setInterval(() => {
+  if (memoryInlineEditingId) memorySaveDraftNow();
+}, 5000);
+window.addEventListener('beforeunload', memorySaveDraftNow);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) memorySaveDraftNow();
+});
 
 window.openMemoryLayoutPicker = openMemoryLayoutPicker;
 window.memoryPageViewerHtml = memoryPageViewerHtml;

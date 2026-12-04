@@ -7,7 +7,12 @@ if(delaySlider) delaySlider.oninput = function() {
 };
 
 const countSlider = document.getElementById('setReplyCount');
-if(countSlider) countSlider.oninput = function() { document.getElementById('countText').textContent = this.value + ' 条'; };
+if(countSlider) countSlider.oninput = function() {
+  const value = Math.max(1, Math.min(5, parseInt(this.value, 10) || 1));
+  document.getElementById('countText').textContent = value + ' 条';
+  // 和延迟滑块一样，改完就立即用于下一次主动回复。
+  chatSettings.replyCount = value;
+};
 
 const sigSlider = document.getElementById('setSigTimer');
 if(sigSlider) sigSlider.oninput = function() { document.getElementById('sigTimeText').textContent = this.value + ' 分钟'; };
