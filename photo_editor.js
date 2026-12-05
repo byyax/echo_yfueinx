@@ -108,9 +108,10 @@ function photoEditorLayoutViewport() {
   const ratio = photoEditorRatio > 0 ? photoEditorRatio : 3 / 4;
   let w = availW, h = w / ratio;
   if (h > availH) { h = availH; w = h * ratio; }
-  view.style.width = Math.round(w) + 'px';
-  view.style.height = Math.round(h) + 'px';
-  view.style.aspectRatio = 'auto';
+  // 只定宽，高由比例算，避免宽高分别取整后裁剪比例漂移。
+  view.style.width = w.toFixed(2) + 'px';
+  view.style.removeProperty('height');
+  view.style.aspectRatio = String(ratio);
 }
 
 function photoEditorOpen(file, callback, ratio, options) {
@@ -174,7 +175,10 @@ function photoEditorConfirm() {
   const w = view.clientWidth, h = view.clientHeight;
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w * 2));
-  canvas.height = Math.max(1, Math.round(h * 2));
+  // 锁定比例时按比例算高，避免取整后输出和裁剪框差一点。
+  canvas.height = photoEditorLocked && photoEditorRatio > 0
+    ? Math.max(1, Math.round(canvas.width / photoEditorRatio))
+    : Math.max(1, Math.round(h * 2));
   const ctx = canvas.getContext('2d');
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.translate(photoEditorPanX * 2, photoEditorPanY * 2);

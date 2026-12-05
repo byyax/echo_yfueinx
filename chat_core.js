@@ -29,6 +29,61 @@ try {
   const draft = localStorage.getItem(CHAT_DRAFT_KEY);
   if (draft && msgInput && !msgInput.value) msgInput.value = draft;
 } catch (e) {}
+const chatExpandBtn = document.getElementById('chatExpandBtn');
+const chatLongEditor = document.getElementById('chatLongEditor');
+const chatLongText = document.getElementById('chatLongText');
+
+function chatInputGrow() {
+  if (!msgInput) return;
+  msgInput.style.height = 'auto';
+  const max = 178;
+  const next = Math.min(Math.max(40, msgInput.scrollHeight), max);
+  msgInput.style.height = next + 'px';
+  msgInput.style.overflowY = msgInput.scrollHeight > max ? 'auto' : 'hidden';
+  const lines = Math.ceil(Math.max(0, msgInput.scrollHeight - 18) / 20);
+  const showExpand = !!msgInput.value.trim() && lines >= 3;
+  if (chatExpandBtn) chatExpandBtn.classList.toggle('show', showExpand);
+}
+
+let chatLongOpening = false;
+let chatLongSyncTimer = null;
+
+function chatLongSyncToMain() {
+  if (!chatLongText || !msgInput) return;
+  msgInput.value = chatLongText.value;
+  chatInputGrow();
+  saveChatDraft();
+}
+function chatLongOpen() {
+  if (!chatLongEditor || !chatLongText || !msgInput) return;
+  if (chatLongOpening || chatLongEditor.classList.contains('show')) return;
+  chatLongOpening = true;
+  chatLongText.value = msgInput.value;
+  chatLongEditor.classList.add('show');
+  chatLongEditor.setAttribute('aria-hidden', 'false');
+  setTimeout(() => {
+    chatLongOpening = false;
+    if (!chatLongEditor.classList.contains('show')) return;
+    try {
+      chatLongText.focus({ preventScroll: true });
+      const len = chatLongText.value.length;
+      chatLongText.setSelectionRange(len, len);
+    } catch (e) {}
+  }, 80);
+}
+
+function chatLongClose(sync) {
+  if (!chatLongEditor) return;
+  if (sync !== false && chatLongText && msgInput) {
+    msgInput.value = chatLongText.value;
+    saveChatDraft();
+    chatInputGrow();
+  }
+  chatLongEditor.classList.remove('show');
+  chatLongEditor.setAttribute('aria-hidden', 'true');
+  chatLongOpening = false;
+  if (chatLongSyncTimer) { clearTimeout(chatLongSyncTimer); chatLongSyncTimer = null; }
+}
 
 function saveChatDraft() {
   if (!msgInput) return;
@@ -50,6 +105,7 @@ window.addEventListener('beforeunload', saveChatDraft);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveChatDraft(); });
 let currentQuote = null;
 let isTyping = false; // 正在输入状态
+let typingLabelTimer = null;
 let offlineAutoReplyTimer = null;
 let offlineReturnTimer = null;
 let offlineReturnDue = 0;
@@ -279,6 +335,299 @@ function hideBubbleMenu() {
   const menu = document.getElementById('bubbleMenu');
   if (menu) menu.classList.remove('show');
   bubbleMenuCtx = null;
+}
+
+// ===== 聊天记录多选 =====
+let chatMultiActive = false;
+const chatMultiSelected = new Map();
+
+function chatMultiContextFromBubble(bubble) {
+  if (!bubble) return null;
+  const time = Number(bubble.dataset.msgTime || 0);
+  const row = bubble.closest('.row');
+  const isMe = !!(row && row.classList.contains('me'));
+  const type = bubble.dataset.msgType || 'text';
+  const msg = chatHistory.find(m => m && m.time === time && m.role === (isMe ? 'me' : 'other') && m.type === type);
+  if (!msg) return null;
+  return { content: msg.content, isMe, type, time, rowEl: row };
+}
+
+function chatMultiContextFromRow(row) {
+  if (!row) return null;
+  const bubble = row.querySelector('.bubble');
+  return bubble ? chatMultiContextFromBubble(bubble) : null;
+}
+
+function chatMultiKey(ctx) {
+  return `${ctx.time}|${ctx.isMe ? 'me' : 'other'}|${ctx.type}`;
+}
+
+function chatMultiUpdateBar() {
+  const bar = document.getElementById('chatMultiBar');
+  const count = document.getElementById('chatMultiCount');
+  if (count) count.textContent = chatMultiSelected.size ? `已选 ${chatMultiSelected.size} 条` : '点击消息多选';
+  if (bar) bar.classList.toggle('show', chatMultiActive);
+  const page = document.getElementById('pageChat');
+  if (page) page.classList.toggle('multi-select', chatMultiActive);
+}
+
+function chatMultiClearHighlight() {
+  document.querySelectorAll('.row.multi-selected').forEach(el => el.classList.remove('multi-selected'));
+}
+
+function chatMultiStart(ctx) {
+  if (!ctx) return;
+  if (typeof hideBubbleMenu === 'function') hideBubbleMenu();
+  // 进入多选时布局会变化（输入栏隐藏、行距变大），保持当前位置，不要跳回旧消息。
+  const keepScroll = chatEl ? chatEl.scrollTop : 0;
+  chatMultiActive = true;
+  chatMultiSelected.clear();
+  chatMultiClearHighlight();
+  const page = document.getElementById('pageChat');
+  if (page) page.classList.add('multi-select');
+  if (ctx.rowEl) {
+    const next = chatMultiContextFromRow(ctx.rowEl) || ctx;
+    chatMultiSelected.set(chatMultiKey(next), next);
+    ctx.rowEl.classList.add('multi-selected');
+  }
+  chatMultiUpdateBar();
+  if (chatEl) {
+    requestAnimationFrame(() => {
+      chatEl.scrollTop = keepScroll;
+      requestAnimationFrame(() => { chatEl.scrollTop = keepScroll; });
+    });
+  }
+}
+
+function chatMultiToggleRow(row) {
+  if (!chatMultiActive || !row) return;
+  const ctx = chatMultiContextFromRow(row);
+  if (!ctx) return;
+  const key = chatMultiKey(ctx);
+  if (chatMultiSelected.has(key)) {
+    chatMultiSelected.delete(key);
+    row.classList.remove('multi-selected');
+  } else {
+    chatMultiSelected.set(key, ctx);
+    row.classList.add('multi-selected');
+  }
+  chatMultiUpdateBar();
+}
+
+function chatMultiCancel() {
+  chatMultiActive = false;
+  chatMultiSelected.clear();
+  chatMultiClearHighlight();
+  const page = document.getElementById('pageChat');
+  if (page) page.classList.remove('multi-select');
+  chatMultiUpdateBar();
+}
+
+function chatMultiCopySelected() {
+  const ctxs = Array.from(chatMultiSelected.values()).sort((a, b) => a.time - b.time);
+  if (!ctxs.length) return;
+  const text = ctxs.map(ctx => {
+    const who = ctx.isMe ? (chatSettings.myName || '我') : (chatSettings.otherName || '他');
+    return `${who} ${getTimeStr(ctx.time)}：${getCopyText(ctx.content, ctx.type) || ''}`;
+  }).filter(Boolean).join('\n');
+  copyTextToClipboard(text).then(() => showToast('已复制这段聊天记录')).catch(() => showToast('复制失败'));
+}
+
+function chatMultiEscape(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function chatMultiSnapshot(ctx) {
+  const raw = ctx.content;
+  const c = (typeof raw === 'string') ? { val: raw } : (raw || {});
+  const role = ctx.isMe ? 'me' : 'other';
+  const text = getCopyText(c, ctx.type) || '';
+  const snap = {
+    role,
+    isMe: ctx.isMe,
+    type: ctx.type,
+    time: ctx.time,
+    text
+  };
+  if (ctx.type === 'image' && c.val) {
+    snap.image = /^data:/i.test(c.val) ? '' : c.val;
+    snap.hasMediaData = /^data:/i.test(c.val);
+  }
+  if (c.quote) {
+    const q = c.quote;
+    snap.quoteText = String(q.text || q.val || q.name || '').trim();
+    snap.quoteSender = q.sender || q.name || '';
+  }
+  return snap;
+}
+
+function chatMultiFavoriteSelected() {
+  const ctxs = Array.from(chatMultiSelected.values()).sort((a, b) => a.time - b.time);
+  if (!ctxs.length) return;
+  const sig = ctxs.map(chatMultiKey).join(',');
+  const exists = favorites.some(f => f.kind === 'chat' && f.sig === sig);
+  if (exists) {
+    showToast('这段聊天记录已经在收藏里了');
+    return;
+  }
+  const messages = ctxs.map(chatMultiSnapshot);
+  const first = new Date(ctxs[0].time);
+  const pickedKeys = new Set(ctxs.map(chatMultiKey));
+  // 这段记录整体收藏后，不再保留其中某一条的单独收藏，避免出现两份。
+  favorites = favorites.filter(f => f.kind === 'chat' || !pickedKeys.has(`${f.role}|${f.time}|${f.type}`));
+  favorites.unshift({
+    id: 'fav_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+    kind: 'chat',
+    role: messages[0] ? messages[0].role : 'other',
+    type: 'chat',
+    time: ctxs[0].time,
+    sourceTime: ctxs[0].time,
+    createdAt: Date.now(),
+    note: '',
+    sig,
+    text: `聊天记录 · ${messages.length} 条`,
+    sub: `${first.getMonth() + 1}/${first.getDate()} ${getTimeStr(ctxs[0].time)}`,
+    messages
+  });
+  saveFavorites();
+  renderFavoritesPage();
+  showToast(`已把这段聊天记录收进收藏（${messages.length} 条）`);
+}
+
+function chatMultiMemoryAvatarHtml(isMe) {
+  const url = isMe ? chatSettings.myAvatar : chatSettings.otherAvatar;
+  if (url) return `<span class="mem-chat-avatar"><img src="${chatMultiEscape(url)}" alt=""></span>`;
+  if (!isMe) return `<span class="mem-chat-avatar"><img class="default-heart-avatar" src="icons/icon-heart-192.png" alt=""></span>`;
+  const name = String(chatSettings.myName || '我');
+  return `<span class="mem-chat-avatar is-letter">${chatMultiEscape(name.charAt(0))}</span>`;
+}
+
+function chatMultiMemorySpecialCard(ctx, c) {
+  let icon = '', title = '', colorClass = '', subTitle = '', bottomText = '';
+  const type = ctx.type;
+  if (type === 'location') { icon = '📍'; title = c.val || '位置'; colorClass = 'loc'; subTitle = '位置信息'; bottomText = '位置信息'; }
+  if (type === 'redpacket') {
+    icon = '🧧'; title = c.isOpened ? `¥${c.amount || '0.00'}` : '恭喜发财';
+    colorClass = c.isOpened ? 'grey' : 'red'; subTitle = '红包'; bottomText = c.isOpened ? '已领取' : '点击拆开';
+  }
+  if (type === 'transfer') {
+    icon = c.isOpened ? '✅' : '💰'; title = `¥${c.amount || '0.00'}`;
+    colorClass = c.isOpened ? 'grey' : 'trans'; subTitle = c.isOpened ? '已收款' : '转账';
+    bottomText = c.isOpened ? '已收款' : '未收款';
+  }
+  if (type === 'interact') {
+    icon = c.icon || '💞'; title = c.name || '互动';
+    colorClass = c.isOpened ? 'grey' : 'interact';
+    subTitle = c.isRejected ? '已拒绝' : (c.isOpened ? '已接受' : '互动请求');
+    bottomText = c.isRejected ? '已拒绝' : (c.isOpened ? '已接受' : '互动');
+  }
+  if (type === 'gift') {
+    let gName = c.name || c.val || '神秘礼物';
+    if (!ctx.isMe && !c.isOpened) gName = '神秘礼物';
+    icon = c.isOpened ? (typeof getGiftIcon === 'function' ? getGiftIcon(c) : '🎁') : '🎁';
+    title = c.isOpened ? gName : '礼物'; colorClass = c.isOpened ? 'grey' : 'gift';
+    subTitle = '礼物'; bottomText = c.isOpened ? '已拆开' : (ctx.isMe ? '等待对方查看' : '点击拆开');
+  }
+  if (type === 'musicshare') {
+    icon = '🎵'; title = c.name || '一首歌'; colorClass = 'music'; subTitle = c.artist || '分享歌曲';
+    bottomText = c.noPlay ? '分享歌曲' : (c.isOpened ? '已播放' : '点击播放');
+  }
+  if (type === 'musicinvite') {
+    icon = '🎧'; title = '一起听歌'; colorClass = 'music';
+    subTitle = c.name ? `想和你听《${c.name}》` : '想和你一起听';
+    bottomText = c.isOpened ? '已接受' : '等待回应';
+  }
+  if (type === 'choice') {
+    const opts = c.options || [];
+    const pickN = Math.min(Math.max(1, c.pickCount || 1), opts.length || 1);
+    icon = c.scheduleInvite ? '🗓️' : '☑️'; title = c.title || '帮我选一下'; colorClass = 'choice';
+    subTitle = c.scheduleInvite ? '共同行程邀请' : `${opts.length}选${pickN}`;
+    bottomText = Array.isArray(c.chosen) && c.chosen.length ? '已选择' : '待选择';
+  }
+  if (type === 'gameinvite') {
+    icon = '🎲'; title = c.gameName || '小游戏'; colorClass = 'interact';
+    subTitle = c.isRejected ? '下次再玩' : '想和你玩一局';
+    bottomText = c.isOpened ? (c.isRejected ? '下次再玩' : '已接受') : '游戏邀请';
+  }
+  return `<div class="mem-chat-card"><div class="mem-chat-card-top">
+      <span class="mem-chat-card-icon ${chatMultiEscape(colorClass)}">${chatMultiEscape(icon)}</span>
+      <span class="mem-chat-card-info"><b>${chatMultiEscape(title)}</b><small>${chatMultiEscape(subTitle)}</small></span>
+    </div><div class="mem-chat-card-foot">${chatMultiEscape(bottomText)}</div></div>`;
+}
+
+function chatMultiMemoryBody(ctx) {
+  const raw = ctx.content;
+  const c = (typeof raw === 'string') ? { val: raw } : (raw || {});
+  let body = '';
+  if (ctx.type === 'image') {
+    const src = c.val || '';
+    body = src
+      ? `<img class="mem-chat-img" src="${chatMultiEscape(src)}" alt="">`
+      : '<span class="mem-chat-missing">[图片]</span>';
+    if (c.caption) body += `<div class="mem-chat-caption">${chatMultiEscape(c.caption)}</div>`;
+  } else if (ctx.type === 'audio') {
+    const dur = Math.max(1, Math.round(Number(c.dur) || 0));
+    body = `<span class="mem-chat-voice">▶ ${'·'.repeat(5)} ${dur}″</span>`;
+  } else if (ctx.type === 'call') {
+    body = `<span class="mem-chat-call">📞 ${chatMultiEscape(c.val || '通话记录')}</span>`;
+  } else if (['location', 'redpacket', 'transfer', 'gift', 'interact', 'musicshare', 'musicinvite', 'choice', 'gameinvite'].includes(ctx.type)) {
+    body = chatMultiMemorySpecialCard(ctx, c);
+  } else {
+    body = chatMultiEscape(getCopyText(c, ctx.type) || '').replace(/\n/g, '<br>');
+  }
+  if (c.quote) {
+    const q = c.quote;
+    const qText = String(q.text || q.val || q.name || '').trim();
+    if (qText) {
+      body = `<span class="mem-chat-quote">${chatMultiEscape((q.sender ? q.sender + '：' : '') + qText)}</span>` + body;
+    }
+  }
+  return body || '<span class="mem-chat-missing">[内容]</span>';
+}
+
+function chatMultiMemoryHtml(ctxs) {
+  const lines = ctxs.map(ctx => {
+    const c = (typeof ctx.content === 'string') ? { val: ctx.content } : (ctx.content || {});
+    const read = ctx.isMe && c.read !== false ? ' · 已读' : '';
+    return `<div class="mem-chat-line${ctx.isMe ? ' me' : ''}">
+      ${chatMultiMemoryAvatarHtml(ctx.isMe)}
+      <div class="mem-chat-main">
+        <div class="mem-chat-bubble">${chatMultiMemoryBody(ctx)}</div>
+        <div class="mem-chat-meta">${getTimeStr(ctx.time)}${read}</div>
+      </div>
+    </div>`;
+  }).join('');
+  return `<div class="mem-chat-log"><div class="mem-chat-title">聊天记录 <small>${ctxs.length} 条</small></div>${lines}</div>`;
+}
+
+function chatMultiToMemory() {
+  const ctxs = Array.from(chatMultiSelected.values()).sort((a, b) => a.time - b.time);
+  if (!ctxs.length) return;
+  if (typeof memoryBookAdd !== 'function') { showToast('回忆录没有加载'); return; }
+  const html = chatMultiMemoryHtml(ctxs);
+  const page = {
+    layout: 'text',
+    paper: 'cream',
+    paperStyle: 'plain',
+    titleFont: 'default',
+    bodyFont: 'default',
+    fontVersion: 2,
+    weather: '',
+    rows: [{ cells: [{ type: 'text', html }] }],
+    stickers: []
+  };
+  const first = new Date(ctxs[0].time);
+  memoryBookAdd({
+    kind: 'page',
+    refId: 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    title: '聊天记录',
+    date: calDateKey(first),
+    emoji: '💬',
+    page
+  });
+  showToast(`已把这段聊天记录收进回忆录（${ctxs.length} 条，${first.getMonth() + 1}/${first.getDate()}）`);
 }
 
 // 滚动定位到引用的消息：整行短促闪一下
@@ -664,6 +1013,21 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       return;
     }
     const row = document.createElement('div'); row.className = 'row' + (isMe ? ' me' : '');
+    // 多选时整行都是选择区：点气泡、头像、时间或空白处都能切换选中。
+    row.addEventListener('click', e => {
+      if (!chatMultiActive) return;
+      e.preventDefault();
+      e.stopPropagation();
+      chatMultiToggleRow(row);
+    }, true);
+    row.addEventListener('contextmenu', e => {
+      if (chatMultiActive) e.preventDefault();
+    }, true);
+    const multiCheck = document.createElement('span');
+    multiCheck.className = 'chat-multi-check';
+    multiCheck.setAttribute('aria-hidden', 'true');
+    multiCheck.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5.5 12.5 10 17l8.5-9"/></svg>';
+    row.appendChild(multiCheck);
     const avatar = document.createElement('div'); avatar.className = 'avatar ' + (isMe ? 'me' : 'other');
     const avatarUrl = isMe ? chatSettings.myAvatar : chatSettings.otherAvatar;
     if (avatarUrl) {
@@ -680,7 +1044,8 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
     const wrap = document.createElement('div'); wrap.className = 'bubble-wrap';
     const bubble = document.createElement('div'); bubble.className = 'bubble';
     bubble.dataset.msgTime = time;
-    
+    bubble.dataset.msgType = type;
+
     if (content.quote) {
       const quoteDiv = document.createElement('div');
       if (content.quote.kind === 'schedule') {
@@ -701,6 +1066,20 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         quoteDiv.onclick = openSchedule;
         quoteDiv.ondblclick = openSchedule;
         quoteDiv.title = '查看日程';
+      } else if (content.quote.anniversaryId) {
+        quoteDiv.className = 'quote-box quote-anniversary';
+        quoteDiv.innerHTML = `<span class="quote-anniv-icon">💞</span><span><b>${content.quote.sender || '纪念日'}:</b> ${content.quote.text || ''}</span><span class="quote-schedule-arrow">›</span>`;
+        const openAnniversary = e => {
+          e.stopPropagation();
+          e.preventDefault();
+          const item = (typeof calendarAnniversaries === 'function' ? calendarAnniversaries() : [])
+            .find(x => x && x.id === content.quote.anniversaryId);
+          if (item && typeof showAnniversaryPopup === 'function') showAnniversaryPopup(item, false);
+          else showToast('找不到这个纪念日了');
+        };
+        quoteDiv.onclick = openAnniversary;
+        quoteDiv.ondblclick = openAnniversary;
+        quoteDiv.title = '打开纪念日贺卡';
       } else {
         quoteDiv.className = 'quote-box';
         quoteDiv.innerHTML = `<b>${content.quote.sender}:</b> ${content.quote.text}`;
@@ -985,12 +1364,18 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
     
     bubble.appendChild(bodyDiv);
 
-    bubble.oncontextmenu = (e) => { e.preventDefault(); showBubbleMenu(e.clientX, e.clientY, content, isMe, type, time, row); };
+    bubble.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (chatMultiActive) return;
+      showBubbleMenu(e.clientX, e.clientY, content, isMe, type, time, row);
+    };
     let bubblePressTimer = null;
     bubble.addEventListener('touchstart', (e) => {
+      if (chatMultiActive) return;
       const t = e.touches[0];
       const cx = t ? t.clientX : 0, cy = t ? t.clientY : 0;
       bubblePressTimer = setTimeout(() => {
+        if (chatMultiActive) return;
         window._suppressNextClick = true;
         setTimeout(() => { window._suppressNextClick = false; }, 500);
         showBubbleMenu(cx, cy, content, isMe, type, time, row);
@@ -1001,6 +1386,7 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
     bubble.addEventListener('touchmove', () => clearTimeout(bubblePressTimer));
     bubble.addEventListener('touchcancel', () => clearTimeout(bubblePressTimer));
     bubble.ondblclick = (e) => {
+      if (chatMultiActive) return;
       if (e.target.closest && e.target.closest('.quote-box')) return; // 双击引用框是回溯，不是发起新引用
       startQuote(content, isMe ? chatSettings.myName : chatSettings.otherName, getQuoteDisplayText(content, type), time);
     };
@@ -1221,11 +1607,38 @@ function triggerPat(isMePatting) {
   }
 }
 
-function getRandomDelay() {
+function lastMyTextLength() {
+  if (typeof chatHistory === 'undefined' || !Array.isArray(chatHistory)) return 0;
+  for (let i = chatHistory.length - 1; i >= 0; i--) {
+    const m = chatHistory[i];
+    if (!m || m.role !== 'me') continue;
+    const raw = m.content;
+    const c = (typeof raw === 'string') ? { val: raw } : (raw || {});
+    if (m.type === 'choice') {
+      const title = String(c.title || '');
+      const options = Array.isArray(c.options) ? c.options.map(String).join('') : '';
+      return Array.from((title + options).replace(/\s+/g, '')).length;
+    }
+    if (m.type === 'text') {
+      return Array.from(String(c.val || c.text || '').replace(/\s+/g, '')).length;
+    }
+  }
+  return 0;
+}
+
+function getRandomDelay(withReading) {
   const minutes = Math.max(0.1, Number(chatSettings.replyDelay) || 1);
   const max = minutes * 60 * 1000;
-  // 留一点最短等待，避免设置了几分钟却经常抽到接近 0 秒，看起来像“秒回”。
-  let delay = Math.floor(max * (0.18 + Math.random() * 0.82));
+  // 5 分钟设置就是“最多允许思考 5 分钟”，可以在任意时间回复，不强行拖到接近上限。
+  let delay = Math.floor(max * Math.random());
+  if (withReading !== false) {
+    // 我这次给出的问题 + 选项越长，他至少需要越久阅读；上限 12 秒。
+    const chars = lastMyTextLength();
+    const readMin = Math.min(max, 700 + Math.min(12000, chars * 24));
+    delay = Math.max(delay, readMin);
+  } else {
+    delay = Math.max(600, delay);
+  }
   // 2G 在用户设置的随机延迟基础上额外加 10 秒，只做轻微拖慢。
   if (typeof getOtherNetworkMode === 'function' && getOtherNetworkMode() === '2G') delay += 10000;
   return delay;
@@ -1270,9 +1683,17 @@ function showTypingIndicator(labelText) {
   chatEl.appendChild(row);
   if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
   else setChatJumpVisible(true);
+  if (typingLabelTimer) clearInterval(typingLabelTimer);
+  let thinking = false;
+  typingLabelTimer = setInterval(() => {
+    if (!row.isConnected) { clearInterval(typingLabelTimer); typingLabelTimer = null; return; }
+    thinking = !thinking;
+    label.textContent = thinking ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入`;
+  }, 2800);
 }
 
 function hideTypingIndicator() {
+  if (typingLabelTimer) { clearInterval(typingLabelTimer); typingLabelTimer = null; }
   const typing = document.getElementById('typingIndicator');
   if (typing) typing.remove();
 }
@@ -1498,7 +1919,12 @@ function sendRandomImageReply(quote) {
   return false;
 }
 
-function sendRandomTextReply() {
+function pickRandomTextCard() {
+  const textCards = contents.filter(item => item.type === 'text');
+  return textCards.length ? textCards[Math.floor(Math.random() * textCards.length)] : null;
+}
+
+function sendRandomTextReply(preparedCard) {
   const quote = randomReplyQuote();
   // 2G：文字回复不再全部抽字卡，先按比例说一句“卡死了”这类慢网短句。
   if (typeof getOtherNetworkMode === 'function' && getOtherNetworkMode() === '2G' &&
@@ -1506,9 +1932,8 @@ function sendRandomTextReply() {
     sendSlowNetworkBuiltinReply();
     return true;
   }
-  const textCards = contents.filter(item => item.type === 'text');
-  if (textCards.length === 0) { promptEmptyCardLibrary(); return true; }
-  const pickedCard = textCards[Math.floor(Math.random() * textCards.length)];
+  const pickedCard = preparedCard || pickRandomTextCard();
+  if (!pickedCard) { promptEmptyCardLibrary(); return true; }
   // 他抽到带"吃醋/嫉妒"或"亲密"标签的字卡时，接下来一段时间的心情会往那边偏
   if (typeof boostMoodFromCard === 'function') boostMoodFromCard(pickedCard);
   let replyText = pickedCard.val;
@@ -1519,6 +1944,45 @@ function sendRandomTextReply() {
   }
   sendMessage({ val: replyText, cardId: pickedCard.id }, 'text', false, quote);
   return true;
+}
+
+// 先在开始等待时定好这次走哪个大库；文字库会在等待期间持续重抽。
+function buildReplyPlan() {
+  if (Math.random() < RANDOM_CARD_LIBRARY_CHANCE) {
+    const r = Math.random();
+    if (r < RANDOM_CARD_TEXT_RATIO) return { kind: 'text', card: pickRandomTextCard() };
+    if (r < RANDOM_CARD_TEXT_RATIO + RANDOM_CARD_PAT_RATIO) return { kind: 'pat' };
+    return { kind: 'image' };
+  }
+  const s = Math.random();
+  let cursor = RANDOM_SPECIAL_MONEY_RATIO;
+  if (s < cursor) return { kind: 'money' };
+  cursor += RANDOM_SPECIAL_INTERACT_RATIO;
+  if (s < cursor) return { kind: 'interact' };
+  cursor += RANDOM_SPECIAL_GAME_RATIO;
+  if (s < cursor) return { kind: 'game' };
+  cursor += RANDOM_SPECIAL_MUSIC_RATIO;
+  if (s < cursor) return { kind: 'music' };
+  cursor += RANDOM_SPECIAL_CHOICE_RATIO;
+  if (s < cursor) return { kind: 'choice' };
+  return { kind: 'text', card: pickRandomTextCard() };
+}
+
+function executeReplyPlan(plan) {
+  if (!plan) { randomReply(); return; }
+  if (plan.kind === 'text') { sendRandomTextReply(plan.card); return; }
+  if (plan.kind === 'pat') { triggerPat(false); return; }
+  if (plan.kind === 'image') {
+    if (sendRandomImageReply(randomReplyQuote())) return;
+    sendRandomTextReply(plan.card);
+    return;
+  }
+  if (plan.kind === 'money') { sendRandomMoneyReply(); return; }
+  if (plan.kind === 'interact' && sendRandomInteractionInvite()) return;
+  if (plan.kind === 'game' && typeof sendRandomGameInvite === 'function' && sendRandomGameInvite()) return;
+  if (plan.kind === 'music' && sendRandomMusicReply()) return;
+  if (plan.kind === 'choice' && typeof sendProactiveChoice === 'function' && sendProactiveChoice(false)) return;
+  sendRandomTextReply(plan.card);
 }
 
 function randomReply() {
@@ -1729,6 +2193,21 @@ function resetOfflineReturnState() {
   window.__offlineNudges = 0;
 }
 
+// 正在等待发出的普通回复数量；互动回复要排在它们后面，不能把回复吞掉。
+let pendingReplyCount = 0;
+function waitForPendingReplies(callback, maxWaitMs) {
+  const started = Date.now();
+  const limit = maxWaitMs || 20000;
+  const tick = () => {
+    if (pendingReplyCount <= 0 || Date.now() - started >= limit) {
+      callback();
+      return;
+    }
+    setTimeout(tick, 250);
+  };
+  tick();
+}
+
 // 处理正在输入的延迟
 function simulateReplyWithDelay() {
   // 对方离线时：先固定几秒自动回复，再过一阵才真正回来。
@@ -1743,17 +2222,40 @@ function simulateReplyWithDelay() {
     scheduleOfflineReturn();
     return;
   }
-  const delay = getRandomDelay();
+  const delay = getRandomDelay(true);
   const typingOn = chatSettings.showTyping !== false;
+  const plan = buildReplyPlan();
+  pendingReplyCount++;
+  let spinTimer = null;
+  if (plan && plan.kind === 'text') {
+    // 在等待期间持续在文字字卡库里重抽，时间到才停止并发送最后抽到的一张。
+    spinTimer = setInterval(() => {
+      const next = pickRandomTextCard();
+      if (next) plan.card = next;
+    }, 360);
+  }
   if (chatSettings.readReceipts === true) {
     const typingAt = typingOn ? Math.min(1000, delay / 2) : delay;
     setTimeout(markMyMessagesRead, Math.max(0, typingAt - 500));
   }
   if (delay > 2000 && typingOn) {
     setTimeout(showTypingIndicator, Math.min(1000, delay / 2));
-    setTimeout(() => { hideTypingIndicator(); randomReply(); }, delay);
+    setTimeout(() => {
+      if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+      if (plan && plan.kind === 'text') {
+        const last = pickRandomTextCard();
+        if (last) plan.card = last;
+      }
+      hideTypingIndicator();
+      pendingReplyCount = Math.max(0, pendingReplyCount - 1);
+      executeReplyPlan(plan);
+    }, delay);
   } else {
-    setTimeout(randomReply, delay);
+    setTimeout(() => {
+      if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+      pendingReplyCount = Math.max(0, pendingReplyCount - 1);
+      executeReplyPlan(plan);
+    }, delay);
   }
 }
 
@@ -1816,29 +2318,79 @@ setTimeout(() => {
 scheduleSignatureChange();
 
 const sendBtn = document.getElementById('sendBtn');
-if(sendBtn) sendBtn.onclick = () => { 
-  const text = msgInput.value.trim(); if (!text) return; 
+if(sendBtn) sendBtn.onclick = () => {
+  const text = msgInput.value.trim(); if (!text) return;
   sendMessage(text, 'text', true, currentQuote);
   msgInput.value = '';
+  chatInputGrow();
+  chatLongClose(false);
+  if (chatLongText) chatLongText.value = '';
   try { localStorage.removeItem(CHAT_DRAFT_KEY); } catch (e) {}
   currentQuote = null;
   document.getElementById('quotePreview').style.display = 'none';
-  closePanels(); simulateReplyWithDelay(); 
+  closePanels(); simulateReplyWithDelay();
+};
+if (msgInput) {
+  msgInput.addEventListener('input', () => {
+    chatInputGrow();
+    saveChatDraft();
+    if (chatLongEditor && chatLongEditor.classList.contains('show') && chatLongText) chatLongText.value = msgInput.value;
+  });
+  chatInputGrow();
+}
+if (chatExpandBtn) {
+  chatExpandBtn.addEventListener('pointerdown', e => e.stopPropagation());
+  chatExpandBtn.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    chatLongOpen();
+  };
+}
+if (chatLongText) chatLongText.oninput = () => {
+  if (chatLongSyncTimer) clearTimeout(chatLongSyncTimer);
+  chatLongSyncTimer = setTimeout(() => {
+    chatLongSyncTimer = null;
+    chatLongSyncToMain();
+  }, 70);
+};
+const chatLongCloseBtn = document.getElementById('chatLongClose');
+if (chatLongCloseBtn) chatLongCloseBtn.onclick = () => chatLongClose(true);
+const chatLongSendBtn = document.getElementById('chatLongSend');
+if (chatLongSendBtn) chatLongSendBtn.onclick = () => {
+  if (chatLongText) msgInput.value = chatLongText.value;
+  chatInputGrow();
+  chatLongClose(false);
+  if (sendBtn) sendBtn.click();
 };
 // 💌 让他主动发消息：按设置条数逐条发，每条都重新抽一次回复延迟。
 // 后一条从前一条发完后 1 秒才开始计时，避免同一次点击里的消息挤成一团。
 let proactiveReplyRemaining = 0;
 function runProactiveReplyBatch() {
   if (proactiveReplyRemaining <= 0) return;
-  const delay = getRandomDelay();
+  const delay = getRandomDelay(false);
   const typingOn = chatSettings.showTyping !== false;
+  const plan = buildReplyPlan();
+  pendingReplyCount++;
+  let spinTimer = null;
+  if (plan && plan.kind === 'text') {
+    spinTimer = setInterval(() => {
+      const next = pickRandomTextCard();
+      if (next) plan.card = next;
+    }, 360);
+  }
   if (typingOn && delay > 2000) {
     setTimeout(showTypingIndicator, Math.min(1000, delay / 2));
   }
   setTimeout(() => {
+    if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
+    if (plan && plan.kind === 'text') {
+      const last = pickRandomTextCard();
+      if (last) plan.card = last;
+    }
     hideTypingIndicator();
+    pendingReplyCount = Math.max(0, pendingReplyCount - 1);
     lastInteractionTime = Date.now();
-    if (typeof randomReply === 'function') randomReply();
+    executeReplyPlan(plan);
     proactiveReplyRemaining--;
     if (proactiveReplyRemaining > 0) {
       setTimeout(runProactiveReplyBatch, 1000);
@@ -1855,7 +2407,12 @@ if(proactiveBtn) proactiveBtn.onclick = () => {
   proactiveReplyRemaining = Math.max(1, Math.min(5, Number(chatSettings.replyCount) || 1));
   runProactiveReplyBatch();
 };
-if(msgInput) msgInput.onkeydown = e => { if (e.key === 'Enter') sendBtn.click(); };
+if(msgInput) msgInput.onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendBtn.click();
+  }
+};
 
 function closePanels() { const tp = document.getElementById('toolPanel'); const sp = document.getElementById('stickerPanel'); if(tp) tp.classList.remove('show'); if(sp) sp.classList.remove('show'); }
 const pageChatEl = document.getElementById('pageChat');
@@ -1874,6 +2431,15 @@ document.addEventListener('click', (e) => {
   const delBtn = document.getElementById('bubbleDeleteBtn');
   const cancelDel = document.getElementById('cancelDeleteBubble');
   const confirmDel = document.getElementById('confirmDeleteBubble');
+
+  const multiBtn = document.getElementById('bubbleMultiBtn');
+  if (multiBtn) multiBtn.onclick = (e) => {
+    e.stopPropagation();
+    const ctx = bubbleMenuCtx;
+    if (!ctx) return;
+    hideBubbleMenu();
+    chatMultiStart(ctx);
+  };
 
   if (quoteBtn) quoteBtn.onclick = (e) => {
     e.stopPropagation();
@@ -1943,4 +2509,29 @@ document.addEventListener('click', (e) => {
     }
     bubbleMenuCtx = null;
   };
+})();
+
+(function bindChatMultiBar() {
+  const copy = document.getElementById('chatMultiCopy');
+  const favorite = document.getElementById('chatMultiFavorite');
+  const memory = document.getElementById('chatMultiMemory');
+  const cancel = document.getElementById('chatMultiCancel');
+  if (copy) copy.onclick = chatMultiCopySelected;
+  if (favorite) favorite.onclick = chatMultiFavoriteSelected;
+  if (memory) memory.onclick = chatMultiToMemory;
+  if (cancel) cancel.onclick = chatMultiCancel;
+  document.querySelectorAll('.chat-multi-actions button[data-tip]').forEach(btn => {
+    let timer = null;
+    const hide = () => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      btn.classList.remove('tip-show');
+    };
+    btn.addEventListener('pointerdown', () => {
+      hide();
+      timer = setTimeout(() => btn.classList.add('tip-show'), 380);
+    });
+    btn.addEventListener('pointerup', hide);
+    btn.addEventListener('pointerleave', hide);
+    btn.addEventListener('pointercancel', hide);
+  });
 })();

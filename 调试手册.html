@@ -336,6 +336,55 @@ echoDebug.letterOffline(14)
 <li><code>letterAuto()</code> 会立刻生成一封他的来信，<code>letterReply()</code> 会把等待中的寄信直接生成回信，方便检查排版；</li>
 <li><code>letterOffline(14)</code> 会把自动来信时间拨回 14 天前，再按真实排期补最近 3 封；检查信件日期是否在离开期间，而不是全部显示成今天。</li>
 </ul>
+<h3>2026-12-05 后新增功能</h3>
+<h4>纪念日当天首次进入 / 开场 / 结束引用</h4>
+<p><code>anniversaryToday()</code> 会直接模拟当天首次进入：按设置弹贺卡或普通提醒，并立刻用纪念日引用发一条开场话。</p>
+<pre><code class="language-js">echoDebug.anniversaryToday('together')
+echoDebug.anniversaryToday('birthday_me')
+echoDebug.anniversaryToday('birthday_his')
+echoDebug.anniversaryToday('custom')
+// 传 false 走普通提醒，不弹贺卡
+echoDebug.anniversaryToday('birthday_me', false)
+// 点聊天里的引用应该打开贺卡
+echoDebug.anniversaryShare()
+// 23 点后的收尾引用
+echoDebug.anniversaryQuote('late')
+</code></pre>
+<ul>
+<li>贺卡开启时当天首次进入弹贺卡；关闭时弹普通提醒；</li>
+<li>开场和结束引用各有 5～6 条内置话，按在一起 / 我的生日 / 他的生日 / 其他纪念日区分；</li>
+<li>引用可点开贺卡；翻面时关闭和下载暂时隐藏；</li>
+<li>贺卡右下角下载图标与右上角关闭图标同一条竖线，菜单半透明磨砂；</li>
+<li>收藏只保存正面，书签整理「卡片」里可点「查看贺卡」重新打开。</li>
+</ul>
+<h4>聊天多选</h4>
+<pre><code class="language-js">echoDebug.multiSelect(5)
+</code></pre>
+<ul>
+<li>进入多选不会跳到旧聊天；选中行是留白更大的白色卡片，右侧方框勾选居中；</li>
+<li>点「收进回忆录」后保持多选；收藏夹出现「聊天」分类，可展开 / 收起，双方头像都在；</li>
+<li>回忆录里的聊天保留头像、气泡、配色和礼物/红包卡片。</li>
+</ul>
+<h4>回忆录文字图层与素材库</h4>
+<p>进入回忆录 → 编辑任意一页 →「更多」→「导入文字」。</p>
+<ul>
+<li>文字是可拖动、缩放、旋转的图层，能用字体、字号、颜色、高亮、波浪线；</li>
+<li>点虚线框外会取消选中；</li>
+<li>顺序为：贴纸素材库 / 导入图片 / 导入文字 / 画贴纸；素材库内的「导入贴纸」会存进素材库，导入图片只进当前页。</li>
+</ul>
+<h4>输入框长文编辑</h4>
+<ul>
+<li>输入框最多长到 8 行，再长在框内滚动；输入到第 3 行时，输入框左上方渐显长文编辑图标，和下方爱心按钮同一列；删到不足 3 行渐隐，不压缩输入框；</li>
+<li>放大后升起整页长文编辑，左上角箭头收起，内容同步回输入框；</li>
+<li>爱心主动回复按钮在输入框左侧。</li>
+</ul>
+<h4>回复等待 / 思考时间</h4>
+<ul>
+<li>「回复延迟」是最长允许时间，实际回复可以在 0～上限之间任意时刻发生；</li>
+<li>阅读下限按我上一条内容计算：普通文字按字数，选择题按「问题 + 所有选项」总字数，每字约 24ms，最高约 12 秒，不超过设置上限；</li>
+<li>开始等待时先定库；抽到文字字卡库时，等待期间持续重抽，时间到停止并发送最后一张；</li>
+<li>2G 额外加 10 秒；等待期间「正在输入」/「思考中」交替。</li>
+</ul>
 <h3>版本显示</h3>
 <pre><code class="language-js">echoDebug.version()
 </code></pre>

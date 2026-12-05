@@ -138,7 +138,13 @@ function markMyInteractAccepted(msg) {
   return true;
 }
 
-function finishMyInteraction(msg, it) {
+function finishMyInteraction(msg, it, force) {
+  // 他还在抽普通回复时，互动回复先排队，不能把正在进行的回复吞掉。
+  if (!force && typeof pendingReplyCount !== 'undefined' && pendingReplyCount > 0 &&
+      typeof waitForPendingReplies === 'function') {
+    waitForPendingReplies(() => finishMyInteraction(msg, it, true));
+    return;
+  }
   if (!markMyInteractAccepted(msg)) {
     const waitOnline = (typeof whenOtherOnline === 'function') ? whenOtherOnline : (cb => cb());
     waitOnline(() => finishMyInteraction(msg, it));

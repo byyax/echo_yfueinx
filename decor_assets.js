@@ -13,6 +13,93 @@ const DECOR_ASSET_LIBRARY = [
   { id: 'green_bow', name: '绿色蝴蝶结', src: 'assets/decor/green_bow.png', card: { left: 77, top: 2, width: 17, rotate: 5 }, memoryW: 18 }
 ];
 
+const DECOR_CUSTOM_KEY = 'echo_custom_decor';
+const DECOR_CUSTOM_MAX = 18;
+
+function decorLoadCustomAssets() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DECOR_CUSTOM_KEY) || '[]');
+    if (!Array.isArray(saved)) return;
+    saved.slice(0, DECOR_CUSTOM_MAX).forEach((item, index) => {
+      if (!item || !item.src) return;
+      DECOR_ASSET_LIBRARY.push({
+        id: String(item.id || ('custom_' + index)),
+        name: String(item.name || ('自定义贴纸 ' + (index + 1))),
+        src: String(item.src),
+        custom: true,
+        card: { left: 50, top: 50, width: 12, rotate: 0 },
+        memoryW: 14
+      });
+    });
+  } catch (e) {}
+}
+
+function decorSaveCustomAssets() {
+  const list = DECOR_ASSET_LIBRARY.filter(item => item.custom).map(item => ({
+    id: item.id, name: item.name, src: item.src
+  }));
+  try {
+    localStorage.setItem(DECOR_CUSTOM_KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('素材太大，存不进素材库');
+    return false;
+  }
+}
+
+function decorReadImageFile(file) {
+  return new Promise(resolve => {
+    if (!file || !/^image\//.test(file.type)) { resolve(null); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 620;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(String(reader.result || ''));
+      img.src = String(reader.result || '');
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+function decorImportFiles(files) {
+  const list = Array.from(files || []).slice(0, DECOR_CUSTOM_MAX);
+  if (!list.length) return;
+  Promise.all(list.map(decorReadImageFile)).then(images => {
+    let added = 0;
+    images.filter(Boolean).forEach((src, index) => {
+      if (DECOR_ASSET_LIBRARY.some(item => item.src === src)) return;
+      if (DECOR_ASSET_LIBRARY.filter(item => item.custom).length >= DECOR_CUSTOM_MAX) return;
+      const id = 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      DECOR_ASSET_LIBRARY.push({
+        id,
+        name: '自定义贴纸 ' + (index + 1),
+        src,
+        custom: true,
+        card: { left: 50, top: 50, width: 12, rotate: 0 },
+        memoryW: 14
+      });
+      added++;
+    });
+    if (added) {
+      decorSaveCustomAssets();
+      if (typeof showToast === 'function') showToast(`已导入 ${added} 张贴纸`);
+      decorAssetRenderPicker(decorPickerSelected, decorPickerAllowNone);
+    }
+  });
+}
+
+decorLoadCustomAssets();
+
 function decorAssetById(id) {
   return DECOR_ASSET_LIBRARY.find(item => item.id === id) || null;
 }
@@ -39,22 +126,59 @@ function decorAssetMemoryWidth(id) {
   return asset ? (Number(asset.memoryW) || 12) : 12;
 }
 
+// 数据管理：自定义装饰素材单独打包进全部数据
+function exportCustomDecorAssets() {
+  return DECOR_ASSET_LIBRARY.filter(item => item.custom).map(item => ({
+    id: item.id, name: item.name, src: item.src
+  }));
+}
+
+function importCustomDecorAssets(list) {
+  if (!Array.isArray(list)) return;
+  const incoming = list.slice(0, DECOR_CUSTOM_MAX).filter(item => item && item.src).map((item, index) => ({
+    id: String(item.id || ('custom_imp_' + Date.now() + '_' + index)),
+    name: String(item.name || ('自定义贴纸 ' + (index + 1))),
+    src: String(item.src),
+    custom: true,
+    card: { left: 50, top: 50, width: 12, rotate: 0 },
+    memoryW: 14
+  }));
+  for (let i = DECOR_ASSET_LIBRARY.length - 1; i >= 0; i--) {
+    if (DECOR_ASSET_LIBRARY[i].custom) DECOR_ASSET_LIBRARY.splice(i, 1);
+  }
+  incoming.forEach(item => DECOR_ASSET_LIBRARY.push(item));
+  decorSaveCustomAssets();
+  if (typeof decorAssetRenderPicker === 'function') decorAssetRenderPicker(decorPickerSelected, decorPickerAllowNone);
+}
+
 let decorAssetPickerCallback = null;
+let decorPickerSelected = '';
+let decorPickerAllowNone = true;
 
 function decorAssetRenderPicker(selected, allowNone) {
   const grid = document.getElementById('decorAssetGrid');
   if (!grid) return;
+  decorPickerSelected = selected || '';
+  decorPickerAllowNone = allowNone !== false;
   const none = allowNone
     ? `<button type="button" class="decor-asset-item none${!selected ? ' active' : ''}" data-decor-asset="">
         <span class="decor-asset-none">无</span><b>不用素材</b>
       </button>`
     : '';
+  const importTile = `<button type="button" class="decor-asset-item decor-asset-import" data-decor-import>
+    <span class="decor-asset-thumb"><i>＋</i></span><b>导入贴纸</b>
+  </button>`;
   grid.innerHTML = none + DECOR_ASSET_LIBRARY.map(asset => `
     <button type="button" class="decor-asset-item${selected === asset.id ? ' active' : ''}" data-decor-asset="${asset.id}">
       <span class="decor-asset-thumb"><img src="${asset.src}" alt="" loading="lazy"></span>
       <b>${asset.name}</b>
     </button>
-  `).join('');
+  `).join('') + importTile;
+  const importBtn = grid.querySelector('[data-decor-import]');
+  if (importBtn) importBtn.onclick = () => {
+    const input = document.getElementById('decorAssetImportInput');
+    if (input) input.click();
+  };
   grid.querySelectorAll('[data-decor-asset]').forEach(btn => {
     btn.onclick = () => {
       const id = btn.dataset.decorAsset || '';
@@ -86,5 +210,12 @@ function closeDecorAssetPicker() {
   if (!modal) return;
   const close = document.getElementById('decorAssetClose');
   if (close) close.onclick = closeDecorAssetPicker;
+  const input = document.getElementById('decorAssetImportInput');
+  if (input) {
+    input.onchange = () => {
+      decorImportFiles(input.files);
+      input.value = '';
+    };
+  }
   modal.onclick = e => { if (e.target === modal) closeDecorAssetPicker(); };
 })();

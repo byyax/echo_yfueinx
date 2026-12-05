@@ -55,6 +55,12 @@
       ['echoDebug.anniversarySpecialFlip()', '把当前特殊贺卡翻到背面/正面'],
       ['echoDebug.anniversaryReminder()', '预览新的柔和纪念日提醒弹窗'],
       ['echoDebug.anniversaryReminderCheck()', '检查 7/3/1 天纪念日提醒'],
+      ['echoDebug.anniversaryShare()', '打开纪念日贺卡预览，测试右下角下载按钮里的保存 / 收藏 / 回忆录'],
+      ['echoDebug.anniversaryToday("together")', '模拟今天的纪念日首次进入：弹贺卡/普通提醒，并发送开场引用；可换 birthday_me / birthday_his / custom'],
+      ['echoDebug.anniversaryToday("birthday_me", false)', '同上，但传 false 走普通提醒弹窗，不弹贺卡'],
+      ['echoDebug.anniversaryChat()', '立即发送今天的纪念日引用聊天（用于测试点引用开贺卡）'],
+      ['echoDebug.anniversaryQuote("open")', '发送纪念日开场引用并展示贺卡；传 "late" 发送 23 点后的收尾引用'],
+      ['echoDebug.multiSelect(5)', '从最近消息进入多选，默认选最近 5 条'],
       ['echoDebug.memoryBook()', '打开回忆录测试收藏效果'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
       ['echoDebug.season("winter")', '预览季节粒子：spring / summer / autumn / winter'],
@@ -352,6 +358,135 @@
   E.memoryBook = function () {
     if (typeof openMemoryBook === 'function') { openMemoryBook(); return '已打开回忆录'; }
     return 'calendar.js 没有加载';
+  };
+
+  E.anniversaryShare = function () {
+    if (typeof calendarAnniversaryPreview === 'function') {
+      const result = calendarAnniversaryPreview('together');
+      return result + '；点贺卡右上角的 ⤓ 可测试保存图片 / 收藏 / 回忆录';
+    }
+    return 'calendar.js 没有加载';
+  };
+
+  E.anniversaryChat = function () {
+    if (typeof calendarTodayKey !== 'function' || typeof sendMessage !== 'function') return '日历或聊天未加载';
+    const today = calendarTodayKey();
+    const items = (typeof calendarAnniversaries === 'function' ? calendarAnniversaries() : [])
+      .filter(item => item && typeof calendarAnniversaryMatches === 'function' && calendarAnniversaryMatches(item, today));
+    if (!items.length) return '今天没有纪念日；可以先建一个今天的纪念日，或用 echoDebug.anniversaryShare() 看贺卡';
+    items.forEach(item => {
+      const quote = {
+        sender: '纪念日',
+        text: `${item.name || '纪念日'} · ${item.month}月${item.day}日`,
+        time: Date.now(),
+        kind: 'anniversary',
+        anniversaryId: item.id
+      };
+      const line = typeof anniversaryChatCardLine === 'function'
+        ? anniversaryChatCardLine(item, 'open')
+        : (item.popupHis || '今天是我们的纪念日，我记着呢。');
+      sendMessage(line, 'text', false, quote);
+    });
+    return `已发送 ${items.length} 条纪念日引用聊天`;
+  };
+
+  function debugTodayAnniversary(kind, special) {
+    const today = calendarTodayKey();
+    const parts = today.split('-').map(Number);
+    const allowed = ['together', 'birthday_me', 'birthday_his', 'birthday', 'custom', 'countdown'];
+    const cat = kind === undefined ? 'together' : (allowed.includes(kind) ? kind : 'custom');
+    const names = {
+      together: '在一起纪念日',
+      birthday_me: '我的生日',
+      birthday_his: '他的生日',
+      birthday: '测试生日',
+      custom: '测试纪念日',
+      countdown: '测试倒数日'
+    };
+    if (!Array.isArray(calendarData.__anniversaries)) calendarData.__anniversaries = [];
+    let item = calendarData.__anniversaries.find(x => x && x.id === 'debug_today_anniv');
+    if (!item) {
+      item = { id: 'debug_today_anniv', month: parts[1], day: parts[2] };
+      calendarData.__anniversaries.push(item);
+    }
+    Object.assign(item, {
+      name: names[cat],
+      kind: cat === 'countdown' ? 'countdown' : 'annual',
+      category: cat,
+      year: cat === 'together' ? parts[0] - 3 : parts[0] - 20,
+      month: parts[1],
+      day: parts[2],
+      special: special !== false,
+      pinned: true,
+      popupFront: '',
+      popupMine: cat === 'birthday_his' ? '生日快乐，今年也一起过。' : '希望明年也一起过。',
+      popupHis: cat === 'birthday_me' ? '生日快乐，今天你最大。' : '今天也想和你一起过。',
+      cover: '',
+      remind: []
+    });
+    calendarSave();
+    return item;
+  }
+
+  function debugShowTodayAnniversary(item) {
+    if (item.special === false) {
+      if (typeof showAnniversaryReminder === 'function') {
+        showAnniversaryReminder([{ item, info: { days: 0, dateLabel: '今天' } }]);
+      }
+      return '普通提醒弹窗';
+    }
+    if (typeof showAnniversaryPopup === 'function') {
+      showAnniversaryPopup(item, false);
+      return '贺卡弹窗';
+    }
+    return '弹窗未加载';
+  }
+
+  E.anniversaryToday = function (kind, special) {
+    if (typeof calendarTodayKey !== 'function' || typeof calendarSave !== 'function') return '日历未加载';
+    const item = debugTodayAnniversary(kind, special);
+    const shown = debugShowTodayAnniversary(item);
+    let text = '';
+    if (typeof sendMessage === 'function' && typeof anniversaryChatQuote === 'function') {
+      const line = typeof anniversaryChatCardLine === 'function'
+        ? anniversaryChatCardLine(item, 'open')
+        : '今天是我们的纪念日，我记着呢。';
+      sendMessage(line, 'text', false, anniversaryChatQuote(item, calendarTodayKey()));
+      text = '，并发送了开场引用';
+    }
+    return `已模拟纪念日当天首次进入：${shown}（${item.name}）${text}`;
+  };
+
+  E.anniversaryQuote = function (phase) {
+    if (typeof calendarTodayKey !== 'function' || typeof sendMessage !== 'function') return '日历或聊天未加载';
+    const today = calendarTodayKey();
+    let item = (typeof calendarAnniversaries === 'function' ? calendarAnniversaries() : [])
+      .find(x => x && x.id === 'debug_today_anniv');
+    if (!item) item = debugTodayAnniversary('together', true);
+    const late = String(phase || '').toLowerCase() === 'late';
+    let shown = '';
+    if (!late) shown = '（' + debugShowTodayAnniversary(item) + '）';
+    const quote = typeof anniversaryChatQuote === 'function'
+      ? anniversaryChatQuote(item, today)
+      : { sender: '纪念日', text: item.name || '纪念日', time: Date.now(), kind: 'anniversary', anniversaryId: item.id };
+    const text = typeof anniversaryChatCardLine === 'function'
+      ? anniversaryChatCardLine(item, late ? 'late' : 'open')
+      : (late ? '今天快结束了，还好今天也和你一起过。' : '今天是我们的纪念日，我记着呢。');
+    sendMessage(text, 'text', false, quote);
+    return late ? '已发送纪念日结束前的引用' : `已展示${shown}并发送开场引用；点引用应该打开贺卡`;
+  };
+
+  E.multiSelect = function (count) {
+    if (typeof chatMultiStart !== 'function' || typeof chatMultiContextFromBubble !== 'function') return '聊天未加载';
+    const n = Math.max(1, Math.min(30, Number(count) || 5));
+    const rows = Array.from(document.querySelectorAll('#chat .row')).slice(-n);
+    if (!rows.length) return '聊天里还没有消息';
+    const first = rows[0].querySelector('.bubble');
+    const ctx = first && chatMultiContextFromBubble(first);
+    if (!ctx) return '找不到可选的消息';
+    chatMultiStart(ctx);
+    rows.slice(1).forEach(row => chatMultiToggleRow(row));
+    return `已进入多选并选中最近 ${rows.length} 条`;
   };
 
   E.anniversaryReminder = function () {

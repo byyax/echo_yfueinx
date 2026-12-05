@@ -56,6 +56,7 @@ let memoryInlineToolsCollapsed = false;
 let memoryInlineExtraOpen = false;
 let memoryInlinePaperOpen = false;
 let memoryInlineWeatherOpen = false;
+let memoryLayerPanelOpen = false;
 let memoryToolsAnimating = false;
 let memoryUndoStack = [];
 let memoryUndoRedo = [];
@@ -124,16 +125,25 @@ function memoryNormalizePhoto(photo, index, count) {
     radius: Number.isFinite(Number(p.radius)) ? Number(p.radius) : 4,
     rotate: Number.isFinite(Number(p.rotate)) ? Number(p.rotate) : 0,
     frame: ['white', 'shadow', 'whiteShadow'].includes(p.frame) ? p.frame : 'none',
-    shadow: !!p.shadow
+    shadow: !!p.shadow,
+    z: Number.isFinite(Number(p.z)) ? Number(p.z) : 2 + index,
+    opacity: Number.isFinite(Number(p.opacity)) ? Number(p.opacity) : 100,
+    blend: ['normal', 'multiply', 'screen'].includes(p.blend) ? p.blend : 'normal',
+    shadowBlur: Math.max(0, Number(p.shadowBlur) || 0),
+    outline: Math.max(0, Number(p.outline) || 0),
+    outlineColor: p.outlineColor || '#ffffff',
+    glow: !!p.glow,
+    glowColor: p.glowColor || '#ffffff',
+    locked: !!p.locked
   };
 }
 
 function memoryNormalizeCell(cell) {
   if (!cell) return memoryEmptyCell();
-  if (cell.type === 'text') return { type: 'text', html: String(cell.html || '') };
+  if (cell.type === 'text') return { type: 'text', html: String(cell.html || ''), hidden: !!cell.hidden, locked: !!cell.locked };
   if (cell.type === 'photo') {
     const photos = Array.isArray(cell.photos) ? cell.photos : [];
-    return { type: 'photo', photos: photos.slice(0, 3).map((p, i, arr) => memoryNormalizePhoto(p, i, arr.length)) };
+    return { type: 'photo', hidden: !!cell.hidden, photos: photos.slice(0, 3).map((p, i, arr) => memoryNormalizePhoto(p, i, arr.length)) };
   }
   return memoryEmptyCell();
 }
@@ -142,7 +152,12 @@ function memoryNormalizePage(page) {
   const source = page || {};
   let rows = [];
   if (Array.isArray(source.rows) && source.rows.length) {
-    rows = source.rows.map(row => ({ cells: (row.cells || []).map(memoryNormalizeCell) }));
+    rows = source.rows.map(row => ({
+      h: Number(row.h) || 0,
+      hpx: Math.max(0, Number(row.hpx) || 0),
+      cols: Math.max(1, Number(row.cols) || 0),
+      cells: (row.cells || []).map(memoryNormalizeCell)
+    }));
   } else if (Array.isArray(source.regions) && source.regions.length) {
     const cells = source.regions.map(memoryNormalizeCell);
     if (source.layout === 'split' && cells.length >= 2) {
@@ -158,7 +173,7 @@ function memoryNormalizePage(page) {
     rows = memoryRowsFromLayout(source.layout || 'text');
   }
   rows = rows.filter(row => row.cells && row.cells.length);
-  if (!rows.length) rows = memoryRowsFromLayout('text');
+  if (!rows.length && source.layout !== 'custom') rows = memoryRowsFromLayout('text');
   const legacyFontKeys = ['kaiti', 'xingkai', 'lishu', 'song', 'round'];
   const fontVersion = Number(source.fontVersion) || 0;
   const normalizeFont = value => {
@@ -176,7 +191,21 @@ function memoryNormalizePage(page) {
     fontVersion: 2,
     weather: String(source.weather || ''),
     rows,
-    stickers: Array.isArray(source.stickers) ? source.stickers : []
+    stickers: (Array.isArray(source.stickers) ? source.stickers : []).map((sticker, index) => {
+      if (!sticker || typeof sticker !== 'object') return sticker;
+      return Object.assign({}, sticker, {
+        z: Number.isFinite(Number(sticker.z)) ? Number(sticker.z) : (sticker.emoji ? 5 : 10) + index,
+        hidden: !!sticker.hidden,
+        opacity: Number.isFinite(Number(sticker.opacity)) ? Number(sticker.opacity) : 100,
+        blend: ['normal', 'multiply', 'screen'].includes(sticker.blend) ? sticker.blend : 'normal',
+        outline: Math.max(0, Number(sticker.outline) || 0),
+        outlineColor: sticker.outlineColor || '#ffffff',
+        shadow: Math.max(0, Number(sticker.shadow) || 0),
+        glow: !!sticker.glow,
+        glowColor: sticker.glowColor || '#ffffff',
+        locked: !!sticker.locked
+      });
+    })
   };
 }
 
@@ -238,6 +267,54 @@ function memoryCreatePage(layout) {
   }
 }
 
+function memoryCreateNewPage() {
+  // 新页只创建，不强制进入编辑，也不弹版式选择。
+  if (memoryInlineEditingId && memoryInlineDoc) memoryInlineSave();
+  const doc = {
+    layout: 'custom',
+    paper: 'cream',
+    paperStyle: 'plain',
+    titleFont: 'default',
+    bodyFont: 'default',
+    fontVersion: 2,
+    weather: '',
+    rows: [],
+    stickers: []
+  };
+  const id = memoryInlineId();
+  if (typeof memoryBookAdd === 'function') {
+    memoryBookAdd({
+      id,
+      kind: 'page',
+      refId: '',
+      title: '手账页',
+      date: calendarTodayKey(),
+      emoji: '✎',
+      page: memoryClone(doc)
+    });
+    if (typeof memoryBookShowLast === 'function') memoryBookShowLast();
+    else if (typeof memoryBookRender === 'function') memoryBookRender();
+  }
+}
+
+// 编辑时在页面下方追加一个占页宽三分之一的格子。
+function memoryInlineAddRow() {
+  if (!memoryInlineDoc) return;
+  memoryInlineDoc.rows = Array.isArray(memoryInlineDoc.rows) ? memoryInlineDoc.rows : [];
+  const rowsEl = document.querySelector('#memoryPageEntries .memory-sheet-rows');
+  const baseH = rowsEl ? rowsEl.clientHeight : 430;
+  memoryInlineDoc.rows.push({ hpx: Math.max(120, Math.round(baseH / 3)), cells: [memoryEmptyCell()] });
+  memoryInlineDoc.layout = 'custom';
+  memoryInlineMenu = null;
+  memoryInlineSelected = null;
+  memoryInlineActiveText = null;
+  memoryInlineRender();
+  setTimeout(() => {
+    const rows = document.querySelector('#memoryPageEntries .memory-sheet-rows');
+    if (rows) rows.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, 60);
+}
+
 function memoryInlineApplyLayout(layout) {
   if (!memoryInlineDoc) return;
   const oldCells = [];
@@ -268,6 +345,13 @@ function memoryInlineStart(entryId, pageOverride) {
   memoryInlineEditingId = entry.id;
   memoryInlineNewId = null;
   memoryInlineDoc = memoryNormalizePage(pageOverride || entry.page);
+  // 空白新页不要默认铺一整页版式，等用户自己点「新增格子」。
+  if (['custom', 'text'].includes(memoryInlineDoc.layout) &&
+      typeof memoryPageHasContent === 'function' && !memoryPageHasContent(memoryInlineDoc)) {
+    const blankRows = (memoryInlineDoc.rows || []).every(row =>
+      (row.cells || []).every(cell => !cell || cell.type === 'empty'));
+    if (blankRows) memoryInlineDoc.rows = [];
+  }
   memoryInlineMenu = null;
   memoryInlineSelected = null;
   memoryInlineStickerSelected = null;
@@ -277,6 +361,7 @@ function memoryInlineStart(entryId, pageOverride) {
   memoryInlineExtraOpen = false;
   memoryInlinePaperOpen = false;
   memoryInlineWeatherOpen = false;
+  memoryLayerPanelOpen = false;
   memoryUndoReset();
   if (typeof memoryBookRender === 'function') memoryBookRender();
 }
@@ -300,6 +385,7 @@ function memoryInlineReset() {
   memoryInlineExtraOpen = false;
   memoryInlinePaperOpen = false;
   memoryInlineWeatherOpen = false;
+  memoryLayerPanelOpen = false;
   memoryUndoStack = [];
   memoryUndoRedo = [];
   memoryUndoSyncButtons();
@@ -384,11 +470,23 @@ function memoryPrepareIntro() {
     el.classList.remove('memory-wipe');
     el.style.opacity = '0';
   });
+  const weather = diary.querySelector('.memory-weather-wrap');
+  if (weather) {
+    weather.classList.remove('memory-weather-intro-show');
+    weather.classList.add('memory-weather-intro');
+    weather.style.opacity = '0';
+  }
   const cells = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-sheet-cell'));
   cells.forEach((cell, index) => {
     cell.classList.remove('memory-intro-show');
     cell.classList.add('memory-intro-cell');
     cell.style.setProperty('--intro-delay', (520 + index * 90) + 'ms');
+  });
+  const notes = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-notes-entry'));
+  notes.forEach((note, index) => {
+    note.classList.remove('memory-intro-show');
+    note.classList.add('memory-intro-note');
+    note.style.setProperty('--intro-delay', (520 + index * 90) + 'ms');
   });
   const stickers = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-custom-sticker, #memoryPageEntries .mj-sticker'))
     .sort((a, b) => {
@@ -433,6 +531,13 @@ function memoryPlayIntro() {
     }
     cell.classList.add('memory-intro-show');
   });
+  const weather = diary.querySelector('.memory-weather-intro');
+  if (weather) {
+    weather.style.opacity = '';
+    weather.classList.add('memory-weather-intro-show');
+  }
+  const notes = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-intro-note'));
+  notes.forEach(note => note.classList.add('memory-intro-show'));
   const stickers = Array.from(diary.querySelectorAll('#memoryPageEntries .memory-intro-sticker'));
   stickers.forEach(sticker => sticker.classList.add('memory-intro-show'));
   setTimeout(() => {
@@ -542,6 +647,13 @@ function memoryRedo() {
 const MEMORY_DRAFT_KEY = 'echo_memory_edit_draft';
 let memoryDraftTimer = null;
 let memoryDraftLast = '';
+let memoryIdbDraft = null;
+
+if (typeof memoryStoreLoadDraft === 'function') {
+  memoryStoreLoadDraft().then(rec => {
+    if (rec && rec.entryId && rec.page) memoryIdbDraft = rec;
+  }).catch(() => {});
+}
 
 function memoryDraftClear() {
   if (memoryDraftTimer) {
@@ -549,22 +661,33 @@ function memoryDraftClear() {
     memoryDraftTimer = null;
   }
   memoryDraftLast = '';
+  memoryIdbDraft = null;
   try { localStorage.removeItem(MEMORY_DRAFT_KEY); } catch (e) {}
+  if (typeof memoryStoreClearDraft === 'function') memoryStoreClearDraft();
 }
 
 function memorySaveDraftNow() {
   if (!memoryInlineEditingId || !memoryInlineDoc) return;
-  try {
-    const payload = JSON.stringify({
-      entryId: memoryInlineEditingId,
-      page: memoryInlineDoc,
-      savedAt: Date.now()
+  const pageJson = JSON.stringify(memoryInlineDoc);
+  if (pageJson === memoryDraftLast) return;
+  const payload = JSON.stringify({
+    entryId: memoryInlineEditingId,
+    page: memoryInlineDoc,
+    savedAt: Date.now()
+  });
+  // IndexedDB 放完整草稿，localStorage 只作为同步兜底。
+  if (typeof memoryStoreSaveDraft === 'function') {
+    memoryStoreSaveDraft(memoryInlineEditingId, memoryInlineDoc).then(ok => {
+      if (!ok) return;
+      memoryIdbDraft = { entryId: memoryInlineEditingId, page: memoryInlineDoc, savedAt: Date.now() };
     });
-    if (payload === memoryDraftLast) return;
+  }
+  try {
     localStorage.setItem(MEMORY_DRAFT_KEY, payload);
-    memoryDraftLast = payload;
+    memoryDraftLast = pageJson;
   } catch (e) {
-    // 图片太多写不下时不要打断编辑；正常点「完成」仍会保存到日历数据。
+    // 图片太多时 localStorage 会满；IDB 草稿仍会保留。
+    memoryDraftLast = pageJson;
   }
 }
 
@@ -578,15 +701,18 @@ function memorySaveDraftSoon() {
 }
 
 function memoryLoadDraft() {
+  const picks = [];
   try {
     const raw = localStorage.getItem(MEMORY_DRAFT_KEY);
-    if (!raw) return null;
-    const rec = JSON.parse(raw);
-    if (!rec || !rec.entryId || !rec.page || typeof rec.page !== 'object') return null;
-    return rec;
-  } catch (e) {
-    return null;
-  }
+    if (raw) {
+      const rec = JSON.parse(raw);
+      if (rec && rec.entryId && rec.page && typeof rec.page === 'object') picks.push(rec);
+    }
+  } catch (e) {}
+  if (memoryIdbDraft && memoryIdbDraft.entryId && memoryIdbDraft.page) picks.push(memoryIdbDraft);
+  if (!picks.length) return null;
+  picks.sort((a, b) => (Number(b.savedAt) || 0) - (Number(a.savedAt) || 0));
+  return picks[0];
 }
 
 function memoryInlineCommit() {
@@ -626,7 +752,8 @@ function memoryPageViewerHtml(item) {
   const rowsHtml = rows.map((row, ri) => {
     const cells = row.cells || [];
     const columns = Math.max(1, cells.length);
-    return `<div class="memory-sheet-row">
+    const minH = Number(row.hpx) ? ` style="min-height:${Number(row.hpx)}px"` : '';
+    return `<div class="memory-sheet-row"${minH}>
       <div class="memory-sheet-cells" style="grid-template-columns:repeat(${columns},minmax(0,1fr))">
         ${cells.map((cell, ci) => memorySheetCellHtml(cell, ri, ci, editing)).join('')}
       </div>
@@ -634,15 +761,28 @@ function memoryPageViewerHtml(item) {
   }).join('');
   const stickers = (page.stickers || []).map((s, i) => {
     if (!s) return '';
+    const z = Number.isFinite(Number(s.z)) ? Number(s.z) : (s.emoji ? 5 : 10) + i;
+    const fx = memoryStickerFilter(s);
+    const common = `--sticker-z:${z};opacity:${(Number.isFinite(Number(s.opacity)) ? Number(s.opacity) : 100) / 100};mix-blend-mode:${s.blend || 'normal'};${s.hidden ? 'display:none;' : ''}`;
     if (s.src) {
       const selected = editing && memoryInlineStickerSelected === i;
       return `<div class="memory-custom-sticker${selected ? ' is-selected' : ''}" data-custom-sticker="${i}"
         data-sticker-layer="${i}" data-sticker-x="${s.x}" data-sticker-y="${s.y}"
-        style="left:${s.x}%;top:${s.y}%;width:${s.w || 28}%;transform:translate(-50%,-50%) rotate(${s.rotate || 0}deg) scaleX(${s.flip ? -1 : 1})">
-        <img src="${s.src}" alt="">
+        style="left:${s.x}%;top:${s.y}%;width:${s.w || 28}%;transform:translate(-50%,-50%) rotate(${s.rotate || 0}deg) scaleX(${s.flip ? -1 : 1});${common}">
+        <img src="${s.src}" alt="" style="filter:${fx}">
+        ${selected && !s.locked ? memoryStickerHandlesHtml(i, s) : ''}
       </div>`;
     }
-    return `<span class="mj-sticker" data-sticker-layer="${i}" data-sticker-x="${s.x}" data-sticker-y="${s.y}" style="left:${s.x}%;top:${s.y}%">${s.emoji || ''}</span>`;
+    if (s.html != null) {
+      const selected = editing && memoryInlineStickerSelected === i;
+      return `<div class="memory-custom-sticker memory-text-sticker${selected ? ' is-selected' : ''}" data-custom-sticker="${i}"
+        data-sticker-layer="${i}" data-sticker-x="${s.x}" data-sticker-y="${s.y}"
+        style="left:${s.x}%;top:${s.y}%;width:${s.w || 42}%;transform:translate(-50%,-50%) rotate(${s.rotate || 0}deg) scaleX(${s.flip ? -1 : 1});${common}">
+        <div class="memory-sheet-text memory-text-sticker-text" data-cell-text="sticker-${i}" contenteditable="${editing ? 'true' : 'false'}" style="filter:${fx}">${s.html || ''}</div>
+        ${selected && !s.locked ? memoryStickerHandlesHtml(i, s) : ''}
+      </div>`;
+    }
+    return `<span class="mj-sticker" data-sticker-layer="${i}" data-sticker-x="${s.x}" data-sticker-y="${s.y}" style="left:${s.x}%;top:${s.y}%;${common}filter:${fx}">${s.emoji || ''}</span>`;
   }).join('');
   const toolbar = editing && !memoryInlineToolsCollapsed
     ? `<div class="memory-inline-toolbar" id="memoryInlineToolbar">${memoryInlineToolbarHtml(page)}</div>`
@@ -661,6 +801,10 @@ function memoryPageViewerHtml(item) {
         </span>` : ''}
       </span>`
     : '';
+  const hasAutoRows = rows.some(row => Number(row.hpx) > 0);
+  const rowStyle = (!hasAutoRows && page.layout !== 'custom' && rows.length)
+    ? ` style="grid-template-rows:repeat(${rows.length},minmax(0,1fr))"`
+    : '';
   return `<div class="memory-sheet-page layout-${page.layout || 'custom'} paper-${page.paper || 'cream'}${editing ? ' is-editing' : ''}"
     data-mem-page-id="${calEscape(item.id)}" style="${memoryPageFontStyle(page)}">
     <div class="memory-sheet-date">
@@ -670,7 +814,7 @@ function memoryPageViewerHtml(item) {
       </span>
       <span class="memory-sheet-actions">${actions}</span>
     </div>
-    <div class="memory-sheet-rows" style="grid-template-rows:repeat(${Math.max(1, rows.length)},minmax(0,1fr))">${rowsHtml}</div>
+    <div class="memory-sheet-rows"${rowStyle}>${rowsHtml}</div>
     ${toolbar}
     ${stickers}
   </div>`;
@@ -678,7 +822,7 @@ function memoryPageViewerHtml(item) {
 
 function memorySheetCellHtml(cell, row, col, editing) {
   const isMenu = editing && memoryInlineMenu && memoryInlineMenu.row === row && memoryInlineMenu.col === col;
-  const common = `data-cell="${row}-${col}"`;
+  const common = `data-cell="${row}-${col}"${cell && cell.hidden ? ' style="visibility:hidden;"' : ''}`;
   let content = '';
   if (!cell || cell.type === 'empty') {
     content = editing
@@ -710,11 +854,13 @@ function memoryCollageItemHtml(photo, row, col, index, editing) {
     memoryInlineSelected.row === row && memoryInlineSelected.col === col && memoryInlineSelected.index === index;
   const frame = photo.frame && photo.frame !== 'none' ? ' frame-' + photo.frame : '';
   const shadow = photo.shadow ? ' frame-shadow' : '';
+  const z = Number.isFinite(Number(photo.z)) ? Number(photo.z) : 2 + index;
+  const effects = `--photo-z:${z};opacity:${(Number.isFinite(Number(photo.opacity)) ? Number(photo.opacity) : 100) / 100};mix-blend-mode:${photo.blend || 'normal'};filter:${memoryPhotoFilter(photo)};${photo.hidden ? 'display:none;' : ''}`;
   return `<div class="memory-collage-item${frame}${shadow}${selected ? ' is-selected' : ''}"
     data-photo-item="${row}-${col}-${index}"
-    style="left:${photo.x}%;top:${photo.y}%;width:${photo.w}%;height:${photo.h}%;transform:rotate(${photo.rotate || 0}deg);border-radius:${photo.radius || 0}px">
+    style="left:${photo.x}%;top:${photo.y}%;width:${photo.w}%;height:${photo.h}%;transform:rotate(${photo.rotate || 0}deg);border-radius:${photo.radius || 0}px;${effects}">
     <img src="${photo.src}" alt="">
-    ${selected ? `<button type="button" class="memory-collage-resize" data-photo-resize="${row}-${col}-${index}" aria-label="调整大小"></button>
+    ${selected && !photo.locked ? `<button type="button" class="memory-collage-resize" data-photo-resize="${row}-${col}-${index}" aria-label="调整大小"></button>
       <button type="button" class="memory-collage-rotate" data-photo-rotate-handle="${row}-${col}-${index}" aria-label="旋转">↻</button>` : ''}
   </div>`;
 }
@@ -733,13 +879,140 @@ function memoryCellMenuHtml(row, col) {
     <button type="button" data-cell-kind="${row}-${col}-split">加格子</button>
     <button type="button" data-cell-kind="${row}-${col}-text">文字</button>
     <button type="button" data-cell-kind="${row}-${col}-photo">图片</button>
+    <button type="button" class="memory-cell-delete" data-cell-delete="${row}-${col}">删除格子</button>
     <button type="button" data-cell-menu-cancel="${row}-${col}">取消</button>
   </div>`;
+}
+
+function memoryLayerItems(page) {
+  const items = [];
+  (page.stickers || []).forEach((sticker, index) => {
+    if (!sticker || (!sticker.src && !sticker.emoji && sticker.html == null)) return;
+    const label = sticker.html != null
+      ? (String(sticker.html).replace(/<[^>]*>/g, '').trim().slice(0, 8) || '文字')
+      : (sticker.emoji || '贴纸');
+    items.push({ kind: 'sticker', index, z: Number(sticker.z) || 0, hidden: !!sticker.hidden, locked: !!sticker.locked, label });
+  });
+  (page.rows || []).forEach((row, rowIndex) => {
+    (row.cells || []).forEach((cell, colIndex) => {
+      if (!cell) return;
+      if (cell.type === 'text' && String(cell.html || '').replace(/<[^>]*>/g, '').trim()) {
+        items.push({ kind: 'text', row: rowIndex, col: colIndex, z: 0, hidden: !!cell.hidden, locked: !!cell.locked, label: '文字' });
+      }
+      if (cell.type !== 'photo' || !Array.isArray(cell.photos)) return;
+      cell.photos.forEach((photo, index) => {
+        if (!photo || !photo.src) return;
+        items.push({ kind: 'photo', row: rowIndex, col: colIndex, index, z: Number(photo.z) || 0, hidden: !!photo.hidden, locked: !!photo.locked, label: '照片' });
+      });
+    });
+  });
+  return items.sort((a, b) => b.z - a.z);
+}
+
+function memoryLayerTarget(key) {
+  if (!memoryInlineDoc || !key) return null;
+  if (key.startsWith('sticker-')) {
+    return (memoryInlineDoc.stickers || [])[Number(key.slice(8))] || null;
+  }
+  if (key.startsWith('photo-')) {
+    const parts = key.split('-').map(Number);
+    const cell = memoryInlineDoc.rows[parts[1]] && memoryInlineDoc.rows[parts[1]].cells[parts[2]];
+    return cell && cell.photos ? cell.photos[parts[3]] || null : null;
+  }
+  if (key.startsWith('text-')) {
+    const parts = key.split('-').map(Number);
+    return memoryInlineDoc.rows[parts[1]] && memoryInlineDoc.rows[parts[1]].cells[parts[2]] || null;
+  }
+  return null;
+}
+
+function memoryLayerPanelHtml(page) {
+  if (!memoryLayerPanelOpen) {
+    return `<button type="button" class="memory-layer-tab" data-layer-toggle title="展开图层" aria-label="展开图层">👁</button>`;
+  }
+  const items = memoryLayerItems(page);
+  const rows = items.length ? items.map(item => {
+    const key = item.kind === 'sticker' ? `sticker-${item.index}`
+      : item.kind === 'photo' ? `photo-${item.row}-${item.col}-${item.index}`
+      : `text-${item.row}-${item.col}`;
+    return `<div class="memory-layer-row${item.hidden ? ' is-hidden' : ''}${item.locked ? ' is-locked' : ''}" data-layer-select="${key}" data-layer-key="${key}">
+      <button type="button" data-layer-eye="${key}" title="显示 / 隐藏">${item.hidden ? '🙈' : '👁'}</button>
+      <span>${item.label}</span>
+      <button type="button" class="memory-layer-lock" data-layer-lock="${key}" title="${item.locked ? '解锁图层' : '锁定图层'}">${item.locked ? '🔒' : '🔓'}</button>
+      <small>${item.kind === 'sticker' ? '贴纸' : (item.kind === 'photo' ? '照片' : '文字')}</small>
+      <i class="memory-layer-grip" aria-hidden="true">☰</i>
+    </div>`;
+  }).join('') : '<span class="memory-layer-empty">还没有图层</span>';
+  return `<div class="memory-layer-panel">
+    <div class="memory-layer-head"><span>图层</span><button type="button" data-layer-toggle title="收起">×</button></div>
+    <div class="memory-layer-list">${rows}</div>
+  </div>`;
+}
+
+function memoryLayerSwapOrder(fromKey, toKey) {
+  if (!fromKey || !toKey || fromKey === toKey) return false;
+  const a = memoryLayerTarget(fromKey);
+  const b = memoryLayerTarget(toKey);
+  if (!a || !b || !('z' in a) || !('z' in b)) return false;
+  if (fromKey.startsWith('text-') || toKey.startsWith('text-')) return false;
+  const az = Number(a.z) || 0;
+  a.z = Number(b.z) || 0;
+  b.z = az;
+  memoryInlineSelected = null;
+  memoryInlineStickerSelected = null;
+  memoryInlineRender();
+  return true;
+}
+
+function memoryLayerBindDrag(root) {
+  if (!root) return;
+  root.querySelectorAll('.memory-layer-row').forEach(row => {
+    let pressTimer = null;
+    let dragging = false;
+    let dropRow = null;
+    const fromKey = row.dataset.layerKey;
+    const clearTimer = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+    row.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      clearTimer();
+      pressTimer = setTimeout(() => {
+        pressTimer = null;
+        dragging = true;
+        row.classList.add('is-dragging');
+        if (navigator.vibrate) navigator.vibrate(12);
+      }, 260);
+    });
+    row.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      e.preventDefault();
+      const hit = document.elementFromPoint(e.clientX, e.clientY);
+      const target = hit && hit.closest('.memory-layer-row');
+      if (dropRow && dropRow !== target) dropRow.classList.remove('is-drop-target');
+      dropRow = target && target !== row ? target : null;
+      if (dropRow) dropRow.classList.add('is-drop-target');
+    });
+    const finish = () => {
+      clearTimer();
+      if (dragging && dropRow) {
+        memoryLayerSwapOrder(fromKey, dropRow.dataset.layerKey);
+      }
+      dragging = false;
+      dropRow = null;
+      row.classList.remove('is-dragging');
+      root.querySelectorAll('.memory-layer-row.is-drop-target').forEach(el => el.classList.remove('is-drop-target'));
+    };
+    row.addEventListener('pointerup', finish);
+    row.addEventListener('pointercancel', finish);
+    row.addEventListener('pointerleave', () => { if (!dragging) clearTimer(); });
+  });
 }
 
 function memoryInlineToolbarHtml(page) {
   const photo = memorySelectedPhoto();
   const sticker = memorySelectedSticker();
+  const textSticker = !!(sticker && sticker.html != null);
+  const imageSticker = !!(sticker && sticker.html == null);
+  const textMode = !photo && !sticker;
   const paper = page.paper || 'cream';
   const paperStyle = page.paperStyle || 'plain';
   const titleFont = page.titleFont || 'kaiti';
@@ -753,22 +1026,79 @@ function memoryInlineToolbarHtml(page) {
     <button type="button" data-photo-frame-cycle>边框</button>
     <button type="button" data-photo-shadow>${photo.shadow ? '去阴影' : '阴影'}</button>
     <button type="button" data-photo-center>居中</button>
+    <button type="button" data-photo-copy>复制</button>
     <button type="button" data-photo-delete>删掉这张</button>
+  </div>
+  <div class="memory-inline-row memory-photo-effects">
+    <span>图层</span>
+    <button type="button" data-photo-layer="front">置顶</button>
+    <button type="button" data-photo-layer="up">上移</button>
+    <button type="button" data-photo-layer="down">下移</button>
+    <button type="button" data-photo-layer="back">置底</button>
+    <span>混合</span>
+    <select data-photo-blend>
+      <option value="normal"${(photo.blend || 'normal') === 'normal' ? ' selected' : ''}>正常</option>
+      <option value="multiply"${photo.blend === 'multiply' ? ' selected' : ''}>正片叠底</option>
+      <option value="screen"${photo.blend === 'screen' ? ' selected' : ''}>滤色</option>
+    </select>
+    <span>透明</span><input type="range" min="0" max="100" step="1" value="${Number.isFinite(Number(photo.opacity)) ? Number(photo.opacity) : 100}" data-photo-prop="opacity">
+    <span>阴影</span><input type="range" min="0" max="24" step="1" value="${Math.round(Number(photo.shadowBlur) || 0)}" data-photo-prop="shadowBlur">
+    <span>描边</span><input type="range" min="0" max="8" step="1" value="${Math.round(Number(photo.outline) || 0)}" data-photo-prop="outline">
+    <button type="button" data-photo-glow>${photo.glow ? '去发光' : '发光'}</button>
+    ${photo.glow ? `<input type="color" class="memory-glow-color" data-photo-glow-color value="${photo.glowColor || '#ffffff'}" title="发光颜色">` : ''}
   </div>` : '';
   const fontOptions = (selected) => MEMORY_FONT_ORDER.map(key =>
     `<option value="${key}"${selected === key ? ' selected' : ''}>${MEMORY_FONT_LABELS[key] || key}</option>`
   ).join('');
-  const stickerRow = sticker ? `<div class="memory-inline-row memory-inline-sticker-row">
-    <span>贴纸</span>
-    <span>大小</span><input type="range" min="8" max="70" step="1" value="${Math.round(sticker.w || 28)}" data-sticker-prop="w">
-    <span>旋转</span><input type="range" min="-180" max="180" step="1" value="${sticker.rotate || 0}" data-sticker-prop="rotate">
-    <button type="button" data-sticker-flip>翻转</button>
-    <button type="button" data-sticker-center>居中</button>
-    <button type="button" data-inline-sticker-add>＋贴纸</button>
-    <button type="button" data-inline-draw>画笔</button>
-    <button type="button" data-sticker-delete>删掉</button>
+  const stickerRow = sticker ? (textSticker
+    ? `<div class="memory-inline-row memory-inline-sticker-row">
+        <span>文字</span>
+        <span>大小</span><input type="range" min="10" max="90" step="1" value="${Math.round(sticker.w || 42)}" data-sticker-prop="w">
+        <span>旋转</span><input type="range" min="-180" max="180" step="1" value="${sticker.rotate || 0}" data-sticker-prop="rotate">
+        <button type="button" data-sticker-center>居中</button>
+        <button type="button" data-sticker-copy>复制</button>
+        <button type="button" data-sticker-delete>删掉</button>
+      </div>
+      <div class="memory-inline-row memory-sticker-effects">
+        <span>图层</span>
+        <button type="button" data-sticker-layer="front">置顶</button>
+        <button type="button" data-sticker-layer="up">上移</button>
+        <button type="button" data-sticker-layer="down">下移</button>
+        <button type="button" data-sticker-layer="back">置底</button>
+        <span>透明</span><input type="range" min="0" max="100" step="1" value="${Number.isFinite(Number(sticker.opacity)) ? Number(sticker.opacity) : 100}" data-sticker-prop="opacity">
+        <span>描边</span><input type="range" min="0" max="8" step="1" value="${Math.round(Number(sticker.outline) || 0)}" data-sticker-prop="outline">
+        <span>阴影</span><input type="range" min="0" max="20" step="1" value="${Math.round(Number(sticker.shadow) || 0)}" data-sticker-prop="shadow">
+        <button type="button" data-sticker-glow>${sticker.glow ? '去发光' : '发光'}</button>
+        ${sticker.glow ? `<input type="color" class="memory-glow-color" data-sticker-glow-color value="${sticker.glowColor || '#ffffff'}" title="发光颜色">` : ''}
+      </div>`
+    : `<div class="memory-inline-row memory-inline-sticker-row">
+        <span>贴纸</span>
+        <span>大小</span><input type="range" min="8" max="70" step="1" value="${Math.round(sticker.w || 28)}" data-sticker-prop="w">
+        <span>旋转</span><input type="range" min="-180" max="180" step="1" value="${sticker.rotate || 0}" data-sticker-prop="rotate">
+        <button type="button" data-sticker-flip>翻转</button>
+        <button type="button" data-sticker-center>居中</button>
+        <button type="button" data-sticker-copy>复制</button>
+        <button type="button" data-sticker-delete>删掉</button>
+      </div>`) : '';
+  const stickerEffects = imageSticker ? `<div class="memory-inline-row memory-sticker-effects">
+    <span>图层</span>
+    <button type="button" data-sticker-layer="front">置顶</button>
+    <button type="button" data-sticker-layer="up">上移</button>
+    <button type="button" data-sticker-layer="down">下移</button>
+    <button type="button" data-sticker-layer="back">置底</button>
+    <span>混合</span>
+    <select data-sticker-blend>
+      <option value="normal"${(sticker.blend || 'normal') === 'normal' ? ' selected' : ''}>正常</option>
+      <option value="multiply"${sticker.blend === 'multiply' ? ' selected' : ''}>正片叠底</option>
+      <option value="screen"${sticker.blend === 'screen' ? ' selected' : ''}>滤色</option>
+    </select>
+    <span>透明</span><input type="range" min="0" max="100" step="1" value="${Number.isFinite(Number(sticker.opacity)) ? Number(sticker.opacity) : 100}" data-sticker-prop="opacity">
+    <span>描边</span><input type="range" min="0" max="8" step="1" value="${Math.round(Number(sticker.outline) || 0)}" data-sticker-prop="outline">
+    <span>阴影</span><input type="range" min="0" max="20" step="1" value="${Math.round(Number(sticker.shadow) || 0)}" data-sticker-prop="shadow">
+    <button type="button" data-sticker-glow>${sticker.glow ? '去发光' : '发光'}</button>
+    ${sticker.glow ? `<input type="color" class="memory-glow-color" data-sticker-glow-color value="${sticker.glowColor || '#ffffff'}" title="发光颜色">` : ''}
   </div>` : '';
-  const textTools = (photo || sticker) ? '' : `<div class="memory-inline-row">
+  const textTools = (photo || imageSticker) ? '' : `<div class="memory-inline-row">
       <span>字体</span><select data-inline-font>${fontOptions(bodyFont)}</select>
       <span>字号</span>
       <select data-inline-size title="字号">
@@ -787,13 +1117,14 @@ function memoryInlineToolbarHtml(page) {
       <label class="memory-inline-color">字色<input type="color" value="${memoryInlineColors.ink}" data-inline-color="ink"></label>
       <label class="memory-inline-color">高亮色<input type="color" value="${memoryInlineColors.highlight}" data-inline-color="highlight"></label>
       <label class="memory-inline-color">波浪色<input type="color" value="${memoryInlineColors.wavy}" data-inline-color="wavy"></label>
-      <button type="button" class="memory-inline-more-btn" data-mem-inline-more>${memoryInlineExtraOpen ? '收起更多' : '更多'}</button>
-    </div>
-    <div class="memory-inline-row memory-inline-extra${memoryInlineExtraOpen ? ' expanded' : ''}">
-      <button type="button" data-inline-asset-add>素材库</button>
-      <button type="button" data-inline-sticker-add>导入贴纸</button>
-      <button type="button" data-inline-draw>画贴纸</button>
+      ${textMode ? `<button type="button" class="memory-inline-more-btn" data-mem-inline-more>${memoryInlineExtraOpen ? '收起更多' : '更多'}</button>` : ''}
     </div>`;
+  const extraTools = textMode ? `<div class="memory-inline-row memory-inline-extra${memoryInlineExtraOpen ? ' expanded' : ''}">
+      <button type="button" data-inline-asset-add>贴纸素材库</button>
+      <button type="button" data-inline-sticker-add>导入图片</button>
+      <button type="button" data-inline-text-add>导入文字</button>
+      <button type="button" data-inline-draw>画贴纸</button>
+    </div>` : '';
   // 纸色按同色系排列：前两个基础色，后面暖黄 → 绿 → 蓝 → 粉紫，由浅到深。
   const paperColors = ['cream', 'white', 'amber', 'lemon', 'grass', 'peach', 'orange', 'sage', 'mint', 'green', 'olive', 'forest', 'sky', 'stone', 'mist', 'azure', 'pink', 'lilac'];
   const paperSwatches = paperColors.map(color => `<button type="button" class="memory-inline-paper${paper === color ? ' active' : ''}" data-paper-inline="${color}" title="${color}"></button>`).join('');
@@ -813,10 +1144,15 @@ function memoryInlineToolbarHtml(page) {
       </span>
     </div>
     ${memoryInlinePaperOpen ? `<div class="memory-inline-row memory-paper-expanded"><span class="memory-paper-swatches">${paperSwatches}</span></div>` : ''}`;
-  return `${paperTools}
-    ${textTools}
-    ${photoRow}
-    ${stickerRow}`;
+  return `${memoryLayerPanelHtml(page)}
+    <div class="memory-inline-toolbar-scroll">
+      ${textMode ? paperTools : ''}
+      ${textTools}
+      ${photoRow}
+      ${stickerRow}
+      ${stickerEffects}
+      ${extraTools}
+    </div>`;
 }
 
 function memorySelectedPhoto() {
@@ -829,8 +1165,161 @@ function memorySelectedPhoto() {
 function memorySelectedSticker() {
   if (!memoryInlineDoc || memoryInlineStickerSelected == null) return null;
   const list = memoryInlineDoc.stickers || [];
-  return list[memoryInlineStickerSelected] && list[memoryInlineStickerSelected].src
-    ? list[memoryInlineStickerSelected] : null;
+  const sticker = list[memoryInlineStickerSelected];
+  return sticker && (sticker.src || sticker.html != null) ? sticker : null;
+}
+
+function memoryStickerFilter(sticker) {
+  if (!sticker) return 'none';
+  const parts = [];
+  const outline = Math.max(0, Number(sticker.outline) || 0);
+  if (outline > 0) {
+    const color = sticker.outlineColor || '#ffffff';
+    const w = Math.min(8, outline);
+    [[w, 0], [-w, 0], [0, w], [0, -w], [w, w], [-w, w], [w, -w], [-w, -w]].forEach(([x, y]) => {
+      parts.push(`drop-shadow(${x}px ${y}px 0 ${color})`);
+    });
+  }
+  const shadow = Math.max(0, Number(sticker.shadow) || 0);
+  if (shadow > 0) parts.push(`drop-shadow(0 ${Math.max(1, shadow / 2)}px ${shadow}px rgba(0,0,0,.28))`);
+  if (sticker.glow) parts.push(`drop-shadow(0 0 10px ${sticker.glowColor || '#ffffff'})`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+
+function memoryPhotoFilter(photo) {
+  if (!photo) return 'none';
+  const parts = [];
+  const outline = Math.max(0, Number(photo.outline) || 0);
+  if (outline > 0) {
+    const color = photo.outlineColor || '#ffffff';
+    const w = Math.min(8, outline);
+    [[w, 0], [-w, 0], [0, w], [0, -w]].forEach(([x, y]) => {
+      parts.push(`drop-shadow(${x}px ${y}px 0 ${color})`);
+    });
+  }
+  const blur = Math.max(0, Number(photo.shadowBlur) || 0);
+  if (blur > 0) parts.push(`drop-shadow(0 ${Math.max(1, blur / 2)}px ${blur}px rgba(0,0,0,.28))`);
+  if (photo.glow) parts.push(`drop-shadow(0 0 10px ${photo.glowColor || '#ffffff'})`);
+  return parts.length ? parts.join(' ') : 'none';
+}
+
+function memoryPhotoListSorted() {
+  const hit = memoryInlineSelected && memoryInlineCellAt(`${memoryInlineSelected.row}-${memoryInlineSelected.col}`);
+  const photos = hit && hit.cell && Array.isArray(hit.cell.photos) ? hit.cell.photos : [];
+  return photos.map((photo, index) => ({ photo, index }))
+    .sort((a, b) => (Number(a.photo.z) || 0) - (Number(b.photo.z) || 0));
+}
+
+function memoryPhotoMoveLayer(mode) {
+  const photo = memorySelectedPhoto();
+  if (!photo) return;
+  const list = memoryPhotoListSorted();
+  const index = list.findIndex(item => item.index === memoryInlineSelected.index);
+  if (index < 0) return;
+  if (mode === 'front') photo.z = (Number(list[list.length - 1].photo.z) || 0) + 1;
+  else if (mode === 'back') photo.z = (Number(list[0].photo.z) || 0) - 1;
+  else {
+    const target = list[index + (mode === 'up' ? 1 : -1)];
+    if (!target) return;
+    const currentZ = Number(photo.z) || 0;
+    photo.z = Number(target.photo.z) || 0;
+    target.photo.z = currentZ;
+  }
+  memoryInlineRender();
+}
+
+function memoryPhotoCopy() {
+  const photo = memorySelectedPhoto();
+  if (!photo || !memoryInlineSelected) return;
+  const hit = memoryInlineCellAt(`${memoryInlineSelected.row}-${memoryInlineSelected.col}`);
+  if (!hit || !hit.cell || hit.cell.type !== 'photo') return;
+  if (hit.cell.photos.length >= 3) { showToast('一格最多三张照片'); return; }
+  const copy = memoryClone(photo);
+  copy.x = Math.min(96, (Number(photo.x) || 0) + 4);
+  copy.y = Math.min(96, (Number(photo.y) || 0) + 4);
+  copy.z = (Number(photo.z) || 0) + 1;
+  hit.cell.photos.push(copy);
+  memoryInlineSelected = { row: memoryInlineSelected.row, col: memoryInlineSelected.col, index: hit.cell.photos.length - 1 };
+  memoryInlineRender();
+}
+
+function memoryStickerListSorted() {
+  if (!memoryInlineDoc) return [];
+  return (memoryInlineDoc.stickers || [])
+    .map((sticker, index) => ({ sticker, index }))
+    .filter(item => item.sticker && (item.sticker.src || item.sticker.emoji))
+    .sort((a, b) => (Number(a.sticker.z) || 0) - (Number(b.sticker.z) || 0));
+}
+
+function memoryStickerMoveLayer(mode) {
+  const sticker = memorySelectedSticker();
+  if (!sticker) return;
+  const list = memoryStickerListSorted();
+  const index = list.findIndex(item => item.index === memoryInlineStickerSelected);
+  if (index < 0) return;
+  if (mode === 'front') sticker.z = (Number(list[list.length - 1].sticker.z) || 0) + 1;
+  else if (mode === 'back') sticker.z = (Number(list[0].sticker.z) || 0) - 1;
+  else {
+    const target = list[index + (mode === 'up' ? 1 : -1)];
+    if (!target) return;
+    const currentZ = Number(sticker.z) || 0;
+    sticker.z = Number(target.sticker.z) || 0;
+    target.sticker.z = currentZ;
+  }
+  memoryInlineRender();
+}
+
+function memoryStickerCopy() {
+  const sticker = memorySelectedSticker();
+  if (!sticker || !memoryInlineDoc) return;
+  const copy = memoryClone(sticker);
+  copy.x = Math.min(96, (Number(sticker.x) || 50) + 4);
+  copy.y = Math.min(96, (Number(sticker.y) || 38) + 4);
+  copy.z = (Number(sticker.z) || 0) + 1;
+  memoryInlineDoc.stickers.push(copy);
+  memoryInlineStickerSelected = memoryInlineDoc.stickers.length - 1;
+  memoryInlineSelected = null;
+  memoryInlineRender();
+}
+
+function memoryAddTextSticker() {
+  if (!memoryInlineDoc) return;
+  if (!Array.isArray(memoryInlineDoc.stickers)) memoryInlineDoc.stickers = [];
+  const index = memoryInlineDoc.stickers.length;
+  memoryInlineDoc.stickers.push({
+    html: '',
+    x: 50,
+    y: 50,
+    w: 42,
+    rotate: 0,
+    flip: false,
+    z: 20 + index,
+    hidden: false,
+    opacity: 100,
+    blend: 'normal',
+    outline: 0,
+    outlineColor: '#ffffff',
+    shadow: 0,
+    glow: false,
+    glowColor: '#ffffff'
+  });
+  memoryInlineStickerSelected = index;
+  memoryInlineSelected = null;
+  memoryInlineMenu = null;
+  memoryInlineRender();
+  setTimeout(() => {
+    const el = document.querySelector(`[data-custom-sticker="${index}"] [data-cell-text]`);
+    if (!el) return;
+    memoryInlineActiveText = el;
+    el.focus();
+    const sel = window.getSelection();
+    if (sel) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }, 60);
 }
 
 function memoryAddCustomSticker(src, options) {
@@ -843,7 +1332,16 @@ function memoryAddCustomSticker(src, options) {
     y: 38,
     w: Math.max(4, Math.min(80, Number(opts.w) || 26)),
     rotate: 0,
-    flip: false
+    flip: false,
+    z: 10 + memoryInlineDoc.stickers.length,
+    hidden: false,
+    opacity: 100,
+    blend: 'normal',
+    outline: 0,
+    outlineColor: '#ffffff',
+    shadow: 0,
+    glow: false,
+    glowColor: '#ffffff'
   });
   memoryInlineStickerSelected = memoryInlineDoc.stickers.length - 1;
   memoryInlineSelected = null;
@@ -879,26 +1377,201 @@ function memoryInlineSyncSticker() {
   el.style.left = sticker.x + '%';
   el.style.top = sticker.y + '%';
   el.style.width = sticker.w + '%';
+  el.style.setProperty('--sticker-z', Number(sticker.z) || 7);
+  el.style.opacity = (Number.isFinite(Number(sticker.opacity)) ? Number(sticker.opacity) : 100) / 100;
+  el.style.mixBlendMode = sticker.blend || 'normal';
+  const img = el.querySelector('img');
+  const textEl = el.querySelector('[data-cell-text]');
+  if (img) img.style.filter = memoryStickerFilter(sticker);
+  else if (textEl) textEl.style.filter = memoryStickerFilter(sticker);
+  else el.style.filter = memoryStickerFilter(sticker);
+  if (textEl) el.style.filter = '';
+  el.style.display = sticker.hidden ? 'none' : '';
   el.style.transform = `translate(-50%,-50%) rotate(${sticker.rotate || 0}deg) scaleX(${sticker.flip ? -1 : 1})`;
+}
+
+function memoryStickerHandlesHtml(index, sticker) {
+  const move = sticker && sticker.html != null
+    ? `<button type="button" class="memory-text-move" data-text-move="${index}" aria-label="拖动文字">✥</button>`
+    : '';
+  return `${move}
+    <button type="button" class="memory-sticker-resize" data-sticker-resize="${index}" aria-label="调整大小"></button>
+    <button type="button" class="memory-sticker-rotate" data-sticker-rotate-handle="${index}" aria-label="旋转">↻</button>`;
+}
+
+function memoryStickerClearHandles(el) {
+  if (!el) return;
+  el.querySelectorAll('.memory-sticker-resize, .memory-sticker-rotate, .memory-text-move').forEach(btn => btn.remove());
+}
+
+function memoryStickerAddHandles(el, index) {
+  if (!el || el.querySelector('[data-sticker-resize]')) return;
+  if (el.querySelector('[data-cell-text]')) {
+    const move = document.createElement('button');
+    move.type = 'button';
+    move.className = 'memory-text-move';
+    move.dataset.textMove = String(index);
+    move.setAttribute('aria-label', '拖动文字');
+    move.textContent = '✥';
+    el.appendChild(move);
+    memoryInlineBindTextMove(move);
+  }
+  const resize = document.createElement('button');
+  resize.type = 'button';
+  resize.className = 'memory-sticker-resize';
+  resize.dataset.stickerResize = String(index);
+  resize.setAttribute('aria-label', '调整大小');
+  const rotate = document.createElement('button');
+  rotate.type = 'button';
+  rotate.className = 'memory-sticker-rotate';
+  rotate.dataset.stickerRotateHandle = String(index);
+  rotate.setAttribute('aria-label', '旋转');
+  rotate.textContent = '↻';
+  el.appendChild(resize);
+  el.appendChild(rotate);
+  memoryInlineBindStickerResize(resize);
+  memoryInlineBindStickerRotate(rotate);
+}
+
+function memoryInlineClearStickerSelection() {
+  document.querySelectorAll('.memory-custom-sticker.is-selected').forEach(el => {
+    el.classList.remove('is-selected');
+    memoryStickerClearHandles(el);
+  });
 }
 
 function memoryInlineSelectSticker(index) {
   memoryInlineStickerSelected = index;
   memoryInlineSelected = null;
-  document.querySelectorAll('.memory-custom-sticker.is-selected').forEach(el => el.classList.remove('is-selected'));
+  memoryInlineClearStickerSelection();
   const el = document.querySelector(`[data-custom-sticker="${index}"]`);
-  if (el) el.classList.add('is-selected');
+  if (el) {
+    el.classList.add('is-selected');
+    const sticker = memoryInlineDoc && memoryInlineDoc.stickers && memoryInlineDoc.stickers[index];
+    if (!sticker || !sticker.locked) memoryStickerAddHandles(el, index);
+  }
   memoryInlineUpdateToolbar();
+}
+
+function memoryInlineBindStickerResize(handle) {
+  if (!handle) return;
+  handle.onpointerdown = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const index = Number(handle.dataset.stickerResize);
+    const sticker = memoryInlineDoc && memoryInlineDoc.stickers && memoryInlineDoc.stickers[index];
+    const el = handle.closest('[data-custom-sticker]');
+    const page = el && el.closest('.memory-sheet-page');
+    if (!sticker || !el || !page || sticker.locked) return;
+    memoryInlineSelectSticker(index);
+    const rect = page.getBoundingClientRect();
+    const cx = rect.left + (Number(sticker.x) || 50) / 100 * rect.width;
+    const cy = rect.top + (Number(sticker.y) || 50) / 100 * rect.height;
+    const startDist = Math.max(12, Math.hypot(e.clientX - cx, e.clientY - cy));
+    const ow = Number(sticker.w) || 28;
+    const move = ev => {
+      const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+      sticker.w = Math.max(4, Math.min(80, ow * dist / startDist));
+      el.style.width = sticker.w + '%';
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      memoryUndoCaptureSoon();
+      memorySaveDraftSoon();
+      memoryInlineUpdateToolbar();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  };
+}
+
+function memoryInlineBindStickerRotate(handle) {
+  if (!handle) return;
+  handle.onpointerdown = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const index = Number(handle.dataset.stickerRotateHandle);
+    const sticker = memoryInlineDoc && memoryInlineDoc.stickers && memoryInlineDoc.stickers[index];
+    const el = handle.closest('[data-custom-sticker]');
+    const page = el && el.closest('.memory-sheet-page');
+    if (!sticker || !el || !page || sticker.locked) return;
+    memoryInlineSelectSticker(index);
+    const rect = page.getBoundingClientRect();
+    const cx = rect.left + (Number(sticker.x) || 50) / 100 * rect.width;
+    const cy = rect.top + (Number(sticker.y) || 50) / 100 * rect.height;
+    const startAngle = Math.atan2(e.clientY - cy, e.clientX - cx);
+    const startRotate = Number(sticker.rotate) || 0;
+    const move = ev => {
+      const angle = Math.atan2(ev.clientY - cy, ev.clientX - cx);
+      let deg = startRotate + (angle - startAngle) * 180 / Math.PI;
+      while (deg > 180) deg -= 360;
+      while (deg < -180) deg += 360;
+      sticker.rotate = Math.round(deg);
+      el.style.transform = `translate(-50%,-50%) rotate(${sticker.rotate}deg) scaleX(${sticker.flip ? -1 : 1})`;
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      memoryUndoCaptureSoon();
+      memorySaveDraftSoon();
+      memoryInlineUpdateToolbar();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  };
+}
+
+function memoryInlineBindTextMove(handle) {
+  if (!handle) return;
+  handle.onpointerdown = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const index = Number(handle.dataset.textMove);
+    const sticker = memoryInlineDoc && memoryInlineDoc.stickers && memoryInlineDoc.stickers[index];
+    const el = handle.closest('[data-custom-sticker]');
+    const page = el && el.closest('.memory-sheet-page');
+    if (!sticker || !el || !page || sticker.locked) return;
+    memoryInlineSelectSticker(index);
+    const rect = page.getBoundingClientRect();
+    const startX = e.clientX, startY = e.clientY;
+    const ox = sticker.x, oy = sticker.y;
+    const move = ev => {
+      sticker.x = Math.max(2, Math.min(98, ox + (ev.clientX - startX) / Math.max(1, rect.width) * 100));
+      sticker.y = Math.max(2, Math.min(98, oy + (ev.clientY - startY) / Math.max(1, rect.height) * 100));
+      el.style.left = sticker.x + '%';
+      el.style.top = sticker.y + '%';
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      memoryUndoCaptureSoon();
+      memorySaveDraftSoon();
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+  };
 }
 
 function memoryInlineBindStickers(root) {
   if (!memoryInlineDoc) return;
+  root.querySelectorAll('[data-text-move]').forEach(memoryInlineBindTextMove);
+  root.querySelectorAll('[data-sticker-resize]').forEach(memoryInlineBindStickerResize);
+  root.querySelectorAll('[data-sticker-rotate-handle]').forEach(memoryInlineBindStickerRotate);
   root.querySelectorAll('[data-custom-sticker]').forEach(el => {
     el.onpointerdown = e => {
       if (!memoryInlineEditingId) return;
       const index = Number(el.dataset.customSticker);
       const sticker = (memoryInlineDoc.stickers || [])[index];
-      if (!sticker || !sticker.src) return;
+      if (!sticker || (!sticker.src && sticker.html == null)) return;
+      if (e.target.closest('[data-cell-text]')) {
+        memoryInlineSelectSticker(index);
+        return;
+      }
+      if (sticker.locked) {
+        memoryInlineSelectSticker(index);
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
       memoryInlineSelectSticker(index);
@@ -929,26 +1602,89 @@ function memoryInlineUpdateToolbar() {
 }
 
 let memoryDrawErase = false;
+let memoryDrawHistory = [];
+let memoryDrawFuture = [];
+let memoryDrawScale = 1;
 
 function memoryDrawContext() {
   const canvas = document.getElementById('memoryDrawCanvas');
   return canvas ? canvas.getContext('2d') : null;
 }
 
-function memoryDrawClear() {
+function memoryDrawSyncButtons() {
+  const undo = document.getElementById('memoryDrawUndo');
+  const redo = document.getElementById('memoryDrawRedo');
+  if (undo) undo.disabled = memoryDrawHistory.length < 2;
+  if (redo) redo.disabled = !memoryDrawFuture.length;
+}
+
+function memoryDrawSnapshot() {
+  const canvas = document.getElementById('memoryDrawCanvas');
+  return canvas ? canvas.toDataURL('image/png') : '';
+}
+
+function memoryDrawRestore(dataUrl, after) {
+  const canvas = document.getElementById('memoryDrawCanvas');
+  const ctx = memoryDrawContext();
+  if (!canvas || !ctx || !dataUrl) return;
+  const img = new Image();
+  img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    memoryDrawSyncButtons();
+    if (typeof after === 'function') after();
+  };
+  img.src = dataUrl;
+}
+
+function memoryDrawPush() {
+  const snap = memoryDrawSnapshot();
+  if (!snap) return;
+  if (memoryDrawHistory[memoryDrawHistory.length - 1] === snap) return;
+  memoryDrawHistory.push(snap);
+  if (memoryDrawHistory.length > 25) memoryDrawHistory.shift();
+  memoryDrawFuture = [];
+  memoryDrawSyncButtons();
+}
+
+function memoryDrawUndo() {
+  if (memoryDrawHistory.length < 2) return;
+  const current = memoryDrawHistory.pop();
+  memoryDrawFuture.push(current);
+  memoryDrawRestore(memoryDrawHistory[memoryDrawHistory.length - 1]);
+}
+
+function memoryDrawRedo() {
+  if (!memoryDrawFuture.length) return;
+  const snap = memoryDrawFuture.pop();
+  memoryDrawHistory.push(snap);
+  memoryDrawRestore(snap);
+}
+
+function memoryDrawClear(skipHistory) {
   const canvas = document.getElementById('memoryDrawCanvas');
   const ctx = memoryDrawContext();
   if (!canvas || !ctx) return;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!skipHistory) memoryDrawPush();
 }
 
 function openMemoryDraw() {
   const modal = document.getElementById('memoryDrawModal');
   if (!modal) return;
   memoryDrawErase = false;
+  memoryDrawHistory = [];
+  memoryDrawFuture = [];
+  memoryDrawScale = 1;
+  const canvas = document.getElementById('memoryDrawCanvas');
+  if (canvas) {
+    canvas.style.transform = '';
+    canvas.style.transformOrigin = 'center';
+  }
   const eraser = document.getElementById('memoryDrawEraser');
   if (eraser) eraser.classList.remove('active');
-  memoryDrawClear();
+  memoryDrawClear(true);
+  memoryDrawPush();
   modal.classList.add('show');
 }
 
@@ -976,12 +1712,17 @@ function memoryInlineSyncPhoto() {
   el.style.height = photo.h + '%';
   el.style.transform = `rotate(${photo.rotate || 0}deg)`;
   el.style.borderRadius = (photo.radius || 0) + 'px';
+  el.style.setProperty('--photo-z', Number(photo.z) || 2);
+  el.style.opacity = (Number.isFinite(Number(photo.opacity)) ? Number(photo.opacity) : 100) / 100;
+  el.style.mixBlendMode = photo.blend || 'normal';
+  el.style.filter = memoryPhotoFilter(photo);
+  el.style.display = photo.hidden ? 'none' : '';
 }
 
 function memoryInlineSelectPhoto(row, col, index) {
   memoryInlineSelected = { row, col, index };
   memoryInlineStickerSelected = null;
-  document.querySelectorAll('.memory-custom-sticker.is-selected').forEach(el => el.classList.remove('is-selected'));
+  memoryInlineClearStickerSelection();
   document.querySelectorAll('.memory-collage-item.is-selected').forEach(el => el.classList.remove('is-selected'));
   const el = document.querySelector(`[data-photo-item="${row}-${col}-${index}"]`);
   if (el) {
@@ -1021,7 +1762,7 @@ function memoryInlineBindResize(handle) {
     const photo = cell && cell.photos && cell.photos[index];
     const box = handle.closest('.memory-sheet-cell');
     const item = handle.closest('[data-photo-item]');
-    if (!photo || !box || !item) return;
+    if (!photo || !box || !item || photo.locked) return;
     const rect = box.getBoundingClientRect();
     const startX = e.clientX, startY = e.clientY;
     const ow = photo.w, oh = photo.h;
@@ -1115,6 +1856,18 @@ function memoryInlineClearCell(row, col) {
   rowData.cells[col] = memoryEmptyCell();
   memoryInlineMenu = null;
   memoryInlineSelected = null;
+  memoryInlineRender();
+}
+
+function memoryInlineDeleteCell(row, col) {
+  if (!memoryInlineDoc || !Array.isArray(memoryInlineDoc.rows)) return;
+  const rowData = memoryInlineDoc.rows[row];
+  if (!rowData || !Array.isArray(rowData.cells) || !rowData.cells[col]) return;
+  rowData.cells.splice(col, 1);
+  if (!rowData.cells.length) memoryInlineDoc.rows.splice(row, 1);
+  memoryInlineMenu = null;
+  memoryInlineSelected = null;
+  memoryInlineActiveText = null;
   memoryInlineRender();
 }
 
@@ -1219,17 +1972,48 @@ function memoryInlineRestoreRange(textEl) {
   }
 }
 
+function memoryInlineStoreTextEl(el) {
+  if (!el) return;
+  const key = String(el.dataset.cellText || '');
+  if (key.startsWith('sticker-')) {
+    const index = Number(key.slice(8));
+    const sticker = memoryInlineDoc && memoryInlineDoc.stickers && memoryInlineDoc.stickers[index];
+    if (sticker && sticker.html != null) sticker.html = el.innerHTML;
+    return;
+  }
+  const hit = memoryInlineCellAt(key);
+  if (hit && hit.cell.type === 'text') hit.cell.html = el.innerHTML;
+}
+
 function memoryInlineUpdateTextDoc() {
   if (!memoryInlineActiveText) return;
-  const key = memoryInlineActiveText.dataset.cellText;
-  const hit = memoryInlineCellAt(key);
-  if (hit && hit.cell.type === 'text') hit.cell.html = memoryInlineActiveText.innerHTML;
+  memoryInlineStoreTextEl(memoryInlineActiveText);
+}
+
+function memoryInlineHasTextSelection(el) {
+  const sel = window.getSelection();
+  return !!(el && sel && sel.rangeCount && !sel.isCollapsed && el.contains(sel.anchorNode));
+}
+
+function memoryInlineSelectWholeText(el) {
+  if (!el) return false;
+  el.focus();
+  const sel = window.getSelection();
+  if (!sel) return false;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  memoryInlineSavedRange = range.cloneRange();
+  return true;
 }
 
 function memoryInlineApplyFormat(command) {
   const el = memoryInlineActiveText;
   if (!el) return;
   memoryInlineRestoreRange(el);
+  // 手机上很难精准拖选：没有选区时，把整格文字当作选中。
+  if (!memoryInlineHasTextSelection(el)) memoryInlineSelectWholeText(el);
   if (command === 'wavy' || command === 'line') {
     const sel = window.getSelection();
     if (!sel || !sel.rangeCount || sel.isCollapsed) return;
@@ -1254,6 +2038,7 @@ function memoryInlineApplyColor(kind) {
   const el = memoryInlineActiveText;
   if (!el) return;
   memoryInlineRestoreRange(el);
+  if (!memoryInlineHasTextSelection(el)) memoryInlineSelectWholeText(el);
   if (kind === 'ink') document.execCommand('foreColor', false, memoryInlineColors.ink);
   else if (kind === 'highlight') document.execCommand('hiliteColor', false, memoryInlineColors.highlight);
   else return;
@@ -1264,6 +2049,7 @@ function memoryInlineApplySize(size) {
   const el = memoryInlineActiveText;
   if (!el || !size) return;
   memoryInlineRestoreRange(el);
+  if (!memoryInlineHasTextSelection(el)) memoryInlineSelectWholeText(el);
   document.execCommand('fontSize', false, size);
   memoryInlineUpdateTextDoc();
 }
@@ -1272,18 +2058,18 @@ function memoryInlineApplyFont(fontKey) {
   const stack = MEMORY_FONT_STACKS[fontKey];
   if (!stack) return;
   const el = memoryInlineActiveText;
-  const sel = window.getSelection();
-  const hasSelection = !!(el && sel && sel.rangeCount && !sel.isCollapsed && el.contains(sel.anchorNode));
-  // 没有选中文字时，把它当作整页默认字体；选中文字时才只改选中的那一小段。
-  if (!hasSelection) {
-    if (!memoryInlineDoc) return;
-    memoryInlineDoc.bodyFont = fontKey;
-    memoryInlineRender();
+  // 有正在编辑的文字格：选不选中都先作用到这一格，避免手机端选不中文字导致无效。
+  if (el) {
+    memoryInlineRestoreRange(el);
+    if (!memoryInlineHasTextSelection(el)) memoryInlineSelectWholeText(el);
+    document.execCommand('fontName', false, stack);
+    memoryInlineUpdateTextDoc();
     return;
   }
-  memoryInlineRestoreRange(el);
-  document.execCommand('fontName', false, stack);
-  memoryInlineUpdateTextDoc();
+  // 没有正在编辑的文字格：改整页默认字体。
+  if (!memoryInlineDoc) return;
+  memoryInlineDoc.bodyFont = fontKey;
+  memoryInlineRender();
 }
 
 function memoryFragmentTextLines(fragment) {
@@ -1399,7 +2185,7 @@ function memoryInlineBindRotate(handle) {
     const cell = memoryInlineDoc.rows[row] && memoryInlineDoc.rows[row].cells[col];
     const photo = cell && cell.photos && cell.photos[index];
     const item = handle.closest('[data-photo-item]');
-    if (!photo || !item) return;
+    if (!photo || !item || photo.locked) return;
     const startX = e.clientX;
     const startRotate = photo.rotate || 0;
     const move = ev => {
@@ -1428,7 +2214,7 @@ function memoryInlinePhotoDrag(root) {
       const cell = memoryInlineDoc.rows[row] && memoryInlineDoc.rows[row].cells[col];
       const photo = cell && cell.photos && cell.photos[index];
       const box = el.closest('.memory-sheet-cell');
-      if (!photo || !box) return;
+      if (!photo || !box || photo.locked) return;
       e.preventDefault();
       memoryInlineSelectPhoto(row, col, index);
       const rect = box.getBoundingClientRect();
@@ -1479,6 +2265,54 @@ function memoryInlineHandleClick(e) {
   const target = e.target;
   const edit = target.closest('[data-mem-page-edit]');
   if (edit) { memoryInlineStart(edit.dataset.memPageEdit); return; }
+  if (target.closest('[data-layer-toggle]')) {
+    memoryLayerPanelOpen = !memoryLayerPanelOpen;
+    memoryInlineRender();
+    return;
+  }
+  const layerLock = target.closest('[data-layer-lock]');
+  if (layerLock) {
+    const obj = memoryLayerTarget(layerLock.dataset.layerLock);
+    if (obj) { obj.locked = !obj.locked; memoryInlineRender(); }
+    return;
+  }
+  const layerEye = target.closest('[data-layer-eye]');
+  if (layerEye) {
+    const key = layerEye.dataset.layerEye || '';
+    if (key.startsWith('sticker-')) {
+      const index = Number(key.slice(8));
+      const sticker = memoryInlineDoc && memoryInlineDoc.stickers && memoryInlineDoc.stickers[index];
+      if (sticker) { sticker.hidden = !sticker.hidden; memoryInlineRender(); }
+    } else if (key.startsWith('photo-')) {
+      const parts = key.split('-').map(Number);
+      const cell = memoryInlineDoc && memoryInlineDoc.rows[parts[1]] && memoryInlineDoc.rows[parts[1]].cells[parts[2]];
+      const photo = cell && cell.photos && cell.photos[parts[3]];
+      if (photo) { photo.hidden = !photo.hidden; memoryInlineRender(); }
+    } else if (key.startsWith('text-')) {
+      const parts = key.split('-').map(Number);
+      const cell = memoryInlineDoc && memoryInlineDoc.rows[parts[1]] && memoryInlineDoc.rows[parts[1]].cells[parts[2]];
+      if (cell) { cell.hidden = !cell.hidden; memoryInlineRender(); }
+    }
+    return;
+  }
+  const layerSelect = target.closest('[data-layer-select]');
+  if (layerSelect && !target.closest('[data-layer-eye]')) {
+    const key = layerSelect.dataset.layerSelect || '';
+    if (key.startsWith('sticker-')) {
+      memoryInlineSelectSticker(Number(key.slice(8)));
+    } else if (key.startsWith('photo-')) {
+      const parts = key.split('-').map(Number);
+      memoryInlineSelectPhoto(parts[1], parts[2], parts[3]);
+    } else if (key.startsWith('text-')) {
+      const parts = key.split('-').map(Number);
+      const text = document.querySelector(`[data-cell-text="${parts[1]}-${parts[2]}"]`);
+      if (text) {
+        memoryInlineActiveText = text;
+        text.focus();
+      }
+    }
+    return;
+  }
   if (target.closest('[data-mem-undo]')) { memoryUndo(); return; }
   if (target.closest('[data-mem-redo]')) { memoryRedo(); return; }
   if (target.closest('[data-mem-inline-save]')) { memoryInlineSave(); return; }
@@ -1515,6 +2349,7 @@ function memoryInlineHandleClick(e) {
     });
     return;
   }
+  if (target.closest('[data-inline-text-add]')) { memoryAddTextSticker(); return; }
   if (target.closest('[data-inline-sticker-add]')) {
     const input = document.getElementById('memoryCustomStickerInput');
     if (input) input.click();
@@ -1530,6 +2365,14 @@ function memoryInlineHandleClick(e) {
   if (stickerFlip) {
     const s = memorySelectedSticker();
     if (s) { s.flip = !s.flip; memoryInlineRender(); }
+    return;
+  }
+  const stickerLayer = target.closest('[data-sticker-layer]');
+  if (stickerLayer) { memoryStickerMoveLayer(stickerLayer.dataset.stickerLayer); return; }
+  if (target.closest('[data-sticker-copy]')) { memoryStickerCopy(); return; }
+  if (target.closest('[data-sticker-glow]')) {
+    const sticker = memorySelectedSticker();
+    if (sticker) { sticker.glow = !sticker.glow; memoryInlineRender(); }
     return;
   }
   const stickerCenter = target.closest('[data-sticker-center]');
@@ -1595,6 +2438,12 @@ function memoryInlineHandleClick(e) {
     if (hit) memoryInlineOpenMenu(hit.row, hit.col, '');
     return;
   }
+  const deleteCellBtn = target.closest('[data-cell-delete]');
+  if (deleteCellBtn) {
+    const hit = memoryInlineCellAt(deleteCellBtn.dataset.cellDelete);
+    if (hit) memoryInlineDeleteCell(hit.row, hit.col);
+    return;
+  }
   const cancelBtn = target.closest('[data-cell-menu-cancel]');
   if (cancelBtn) {
     memoryInlineMenu = null;
@@ -1615,6 +2464,14 @@ function memoryInlineHandleClick(e) {
   }
   const deletePhoto = target.closest('[data-photo-delete]');
   if (deletePhoto) { memoryInlineDeletePhoto(); return; }
+  const photoLayer = target.closest('[data-photo-layer]');
+  if (photoLayer) { memoryPhotoMoveLayer(photoLayer.dataset.photoLayer); return; }
+  if (target.closest('[data-photo-copy]')) { memoryPhotoCopy(); return; }
+  if (target.closest('[data-photo-glow]')) {
+    const photo = memorySelectedPhoto();
+    if (photo) { photo.glow = !photo.glow; memoryInlineRender(); }
+    return;
+  }
   const frameCycle = target.closest('[data-photo-frame-cycle]');
   if (frameCycle) { memoryInlinePhotoFrameCycle(); return; }
   const shadowBtn = target.closest('[data-photo-shadow]');
@@ -1638,15 +2495,38 @@ function memoryInlineHandleClick(e) {
   if (paperBtn) { memoryInlineSetPaper(paperBtn.dataset.paperInline); return; }
   const formatBtn = target.closest('[data-inline-format]');
   if (formatBtn) { memoryInlineApplyFormat(formatBtn.dataset.inlineFormat); return; }
+  // 点虚线框以外：退出当前贴纸/文字图层，方便马上导入下一张。
+  const page = target.closest('.memory-sheet-page');
+  if (page && !target.closest('[data-custom-sticker]') && !target.closest('[data-cell-text]') && !target.closest('.memory-inline-toolbar') && !target.closest('.memory-layer-panel')) {
+    if (memoryInlineStickerSelected != null || memoryInlineSelected) {
+      memoryInlineStickerSelected = null;
+      memoryInlineSelected = null;
+      memoryInlineActiveText = null;
+      document.querySelectorAll('.memory-collage-item.is-selected').forEach(el => el.classList.remove('is-selected'));
+      memoryInlineClearStickerSelection();
+      memoryInlineUpdateToolbar();
+    }
+  }
 }
 
 function memoryInlineHandleInput(e) {
   const text = e.target.closest('[data-cell-text]');
   if (text) {
-    const hit = memoryInlineCellAt(text.dataset.cellText);
-    if (hit && hit.cell.type === 'text') hit.cell.html = text.innerHTML;
+    memoryInlineStoreTextEl(text);
     memoryUndoCaptureSoon();
     memorySaveDraftSoon();
+    return;
+  }
+  const stickerGlow = e.target.closest('[data-sticker-glow-color]');
+  if (stickerGlow) {
+    const s = memorySelectedSticker();
+    if (s) { s.glowColor = stickerGlow.value; memoryInlineSyncSticker(); memorySaveDraftSoon(); }
+    return;
+  }
+  const photoGlow = e.target.closest('[data-photo-glow-color]');
+  if (photoGlow) {
+    const photo = memorySelectedPhoto();
+    if (photo) { photo.glowColor = photoGlow.value; memoryInlineSyncPhoto(); memorySaveDraftSoon(); }
     return;
   }
   const stickerRange = e.target.closest('[data-sticker-prop]');
@@ -1696,6 +2576,18 @@ function memoryInlineHandleChange(e) {
   if (font) { memoryInlineApplyFont(font.value); return; }
   const paperStyle = e.target.closest('[data-paper-style]');
   if (paperStyle) { memoryInlineSetPaperStyle(paperStyle.value); return; }
+  const stickerBlend = e.target.closest('[data-sticker-blend]');
+  if (stickerBlend) {
+    const sticker = memorySelectedSticker();
+    if (sticker) { sticker.blend = stickerBlend.value; memoryInlineRender(); }
+    return;
+  }
+  const photoBlend = e.target.closest('[data-photo-blend]');
+  if (photoBlend) {
+    const photo = memorySelectedPhoto();
+    if (photo) { photo.blend = photoBlend.value; memoryInlineRender(); }
+    return;
+  }
 }
 
 function memoryPageBindEntries(root) {
@@ -1707,17 +2599,23 @@ function memoryPageBindEntries(root) {
     const text = e.target.closest('[data-cell-text]');
     if (text) {
       memoryInlineActiveText = text;
+      const key = String(text.dataset.cellText || '');
+      if (key.startsWith('sticker-')) {
+        memoryInlineSelectSticker(Number(key.slice(8)));
+        return;
+      }
       if (memoryInlineSelected || memoryInlineStickerSelected != null) {
         memoryInlineSelected = null;
         memoryInlineStickerSelected = null;
         document.querySelectorAll('.memory-collage-item.is-selected').forEach(el => el.classList.remove('is-selected'));
-        document.querySelectorAll('.memory-custom-sticker.is-selected').forEach(el => el.classList.remove('is-selected'));
+        memoryInlineClearStickerSelection();
         memoryInlineUpdateToolbar();
       }
     }
   };
   memoryInlinePhotoDrag(root);
   memoryInlineBindStickers(root);
+  memoryLayerBindDrag(root);
 }
 
 function memoryPageEntryHtml(item) {
@@ -1802,8 +2700,7 @@ function memoryPageEntryHtml(item) {
   const stickerInput = document.getElementById('memoryCustomStickerInput');
   if (stickerInput) {
     stickerInput.onchange = () => {
-      const file = stickerInput.files && stickerInput.files[0];
-      if (file) memoryInlineReadSticker(file);
+      Array.from(stickerInput.files || []).forEach(file => memoryInlineReadSticker(file));
       stickerInput.value = '';
     };
   }
@@ -1813,11 +2710,15 @@ function memoryPageEntryHtml(item) {
   const drawCancel = document.getElementById('memoryDrawCancel');
   const drawSave = document.getElementById('memoryDrawSave');
   const drawClearBtn = document.getElementById('memoryDrawClear');
+  const drawUndoBtn = document.getElementById('memoryDrawUndo');
+  const drawRedoBtn = document.getElementById('memoryDrawRedo');
   const drawEraserBtn = document.getElementById('memoryDrawEraser');
   if (drawClose) drawClose.onclick = closeMemoryDraw;
   if (drawCancel) drawCancel.onclick = closeMemoryDraw;
   if (drawSave) drawSave.onclick = memoryDrawSave;
-  if (drawClearBtn) drawClearBtn.onclick = memoryDrawClear;
+  if (drawClearBtn) drawClearBtn.onclick = () => memoryDrawClear(false);
+  if (drawUndoBtn) drawUndoBtn.onclick = memoryDrawUndo;
+  if (drawRedoBtn) drawRedoBtn.onclick = memoryDrawRedo;
   if (drawEraserBtn) drawEraserBtn.onclick = () => {
     memoryDrawErase = !memoryDrawErase;
     drawEraserBtn.classList.toggle('active', memoryDrawErase);
@@ -1825,6 +2726,14 @@ function memoryPageEntryHtml(item) {
   if (drawModal) drawModal.onclick = e => { if (e.target === drawModal) closeMemoryDraw(); };
   if (drawCanvas) {
     let drawing = false;
+    const pointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    const distance = () => {
+      const list = Array.from(pointers.values());
+      if (list.length < 2) return 0;
+      return Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y);
+    };
     const pos = e => {
       const r = drawCanvas.getBoundingClientRect();
       return {
@@ -1837,6 +2746,14 @@ function memoryPageEntryHtml(item) {
       if (!ctx) return;
       e.preventDefault();
       try { drawCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        drawing = false;
+        pinchStartDist = distance();
+        pinchStartScale = memoryDrawScale;
+        return;
+      }
+      if (pointers.size > 2) return;
       drawing = true;
       const p = pos(e);
       const size = Number(document.getElementById('memoryDrawSize').value) || 8;
@@ -1850,6 +2767,13 @@ function memoryPageEntryHtml(item) {
       ctx.moveTo(p.x, p.y);
     });
     drawCanvas.addEventListener('pointermove', e => {
+      if (pointers.has(e.pointerId)) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2 && pinchStartDist) {
+        const next = Math.max(1, Math.min(3, pinchStartScale * distance() / pinchStartDist));
+        memoryDrawScale = next;
+        drawCanvas.style.transform = `scale(${next})`;
+        return;
+      }
       if (!drawing) return;
       const ctx = memoryDrawContext();
       if (!ctx) return;
@@ -1857,9 +2781,19 @@ function memoryPageEntryHtml(item) {
       ctx.lineTo(p.x, p.y);
       ctx.stroke();
     });
-    const end = () => { drawing = false; };
+    const end = e => {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) pinchStartDist = 0;
+      if (drawing) memoryDrawPush();
+      drawing = false;
+    };
     drawCanvas.addEventListener('pointerup', end);
     drawCanvas.addEventListener('pointercancel', end);
+    drawCanvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      memoryDrawScale = Math.max(1, Math.min(3, memoryDrawScale + (e.deltaY < 0 ? .15 : -.15)));
+      drawCanvas.style.transform = `scale(${memoryDrawScale})`;
+    }, { passive: false });
   }
   const editorCancel = document.getElementById('memoryEditorCancel');
   if (editorCancel) editorCancel.onclick = memoryInlineCancel;
