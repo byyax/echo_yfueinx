@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">两支雪糕</title>
+  <desc id="desc">浅色桌面上的两只水果雪糕，一只橙色一只粉色，下面垫着纸巾。</desc>
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9D9C4"/><stop offset="1" stop-color="#C5A986"/></linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7C276"/><stop offset=".6" stop-color="#EEA34E"/><stop offset="1" stop-color="#CE7D2E"/></linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4B5C4"/><stop offset=".6" stop-color="#E58FA7"/><stop offset="1" stop-color="#C96884"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#table)"/>
+  <g stroke="#A9845F" stroke-width="2" opacity=".25"><path d="M0 110h800M0 260h800M0 414h800M0 552h800"/></g>
+  <ellipse cx="400" cy="470" rx="220" ry="32" fill="#5E3E26" opacity=".18" filter="url(#soft)"/>
+  <path d="M180 340l236-28 168 176-238 30z" fill="#F5EDE1"/>
+  <path d="M194 360l204-24 132 146-208 26z" fill="#FFFFFF" opacity=".45"/>
+
+  <g transform="translate(330 330) rotate(-8)">
+    <rect x="-56" y="-150" width="112" height="240" rx="48" fill="url(#orange)"/>
+    <rect x="-46" y="-140" width="92" height="214" rx="42" fill="#F8D49A" opacity=".32"/>
+    <path d="M-34 -50c18-14 46-14 68 0" fill="none" stroke="#FFE3B6" stroke-width="6" opacity=".5"/>
+    <path d="M0 80v92" stroke="#D4B786" stroke-width="18" stroke-linecap="round"/>
+    <path d="M0 82v88" stroke="#F2E2C6" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+    <g fill="#D88333" opacity=".55"><circle cx="-22" cy="-92" r="4"/><circle cx="18" cy="-34" r="3"/><circle cx="-6" cy="30" r="4"/></g>
+  </g>
+
+  <g transform="translate(486 354) rotate(9)">
+    <rect x="-52" y="-138" width="104" height="224" rx="44" fill="url(#pink)"/>
+    <rect x="-42" y="-128" width="84" height="198" rx="38" fill="#F7D0D9" opacity=".34"/>
+    <path d="M-30 -42c16-12 42-12 60 0" fill="none" stroke="#FFE4EA" stroke-width="6" opacity=".55"/>
+    <path d="M0 78v86" stroke="#D4B786" stroke-width="17" stroke-linecap="round"/>
+    <path d="M0 80v82" stroke="#F2E2C6" stroke-width="8" stroke-linecap="round" opacity=".8"/>
+    <g fill="#C75E7A" opacity=".55"><circle cx="16" cy="-80" r="4"/><circle cx="-18" cy="-22" r="3"/><circle cx="8" cy="34" r="4"/></g>
+  </g>
+
+  <rect width="800" height="600" filter="url(#grain)" opacity=".1" style="mix-blend-mode:soft-light"/>
+</svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">一盘泡芙</title>
+  <desc id="desc">浅色桌布上放着一盘奶油泡芙，其中一个被咬开，露出里面的奶油。</desc>
+  <defs>
+    <linearGradient id="cloth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F1E8D9"/><stop offset="1" stop-color="#D8C8B2"/></linearGradient>
+    <radialGradient id="puff" cx="35%" cy="28%" r="72%"><stop offset="0" stop-color="#E8BF82"/><stop offset=".6" stop-color="#C99354"/><stop offset="1" stop-color="#9C6938"/></radialGradient>
+    <linearGradient id="cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF9EF"/><stop offset="1" stop-color="#EAD5BB"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#cloth)"/>
+  <g stroke="#C7B396" stroke-width="2" opacity=".3"><path d="M0 150h800M0 300h800M0 450h800"/><path d="M120 0v600M380 0v600M650 0v600"/></g>
+  <ellipse cx="400" cy="470" rx="250" ry="32" fill="#5E4129" opacity=".18" filter="url(#soft)"/>
+
+  <!-- 盘子 -->
+  <ellipse cx="400" cy="420" rx="234" ry="80" fill="#D4C7B3"/>
+  <ellipse cx="400" cy="410" rx="212" ry="68" fill="#F8F3E8"/>
+  <ellipse cx="400" cy="410" rx="180" ry="54" fill="#FFFFFF" opacity=".65"/>
+
+  <!-- 泡芙 -->
+  <g>
+    <g transform="translate(288 390)">
+      <circle cx="0" cy="0" r="68" fill="url(#puff)"/>
+      <path d="M-42 -30c20-30 52-34 74-8" fill="none" stroke="#E8C18C" stroke-width="7" opacity=".55"/>
+      <g fill="#F7E4C4" opacity=".6"><circle cx="-18" cy="14" r="4"/><circle cx="22" cy="-12" r="3"/><circle cx="30" cy="22" r="4"/></g>
+    </g>
+    <g transform="translate(438 374)">
+      <circle cx="0" cy="0" r="72" fill="url(#puff)"/>
+      <path d="M-44 -36c18-28 48-32 72-12" fill="none" stroke="#E9C38C" stroke-width="7" opacity=".55"/>
+      <g fill="#F7E4C4" opacity=".6"><circle cx="-24" cy="18" r="4"/><circle cx="18" cy="-16" r="3"/><circle cx="28" cy="26" r="4"/></g>
+    </g>
+    <g transform="translate(536 416)">
+      <circle cx="0" cy="0" r="56" fill="url(#puff)"/>
+      <path d="M-12 -26c14-12 32-10 40 2" fill="none" stroke="#F7E7CF" stroke-width="5" opacity=".7"/>
+    </g>
+    <!-- 咬开的泡芙 -->
+    <g transform="translate(330 478)">
+      <circle cx="0" cy="0" r="58" fill="url(#puff)"/>
+      <path d="M-40 -18c16-24 46-28 66-4-4 20-28 34-50 30-10-4-16-14-16-26z" fill="#8E5C31"/>
+      <path d="M-32 -16c14-18 38-20 52-2-6 14-24 24-40 20-8-4-12-10-12-18z" fill="url(#cream)"/>
+      <circle cx="-16" cy="-6" r="8" fill="#FFFFFF" opacity=".8"/>
+    </g>
+  </g>
+
+  <!-- 糖粉 -->
+  <g fill="#FFFFFF" opacity=".75"><circle cx="246" cy="350" r="2"/><circle cx="268" cy="332" r="1.6"/><circle cx="500" cy="326" r="2"/><circle cx="522" cy="344" r="1.6"/><circle cx="576" cy="392" r="2"/></g>
+  <rect width="800" height="600" filter="url(#grain)" opacity=".1" style="mix-blend-mode:soft-light"/>
+</svg>

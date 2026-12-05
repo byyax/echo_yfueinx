@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">刚出炉的面包</title>
+  <desc id="desc">木桌上放着一只切开的面包，旁边有黄油和一小块面包片。</desc>
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C49A6D"/><stop offset="1" stop-color="#956A45"/></linearGradient>
+    <linearGradient id="crust" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D99B54"/><stop offset=".55" stop-color="#B97636"/><stop offset="1" stop-color="#8E5326"/></linearGradient>
+    <linearGradient id="crumb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5E2BC"/><stop offset="1" stop-color="#D9B984"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#table)"/>
+  <g stroke="#74492B" stroke-width="3" opacity=".2"><path d="M0 120h800M0 280h800M0 440h800M0 560h800"/></g>
+  <ellipse cx="400" cy="478" rx="270" ry="34" fill="#4E301D" opacity=".24" filter="url(#soft)"/>
+  <path d="M154 284l392-30 98 214-392 30z" fill="#F2E7D3" opacity=".7"/>
+
+  <!-- 面包 -->
+  <g transform="translate(378 356) rotate(-7)">
+    <path d="M-186 30c-18-66 36-124 126-142 102-20 196 18 218 84 18 54-30 104-110 122-108 24-214-4-234-64z" fill="url(#crust)"/>
+    <path d="M-158 24c-12-48 34-92 106-106 82-16 156 12 174 62 14 40-26 78-92 92-86 18-174-4-188-48z" fill="#E0A45C" opacity=".7"/>
+    <path d="M-140 18c-8-34 32-66 92-78 66-12 124 8 140 46 10 30-24 58-82 70-70 14-142-2-150-38z" fill="url(#crumb)"/>
+    <g stroke="#A56A34" stroke-width="7" stroke-linecap="round" opacity=".55">
+      <path d="M-112 -38c34-16 64-22 92-20M-84 6c38-18 72-24 104-20M-54 44c36-14 68-18 96-12"/>
+    </g>
+    <g fill="#B77C3F" opacity=".35"><ellipse cx="-58" cy="-54" rx="15" ry="5"/><ellipse cx="54" cy="34" rx="18" ry="5"/><ellipse cx="88" cy="-30" rx="12" ry="4"/></g>
+  </g>
+
+  <!-- 面包片 -->
+  <g transform="translate(184 456) rotate(-12)">
+    <path d="M-70 18c-6-30 20-50 58-50 38 0 64 20 58 50-4 24-26 40-58 40-32 0-54-16-58-40z" fill="#C98A49"/>
+    <path d="M-58 16c-4-22 16-38 46-38s50 16 46 38c-2 18-20 30-46 30s-44-12-46-30z" fill="url(#crumb)"/>
+    <g fill="#B57A3E" opacity=".4"><circle cx="-16" cy="8" r="4"/><circle cx="18" cy="-4" r="3"/><circle cx="28" cy="16" r="4"/></g>
+  </g>
+
+  <!-- 黄油 -->
+  <g transform="translate(620 454) rotate(8)">
+    <path d="M-58 4l56-34 58 20-56 34z" fill="#F2CB74"/>
+    <path d="M-58 4l0 26 58 22 56-34V-10l-56 34z" fill="#D8A94D"/>
+    <path d="M-58 4l56 22 58-32-56-24z" fill="#FBE3A4" opacity=".8"/>
+  </g>
+  <rect width="800" height="600" filter="url(#grain)" opacity=".11" style="mix-blend-mode:soft-light"/>
+</svg>

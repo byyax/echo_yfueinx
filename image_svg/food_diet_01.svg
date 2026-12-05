@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">一份减脂餐</title>
+  <desc id="desc">俯视的木桌面，斜铺着浅色桌布，盘子里摆着鸡胸肉、糙米、鸡蛋、烤土豆、西兰花和小番茄。</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F4EAD7"/>
+      <stop offset="1" stop-color="#E3D1B7"/>
+    </linearGradient>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8A6246"/>
+      <stop offset="1" stop-color="#5E3F2B"/>
+    </linearGradient>
+    <radialGradient id="plate" cx="45%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".75" stop-color="#F4EFE4"/>
+      <stop offset="1" stop-color="#D9CEB8"/>
+    </radialGradient>
+    <linearGradient id="chicken" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E8B56E"/>
+      <stop offset="1" stop-color="#C98A45"/>
+    </linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".14"/></feComponentTransfer>
+    </filter>
+  </defs>
+
+  <!-- 俯视：只看到整块木桌面 -->
+  <rect width="800" height="600" fill="url(#table)"/>
+  <g stroke="#4A3021" stroke-width="2" opacity=".3">
+    <path d="M0 80H800M0 170H800M0 260H800M0 350H800M0 440H800M0 530H800"/>
+    <path d="M70 0L20 600M210 0L180 600M360 0L350 600M520 0L530 600M680 0L700 600M790 0L820 600"/>
+  </g>
+
+  <!-- 斜着铺的桌布 -->
+  <g transform="rotate(-13 400 320)">
+    <rect x="100" y="116" width="610" height="420" rx="12" fill="#F2E8D6"/>
+    <g stroke="#C9D6BE" stroke-width="14" opacity=".35">
+      <path d="M100 166H710M100 236H710M100 306H710M100 376H710M100 446H710"/>
+    </g>
+    <g stroke="#E4B7A3" stroke-width="2" opacity=".35">
+      <path d="M160 116V536M250 116V536M340 116V536M430 116V536M520 116V536M610 116V536"/>
+    </g>
+    <rect x="100" y="116" width="610" height="420" rx="12" fill="none" stroke="#D9CBB6" stroke-width="3" opacity=".6"/>
+  </g>
+
+  <!-- 餐巾和放大的叉子 -->
+  <path d="M40 330h180l-20 220H20z" fill="#E8DFC8" opacity=".92"/>
+  <g transform="translate(150 430) scale(1.32) translate(-150 -430) rotate(-8 150 430)">
+    <rect x="144" y="330" width="10" height="180" rx="5" fill="#B9BFC4"/>
+    <path d="M139 300h3v24h3v-24h3v24h3v-24h3v30c0 8-4 13-9 13s-9-5-9-13z" fill="#C8CDD0"/>
+  </g>
+
+  <!-- 盘子 -->
+  <ellipse cx="430" cy="336" rx="290" ry="212" fill="#8C7A65" opacity=".2" filter="url(#soft)"/>
+  <ellipse cx="430" cy="326" rx="290" ry="212" fill="url(#plate)"/>
+  <ellipse cx="430" cy="326" rx="248" ry="176" fill="none" stroke="#E2D8C8" stroke-width="3"/>
+  <ellipse cx="430" cy="326" rx="230" ry="160" fill="#FBF7EE"/>
+
+  <!-- 鸡胸肉 -->
+  <g transform="translate(530 230) scale(1.16) translate(-530 -230)">
+    <path d="M482 172c50-8 94 18 100 54 6 34-30 60-78 60-42 0-76-22-74-54 2-30 22-54 52-60z" fill="url(#chicken)"/>
+    <g stroke="#A8662E" stroke-width="5" stroke-linecap="round" opacity=".65">
+      <path d="M458 198l70 44M476 184l58 36M498 176l46 30"/>
+    </g>
+    <path d="M494 180c28-4 54 6 70 24" fill="none" stroke="#F2D3A2" stroke-width="4" opacity=".6" stroke-linecap="round"/>
+  </g>
+
+  <!-- 糙米 -->
+  <g transform="translate(548 420) scale(1.15) translate(-548 -420)">
+    <path d="M470 382c54-22 108-12 124 22 14 32-20 64-74 70-54 6-96-16-98-48-2-20 20-36 48-44z" fill="#B98F68"/>
+    <g fill="#D9B88C" opacity=".85">
+      <ellipse cx="486" cy="390" rx="7" ry="3"/><ellipse cx="506" cy="384" rx="7" ry="3"/><ellipse cx="528" cy="390" rx="7" ry="3"/>
+      <ellipse cx="548" cy="400" rx="7" ry="3"/><ellipse cx="568" cy="410" rx="7" ry="3"/><ellipse cx="520" cy="416" rx="7" ry="3"/>
+      <ellipse cx="498" cy="420" rx="7" ry="3"/><ellipse cx="544" cy="430" rx="7" ry="3"/><ellipse cx="570" cy="438" rx="7" ry="3"/>
+    </g>
+    <g fill="#8A6246" opacity=".4">
+      <ellipse cx="512" cy="406" rx="5" ry="2"/><ellipse cx="556" cy="418" rx="5" ry="2"/><ellipse cx="530" cy="442" rx="5" ry="2"/>
+    </g>
+  </g>
+
+  <!-- 鸡蛋 -->
+  <g>
+    <ellipse cx="300" cy="210" rx="62" ry="44" fill="#F7F1E4"/>
+    <ellipse cx="300" cy="210" rx="62" ry="44" fill="none" stroke="#D9CBB6" stroke-width="3"/>
+    <circle cx="300" cy="210" r="24" fill="#F2AE35"/>
+    <circle cx="292" cy="202" r="8" fill="#FFD174" opacity=".9"/>
+    <ellipse cx="390" cy="238" rx="58" ry="40" fill="#F7F1E4"/>
+    <ellipse cx="390" cy="238" rx="58" ry="40" fill="none" stroke="#D9CBB6" stroke-width="3"/>
+    <circle cx="390" cy="238" r="21" fill="#F2AE35"/>
+    <circle cx="383" cy="231" r="7" fill="#FFD174" opacity=".9"/>
+  </g>
+
+  <!-- 烤土豆 -->
+  <g transform="translate(280 410) scale(1.2) translate(-280 -410)">
+    <path d="M226 382c22-24 62-26 84-4 20 20 12 50-16 62-28 12-62 0-72-24-6-14-2-24 4-34z" fill="#D9A94E"/>
+    <g fill="#B9822F">
+      <path d="M240 386c12-10 26-12 38-6l-6 22c-10-4-20-2-28 4z"/>
+      <path d="M280 398c10-8 22-8 30-2l-6 18c-8-2-16 0-22 4z"/>
+      <path d="M250 414c10-8 22-8 30-2l-4 16c-8-2-16 0-22 4z" fill="#C98A45"/>
+    </g>
+    <g fill="#F2D3A2" opacity=".6">
+      <circle cx="258" cy="390" r="3"/><circle cx="292" cy="408" r="3"/><circle cx="266" cy="426" r="2.5"/>
+    </g>
+  </g>
+
+  <!-- 西兰花 -->
+  <g fill="#5E8B50" transform="translate(405 345) scale(1.2) translate(-405 -345)">
+    <circle cx="372" cy="340" r="28"/><circle cx="412" cy="326" r="24"/><circle cx="436" cy="352" r="26"/>
+    <circle cx="390" cy="368" r="22"/>
+    <g fill="#7FA866">
+      <circle cx="372" cy="340" r="15"/><circle cx="412" cy="326" r="13"/><circle cx="436" cy="352" r="14"/><circle cx="390" cy="368" r="12"/>
+    </g>
+    <g stroke="#3F6638" stroke-width="3" opacity=".6">
+      <path d="M360 366l-14 20M404 346l-8 22M430 374l6 20"/>
+    </g>
+  </g>
+
+  <!-- 小番茄和芝麻菜 -->
+  <g transform="translate(330 320) scale(1.16) translate(-330 -320)">
+    <circle cx="330" cy="280" r="15" fill="#D8503E"/>
+    <circle cx="356" cy="298" r="12" fill="#C84434"/>
+    <path d="M330 265l4-7M330 265l-5-5M356 286l3-5M356 286l-4-4" stroke="#5E8B50" stroke-width="3" stroke-linecap="round"/>
+    <path d="M278 330c-16-18 8-34 22-18 6-18 30-12 29 8-10 12-36 16-51 10z" fill="#4D7145"/>
+    <path d="M296 350c-12-14 6-26 17-14 4-14 24-9 23 6-8 9-28 12-40 8z" fill="#5E8B50"/>
+  </g>
+
+  <!-- 调料和光 -->
+  <g fill="#5A3A26" opacity=".65">
+    <circle cx="350" cy="252" r="2"/><circle cx="368" cy="264" r="2"/><circle cx="336" cy="266" r="2"/><circle cx="466" cy="330" r="2"/>
+  </g>
+  <rect width="800" height="600" filter="url(#grain)" opacity=".14" style="mix-blend-mode:soft-light"/>
+  <rect width="800" height="600" fill="#3A2416" opacity=".05"/>
+</svg>

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">汉堡薯条和可乐</title>
+  <desc id="desc">木桌上一份汉堡套餐：汉堡、薯条和一杯可乐，旁边有番茄酱。</desc>
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#CDA272"/><stop offset="1" stop-color="#9B6E45"/></linearGradient>
+    <linearGradient id="bun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8B466"/><stop offset="1" stop-color="#B87832"/></linearGradient>
+    <linearGradient id="cola" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5F2E22"/><stop offset="1" stop-color="#2E1510"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#table)"/>
+  <g stroke="#7A4D2D" stroke-width="3" opacity=".2"><path d="M0 120h800M0 270h800M0 420h800M0 550h800"/></g>
+  <ellipse cx="390" cy="485" rx="300" ry="36" fill="#4C2E1A" opacity=".25" filter="url(#soft)"/>
+
+  <!-- 汉堡 -->
+  <g transform="translate(340 360)">
+    <path d="M-146 32c0-82 66-132 146-132 82 0 146 50 146 132z" fill="url(#bun)"/>
+    <g fill="#F2D49B" opacity=".65"><circle cx="-78" cy="-48" r="5"/><circle cx="-28" cy="-76" r="4"/><circle cx="36" cy="-62" r="5"/><circle cx="84" cy="-28" r="4"/></g>
+    <path d="M-150 34h300v20q0 18-18 18h-264q-18 0-18-18z" fill="#6FA34F"/>
+    <path d="M-146 66h292v24q0 16-16 16h-260q-16 0-16-16z" fill="#8E4D2A"/>
+    <path d="M-148 98h296v22q0 14-14 14h-268q-14 0-14-14z" fill="#E3B34F"/>
+    <path d="M-146 126h292v18q0 16-16 16h-260q-16 0-16-16z" fill="url(#bun)"/>
+    <path d="M-132 152h264" stroke="#9A642F" stroke-width="6" opacity=".5"/>
+    <path d="M-118 44c42-10 78-8 112 4" fill="none" stroke="#F5DDB0" stroke-width="6" opacity=".45"/>
+  </g>
+
+  <!-- 薯条 -->
+  <g transform="translate(568 380)">
+    <path d="M-66-12h132l-12 146q-2 20-22 20h-64q-20 0-22-20z" fill="#D94F3F"/>
+    <path d="M-54 10h108l-8 112q-1 10-11 10h-70q-10 0-11-10z" fill="#F16A52"/>
+    <g fill="#F2C34D">
+      <rect x="-52" y="-82" width="16" height="92" rx="4" transform="rotate(-7 -44 -36)"/>
+      <rect x="-30" y="-102" width="16" height="112" rx="4" transform="rotate(-3 -22 -46)"/>
+      <rect x="-7" y="-92" width="16" height="102" rx="4" transform="rotate(2 1 -41)"/>
+      <rect x="17" y="-108" width="16" height="118" rx="4" transform="rotate(6 25 -49)"/>
+      <rect x="40" y="-86" width="16" height="96" rx="4" transform="rotate(10 48 -38)"/>
+    </g>
+    <g fill="#FFD978" opacity=".65"><rect x="-46" y="-72" width="5" height="76" rx="2"/><rect x="-24" y="-92" width="5" height="96" rx="2"/><rect x="23" y="-98" width="5" height="100" rx="2"/></g>
+  </g>
+
+  <!-- 可乐 -->
+  <g transform="translate(170 354)">
+    <ellipse cx="0" cy="126" rx="58" ry="14" fill="#4C2E1A" opacity=".28" filter="url(#soft)"/>
+    <path d="M-54-54h108l-10 160q-2 14-16 14h-56q-14 0-16-14z" fill="#D8D0C2"/>
+    <path d="M-44-18h88l-7 112q-1 10-11 10h-52q-10 0-11-10z" fill="url(#cola)"/>
+    <ellipse cx="0" cy="-54" rx="54" ry="14" fill="#EEE8DC"/>
+    <ellipse cx="0" cy="-54" rx="45" ry="9" fill="#3B1A13"/>
+    <path d="M20-60l12-90" stroke="#F2EADF" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-40-38h16" stroke="#FFFFFF" stroke-width="5" opacity=".55"/>
+  </g>
+
+  <!-- 番茄酱 -->
+  <g transform="translate(612 492) rotate(-8)">
+    <path d="M-32 0h74l-10 34h-54z" fill="#C94739"/>
+    <rect x="30" y="4" width="28" height="24" rx="6" fill="#F7F1E7"/>
+    <path d="M-22 10h54" stroke="#F3B3A8" stroke-width="4" opacity=".55"/>
+  </g>
+
+  <rect width="800" height="600" filter="url(#grain)" opacity=".11" style="mix-blend-mode:soft-light"/>
+</svg>

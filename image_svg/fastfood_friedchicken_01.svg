@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-labelledby="title desc">
+  <title id="title">炸鸡和饮料</title>
+  <desc id="desc">桌上的炸鸡桶和几块炸鸡，旁边放着一杯饮料和纸巾。</desc>
+  <defs>
+    <linearGradient id="table" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C99B6C"/><stop offset="1" stop-color="#946740"/></linearGradient>
+    <linearGradient id="bucket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E35E4C"/><stop offset="1" stop-color="#B5372C"/></linearGradient>
+    <radialGradient id="chicken" cx="35%" cy="25%" r="75%"><stop offset="0" stop-color="#F1B45C"/><stop offset=".6" stop-color="#CB7C32"/><stop offset="1" stop-color="#8E4D20"/></radialGradient>
+    <linearGradient id="drink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9DFC9"/><stop offset="1" stop-color="#C7B79D"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="12"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope=".12"/></feComponentTransfer></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#table)"/>
+  <g stroke="#784B2C" stroke-width="3" opacity=".2"><path d="M0 120h800M0 270h800M0 420h800M0 550h800"/></g>
+  <ellipse cx="380" cy="494" rx="310" ry="38" fill="#4C2E1A" opacity=".25" filter="url(#soft)"/>
+
+  <!-- 炸鸡桶 -->
+  <g transform="translate(388 342)">
+    <path d="M-126-54h252l-28 190q-4 24-30 24h-136q-26 0-30-24z" fill="url(#bucket)"/>
+    <ellipse cx="0" cy="-54" rx="126" ry="28" fill="#F0806B"/>
+    <ellipse cx="0" cy="-54" rx="108" ry="20" fill="#9C2A22"/>
+    <path d="M-104 32h208" stroke="#F6B0A2" stroke-width="5" opacity=".35"/>
+    <path d="M-92 76h184" stroke="#8E201A" stroke-width="5" opacity=".3"/>
+    <g fill="#F7D8A2" opacity=".45"><path d="M-78 12l18-8 14 10-8 18-20-2zM40 70l18-6 14 10-10 18-18-4z"/></g>
+    <g transform="translate(-6 -76)">
+      <ellipse cx="-52" cy="0" rx="54" ry="34" fill="url(#chicken)"/>
+      <ellipse cx="36" cy="-8" rx="58" ry="36" fill="url(#chicken)"/>
+      <ellipse cx="-8" cy="-34" rx="48" ry="30" fill="url(#chicken)"/>
+      <g fill="#F5C27A" opacity=".55"><circle cx="-70" cy="-8" r="4"/><circle cx="26" cy="-22" r="5"/><circle cx="-2" cy="8" r="4"/><circle cx="58" cy="6" r="4"/></g>
+    </g>
+  </g>
+
+  <!-- 散落的炸鸡 -->
+  <g transform="translate(608 444) rotate(-8)">
+    <ellipse cx="0" cy="0" rx="62" ry="38" fill="url(#chicken)"/>
+    <path d="M-38 -16c18-16 44-18 62-4" fill="none" stroke="#F5C27A" stroke-width="6" opacity=".55"/>
+    <g fill="#F8D79A" opacity=".6"><circle cx="-18" cy="10" r="4"/><circle cx="18" cy="-8" r="3"/><circle cx="32" cy="14" r="4"/></g>
+  </g>
+
+  <!-- 饮料 -->
+  <g transform="translate(178 360)">
+    <ellipse cx="0" cy="126" rx="52" ry="13" fill="#4C2E1A" opacity=".28" filter="url(#soft)"/>
+    <path d="M-48-58h96l-9 164q-2 12-14 12h-50q-12 0-14-12z" fill="url(#drink)"/>
+    <path d="M-38-18h76l-6 112q-1 9-9 9h-46q-8 0-9-9z" fill="#DCA35E"/>
+    <ellipse cx="0" cy="-58" rx="48" ry="12" fill="#F4EEE2"/>
+    <ellipse cx="0" cy="-58" rx="39" ry="8" fill="#B9783B"/>
+    <path d="M18-64l10-86" stroke="#F5EEE3" stroke-width="8" stroke-linecap="round"/>
+    <path d="M-36-40h14" stroke="#FFFFFF" stroke-width="5" opacity=".55"/>
+  </g>
+
+  <!-- 纸巾 -->
+  <g transform="translate(654 514) rotate(10)">
+    <rect x="-46" y="-28" width="92" height="56" rx="5" fill="#F4EDE1"/>
+    <path d="M-46 0h92" stroke="#D9CCBA" stroke-width="2" opacity=".7"/>
+  </g>
+
+  <rect width="800" height="600" filter="url(#grain)" opacity=".11" style="mix-blend-mode:soft-light"/>
+</svg>
