@@ -2090,14 +2090,17 @@ function calendarEnsureDay(key) {
     if (future) {
       // 未来的天气不可提前知道，顺手清掉旧版本提前写进去的天气。
       if (day.weather) { day.weather = null; calendarSave(); }
-    } else if (!day.weather) {
+    } else if (!day.weather || !day.weather.label) {
       day.weather = calendarSimulateWeather(calendarParseKey(k));
+      calendarSave();
     }
     if (!day.me) day.me = { mood: '', label: '', emoji: '', note: '' };
     if (!future && (!day.him || !(day.him.mood || day.him.label || day.him.emoji))) {
-      // 老数据可能把“他的心情”留成了空对象；今天/过去的日子补一次，并在 0~10 分钟内记录。
-      if (!day.him) day.him = calendarEmptyHim();
-      calendarScheduleHisMood(k, day);
+      // 每日首次进入就要有他的心情、天气和一句话，不能等 0~10 分钟。
+      const his = calendarRandomMood();
+      day.him = { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true };
+      delete day.hisMoodDue;
+      calendarSave();
     } else if (future && day.him.auto) {
       // 修掉旧版本可能提前写进未来日期的“他的心情”。
       day.him = calendarEmptyHim();
@@ -2676,6 +2679,7 @@ function memoryBookOpenNoteForm(entry) {
 }
 
 let memoryBookSheetIndex = -1;
+let memoryBookReturnPage = 'pageCalendar';
 
 function memoryBookSheets() {
   memoryUpgradeAnniversaryPages();
@@ -2999,7 +3003,8 @@ function memoryBookGo(delta) {
   memoryBookAnimateTo(next, delta > 0 ? 1 : -1);
 }
 
-function openMemoryBook() {
+function openMemoryBook(returnPage) {
+  memoryBookReturnPage = (returnPage === 'pageManager' || returnPage === 'pageChat') ? returnPage : 'pageCalendar';
   memoryEditingNoteId = null;
   memoryTrashPurge();
   const sheets = memoryBookSheets();
@@ -3044,7 +3049,7 @@ function memoryBookClose() {
   if (typeof memoryInlineCommit === 'function') memoryInlineCommit();
   memorySaveLastSheet();
   memoryEditingNoteId = null;
-  switchPage('pageCalendar');
+  switchPage(memoryBookReturnPage || 'pageCalendar');
 }
 
 function memoryBookToday() {

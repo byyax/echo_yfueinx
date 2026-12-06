@@ -375,11 +375,24 @@ function chatMultiClearHighlight() {
   document.querySelectorAll('.row.multi-selected').forEach(el => el.classList.remove('multi-selected'));
 }
 
+function chatMultiTopVisibleRow() {
+  if (!chatEl) return null;
+  const box = chatEl.getBoundingClientRect();
+  const rows = chatEl.querySelectorAll('.row');
+  for (const row of rows) {
+    const rect = row.getBoundingClientRect();
+    if (rect.bottom > box.top + 1 && rect.top < box.bottom) return { row, top: rect.top };
+  }
+  return null;
+}
+
 function chatMultiStart(ctx) {
   if (!ctx) return;
   if (typeof hideBubbleMenu === 'function') hideBubbleMenu();
-  // 进入多选时布局会变化（输入栏隐藏、行距变大），保持当前位置，不要跳回旧消息。
+  // 进入多选会改变行高。只记住 scrollTop 不够：上面每一行变高一点，累计起来就会跳回旧消息。
+  // 改成记住屏幕上第一条可见消息的位置，布局变化后再把它放回原处。
   const keepScroll = chatEl ? chatEl.scrollTop : 0;
+  const anchor = chatMultiTopVisibleRow();
   chatMultiActive = true;
   chatMultiSelected.clear();
   chatMultiClearHighlight();
@@ -392,9 +405,17 @@ function chatMultiStart(ctx) {
   }
   chatMultiUpdateBar();
   if (chatEl) {
+    const restore = () => {
+      if (anchor && anchor.row && anchor.row.isConnected) {
+        const delta = anchor.row.getBoundingClientRect().top - anchor.top;
+        if (Math.abs(delta) > 0.5) chatEl.scrollTop += delta;
+      } else {
+        chatEl.scrollTop = keepScroll;
+      }
+    };
     requestAnimationFrame(() => {
-      chatEl.scrollTop = keepScroll;
-      requestAnimationFrame(() => { chatEl.scrollTop = keepScroll; });
+      restore();
+      requestAnimationFrame(restore);
     });
   }
 }
@@ -1188,6 +1209,9 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       label.textContent = content.val || '';
       bodyDiv.appendChild(icon);
       bodyDiv.appendChild(label);
+    } else if (type === 'memorybox') {
+      bubble.classList.add('memorybox-bubble');
+      if (typeof memoryBoxRenderInto === 'function') memoryBoxRenderInto(bodyDiv, content);
     } else if (type === 'location' || type === 'redpacket' || type === 'transfer' || type === 'gift' || type === 'interact' || type === 'musicshare' || type === 'musicinvite' || type === 'choice' || type === 'gameinvite') {
       bubble.classList.add('special-card');
       if (content.isOpened) bubble.classList.add('opened');
@@ -1721,12 +1745,19 @@ function countMyMessageStreak() {
 
 function showTypingIndicator(labelText, thinkingMode) {
   if(!chatEl) return;
+  const isThinkingLabel = text => /思考/.test(String(text || ''));
   const existing = document.getElementById('typingIndicator');
   if (existing) {
     const labelEl = existing.querySelector('.typing-label');
+    const nextThinking = !!thinkingMode || isThinkingLabel(labelText);
+    const currentThinking = existing.dataset.typingMode === 'thinking' ||
+      isThinkingLabel(labelEl && labelEl.textContent);
+    // 已经在“正在输入中”时，不要让另一条选择回复把它改成“思考中”。
+    if (nextThinking && !currentThinking) return;
     if (labelEl) {
-      labelEl.textContent = labelText || (thinkingMode ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入中`);
+      labelEl.textContent = labelText || (nextThinking ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入中`);
     }
+    existing.dataset.typingMode = nextThinking ? 'thinking' : 'typing';
     return;
   }
   const row = document.createElement('div');
@@ -1746,6 +1777,7 @@ function showTypingIndicator(labelText, thinkingMode) {
   const bubble = document.createElement('div'); bubble.className = 'bubble typing-bubble';
   const defaultLabel = thinkingMode ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入中`;
   const label = document.createElement('span'); label.className = 'typing-label'; label.textContent = labelText || defaultLabel;
+  row.dataset.typingMode = (thinkingMode || isThinkingLabel(labelText)) ? 'thinking' : 'typing';
   bubble.appendChild(label);
   for (let i = 0; i < 3; i++) { const d = document.createElement('span'); d.className = 'typing-dot'; bubble.appendChild(d); }
   wrap.appendChild(bubble); row.appendChild(avatar); row.appendChild(wrap);
@@ -2323,7 +2355,7 @@ function simulateReplyWithDelay() {
     setTimeout(markMyMessagesRead, Math.max(0, typingAt - 500));
   }
   if (delay > 2000 && typingOn) {
-    setTimeout(() => showTypingIndicator(null, !!(plan && plan.kind === 'choice')), Math.min(1000, delay / 2));
+    setTimeout(() => showTypingIndicator(null, false), Math.min(1000, delay / 2));
     setTimeout(() => {
       if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
       if (plan && plan.kind === 'text') {
@@ -2464,7 +2496,7 @@ function runProactiveReplyBatch() {
     }, 360);
   }
   if (typingOn && delay > 2000) {
-    setTimeout(() => showTypingIndicator(null, !!(plan && plan.kind === 'choice')), Math.min(1000, delay / 2));
+    setTimeout(() => showTypingIndicator(null, false), Math.min(1000, delay / 2));
   }
   setTimeout(() => {
     if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }

@@ -231,6 +231,16 @@ if (clearCalendarBtn) {
   };
 }
 
+const clearWalletBtn = document.getElementById('clearWalletBtn');
+if (clearWalletBtn) {
+  clearWalletBtn.onclick = () => {
+    showConfirm('清空钱包账单', '确定清空钱包账单吗？聊天里的红包/转账/礼物消息会保留，只清空钱包里的记录。', () => {
+      if (typeof walletClearLedger === 'function') walletClearLedger();
+      showToast('钱包账单已清空');
+    });
+  };
+}
+
 document.getElementById('clearHistoryBtn').onclick = () => {
   showConfirm('清空记录', '⚠️ 警告：确定清空所有聊天记录吗？此操作不可逆！', async () => {
     chatHistory = [];
@@ -360,6 +370,7 @@ function performExport(type) {
       favorites: favoritesForExport, letters: lettersForExport, calendar: calendarForExport,
       calendarState: calendarStateForExport,
       customDecor: customDecorForExport,
+      wallet: (typeof walletExportData === 'function') ? walletExportData() : [],
       moodDaily: (typeof exportMoodDaily === 'function') ? exportMoodDaily() : {},
       theme: currentThemeName(), lyrics: collectCustomLyrics()
     };
@@ -415,6 +426,9 @@ function performExport(type) {
       memoryBook: (typeof exportMemoryBook === 'function') ? strip(exportMemoryBook()) : { memories: [], trash: [] }
     };
     filename = '回忆录.json';
+  } else if (type === 'wallet') {
+    data = { wallet: (typeof walletExportData === 'function') ? walletExportData() : [] };
+    filename = '钱包账单.json';
   }
 
   if (currentDataMode === 'file') {
@@ -543,6 +557,7 @@ function processImportedData(data) {
   if (data.calendar) parsedItems.push('日历');
   if (data.calendarState) parsedItems.push('日历状态');
   if (data.memoryBook) parsedItems.push('回忆录');
+  if (data.wallet) parsedItems.push('钱包账单');
   if (data.customDecor) parsedItems.push('装饰素材');
   if (data.moodDaily) parsedItems.push('情绪池');
   if (data.theme) parsedItems.push('主题');
@@ -563,6 +578,7 @@ function processImportedData(data) {
     if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
     if (data.calendarState && typeof importCalendarLocalState === 'function') importCalendarLocalState(data.calendarState);
     if (data.memoryBook && typeof importMemoryBook === 'function') importMemoryBook(data.memoryBook);
+    if (data.wallet && typeof walletImportData === 'function') walletImportData(data.wallet);
     if (data.customDecor && typeof importCustomDecorAssets === 'function') importCustomDecorAssets(data.customDecor);
     if (data.moodDaily && typeof importMoodDaily === 'function') importMoodDaily(data.moodDaily);
     if (data.theme) applyImportedTheme(data.theme);
@@ -613,6 +629,8 @@ function processImportedData(data) {
     if (data.moodDaily && typeof importMoodDaily === 'function') importMoodDaily(data.moodDaily);
   } else if (currentImportType === 'memory') {
     if (data.memoryBook && typeof importMemoryBook === 'function') importMemoryBook(data.memoryBook);
+  } else if (currentImportType === 'wallet') {
+    if (data.wallet && typeof walletImportData === 'function') walletImportData(data.wallet);
   }
 
   // 只有真正导入了聊天记录时才替换 IndexedDB 里的历史；

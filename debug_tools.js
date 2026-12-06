@@ -62,6 +62,8 @@
       ['echoDebug.anniversaryQuote("open")', '发送纪念日开场引用并展示贺卡；传 "late" 发送 23 点后的收尾引用'],
       ['echoDebug.multiSelect(5)', '从最近消息进入多选，默认选最近 5 条'],
       ['echoDebug.memoryBook()', '打开回忆录测试收藏效果'],
+      ['echoDebug.memoryBox()', '立刻让他发一张未拆的回忆盲盒'],
+      ['echoDebug.memoryBoxReset()', '清除回忆盲盒冷却和已抽记录'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
       ['echoDebug.clearHisMoodToday()', '清空今天他的心情，方便测试“提醒他记录”按钮'],
       ['echoDebug.myMoodReminder()', '清空今天我的心情，并让他立刻发来“记录心情”的引用提醒'],
@@ -870,6 +872,18 @@
     if (typeof refreshMoodQuoteCards === 'function') refreshMoodQuoteCards(key);
     if (typeof sendMyMoodReminderChat === 'function') sendMyMoodReminderChat(key);
     return '已清空今天我的心情，并让他发来引用提醒';
+  };
+
+  E.memoryBox = function () {
+    if (typeof maybeSendMemoryBox !== 'function') return '回忆盲盒模块不可用';
+    const ok = maybeSendMemoryBox(true);
+    return ok ? '已发送回忆盲盒' : '没有可抽取的旧内容';
+  };
+
+  E.memoryBoxReset = function () {
+    if (typeof memoryBoxReset !== 'function') return '回忆盲盒模块不可用';
+    memoryBoxReset();
+    return '已清除回忆盲盒冷却和已抽记录';
   };
 
   window.echoDebug = E;

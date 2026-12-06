@@ -359,6 +359,12 @@ if (themeToggleBtn) {
 const openManagerBtn = document.getElementById('openManagerBtn'); if(openManagerBtn) openManagerBtn.onclick = () => switchPage('pageManager');
 const backFromManager = document.getElementById('backFromManager'); if(backFromManager) backFromManager.onclick = () => switchPage('pageChat');
 
+// 回忆录
+const menuMemory = document.getElementById('menuMemory');
+if (menuMemory) menuMemory.onclick = () => {
+  if (typeof openMemoryBook === 'function') openMemoryBook('pageManager');
+};
+
 // 音乐管理
 const menuMusic = document.getElementById('menuMusic');
 if (menuMusic) menuMusic.onclick = () => {

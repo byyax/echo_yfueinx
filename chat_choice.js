@@ -147,7 +147,7 @@ function scheduleChoiceReply(time, delay) {
     const think = () => {
       showTypingIndicator('思考中…');
       setTimeout(() => {
-        hideTypingIndicator();
+        if (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) hideTypingIndicator();
         const opts = (msg.content.options || []).slice();
         if (!opts.length) return;
         const want = Math.min(Math.max(1, msg.content.pickCount || 1), opts.length);

@@ -6,7 +6,7 @@ function walletNumber(value) {
   return Number.isFinite(n) ? n : 0;
 }
 
-function walletMoneyEntries() {
+function walletDerivedEntries() {
   const rows = [];
   (Array.isArray(chatHistory) ? chatHistory : []).forEach((m, index) => {
     if (!m || (m.type !== 'gift' && m.type !== 'redpacket' && m.type !== 'transfer')) return;
@@ -31,6 +31,69 @@ function walletMoneyEntries() {
   });
   rows.sort((a, b) => b.time - a.time);
   return rows;
+}
+
+const WALLET_IMPORTED_KEY = 'echo_wallet_imported';
+const WALLET_CLEAR_KEY = 'echo_wallet_clear_before';
+
+function walletImportedEntries() {
+  try {
+    const list = JSON.parse(localStorage.getItem(WALLET_IMPORTED_KEY) || '[]');
+    if (!Array.isArray(list)) return [];
+    return list.map((item, index) => {
+      const type = ['gift', 'redpacket', 'transfer'].includes(item.type) ? item.type : 'gift';
+      const income = item.income !== false;
+      const amount = walletNumber(item.amount);
+      return {
+        key: String(item.key || ('imported_' + index)),
+        time: Number(item.time) || 0,
+        type,
+        typeLabel: type === 'gift' ? '礼物' : (type === 'redpacket' ? '红包' : '转账'),
+        icon: type === 'gift' ? '🎁' : (type === 'redpacket' ? '🧧' : '💸'),
+        name: String(item.name || (type === 'gift' ? '礼物' : (type === 'redpacket' ? '红包' : '转账'))),
+        amount,
+        income,
+        pending: !!item.pending && income
+      };
+    });
+  } catch (e) { return []; }
+}
+
+function walletClearBefore() {
+  try { return Number(localStorage.getItem(WALLET_CLEAR_KEY)) || 0; } catch (e) { return 0; }
+}
+
+function walletMoneyEntries() {
+  const cutoff = walletClearBefore();
+  const merged = new Map();
+  walletDerivedEntries().forEach(item => {
+    if (item.time > cutoff) merged.set(item.key, item);
+  });
+  walletImportedEntries().forEach(item => {
+    if (!merged.has(item.key)) merged.set(item.key, item);
+  });
+  return [...merged.values()].sort((a, b) => b.time - a.time);
+}
+
+function walletExportData() {
+  return walletMoneyEntries().map(item => ({
+    key: item.key, time: item.time, type: item.type, name: item.name,
+    amount: item.amount, income: item.income, pending: item.pending
+  }));
+}
+
+function walletImportData(list) {
+  if (!Array.isArray(list)) return;
+  try { localStorage.setItem(WALLET_IMPORTED_KEY, JSON.stringify(list)); } catch (e) {}
+  walletRender();
+}
+
+function walletClearLedger() {
+  try {
+    localStorage.setItem(WALLET_CLEAR_KEY, String(Date.now()));
+    localStorage.removeItem(WALLET_IMPORTED_KEY);
+  } catch (e) {}
+  walletRender();
 }
 
 function walletMoneyText(amount, dashZero) {

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261206bi">
+    <link rel="stylesheet" href="style.css?v=20261206bt">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -383,8 +383,8 @@
             <h4>聊天</h4>
             <div class="manager-grid-inner">
               <div class="manager-card" id="menuSettings"><div class="icon">⚙️</div><span>聊天设置</span></div>
-              <div class="manager-card" id="menuCards"><div class="icon">📇</div><span>自定义回复</span></div>
               <div class="manager-card" id="menuHistory"><div class="icon">💬</div><span>聊天记录</span></div>
+              <div class="manager-card" id="menuCards"><div class="icon">📇</div><span>自定义回复</span></div>
               <div class="manager-card" id="menuFavorites"><div class="icon">⭐</div><span>书签整理</span></div>
             </div>
           </section>
@@ -392,8 +392,9 @@
           <section class="manager-section">
             <h4>记录与休闲</h4>
             <div class="manager-grid-inner">
-              <div class="manager-card" id="menuCalendar"><div class="icon">📅</div><span>心情日历</span></div>
               <div class="manager-card" id="menuLetters"><div class="icon">✉️</div><span>收信存笺</span></div>
+              <div class="manager-card" id="menuCalendar"><div class="icon">📅</div><span>心情日历</span></div>
+              <div class="manager-card wide" id="menuMemory"><div class="icon">📔</div><span>回忆载笔</span></div>
               <div class="manager-card wide" id="menuMusic"><div class="icon">🎵</div><span>音乐管理</span></div>
             </div>
           </section>
@@ -921,13 +922,21 @@
                 <button class="btn-small-outline" data-action="import" data-type="memory">导入</button>
               </div>
             </div>
+            <div class="setting-row">
+              <div style="display:flex; align-items:center; gap:10px;"><span style="font-size:18px;">💳</span><label>钱包账单</label></div>
+              <div style="display:flex; gap: 8px;">
+                <button class="btn-small-outline primary" data-action="export" data-type="wallet">导出</button>
+                <button class="btn-small-outline" data-action="import" data-type="wallet">导入</button>
+              </div>
+            </div>
           </div>
           <div class="setting-group">
             <div class="setting-row"><label>导出时带图片数据</label><label class='switch'><input type='checkbox' id='setExportMedia'><span class='knob'></span></label></div>
             <div class="setting-row clickable" id="clearMediaBtn" style="color:#e08a00;"><label>🧹 清理图片/语音</label><span>›</span></div>
             <div class="setting-row clickable" id="clearFavoritesBtn" style="color:#fa5151;"><label>🧹 清空收藏</label><span>›</span></div>
             <div class="setting-row clickable" id="clearLettersBtn" style="color:#fa5151;"><label>🧹 清空信箱</label><span>›</span></div>
-            <div class="setting-row clickable" id="clearCalendarBtn" style="color:#fa5151; border-bottom:none;"><label>🧹 清空日历 / 心情</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearCalendarBtn" style="color:#fa5151;"><label>🧹 清空日历 / 心情</label><span>›</span></div>
+            <div class="setting-row clickable" id="clearWalletBtn" style="color:#fa5151; border-bottom:none;"><label>🧹 清空钱包账单</label><span>›</span></div>
           </div>
           <div class="setting-group">
             <div class="setting-row clickable" id="clearHistoryBtn" style="color:#fa5151; border-bottom: none;"><label>🗑️ 清空聊天记录</label><span>›</span></div>
@@ -2427,49 +2436,50 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261206bi"></script>
-    <script src="decor_assets.js?v=20261206bi"></script>
-    <script src="data.js?v=20261206bi"></script>
-    <script src="version.js?v=20261206bi"></script>
-    <script src="favorites.js?v=20261206bi"></script>
-    <script src="letters.js?v=20261206bi"></script>
-    <script src="interact_result_replies.js?v=20261206bi"></script>
+    <script src="solar_time.js?v=20261206bt"></script>
+    <script src="decor_assets.js?v=20261206bt"></script>
+    <script src="data.js?v=20261206bt"></script>
+    <script src="version.js?v=20261206bt"></script>
+    <script src="favorites.js?v=20261206bt"></script>
+    <script src="memory_box.js?v=20261206bt"></script>
+    <script src="letters.js?v=20261206bt"></script>
+    <script src="interact_result_replies.js?v=20261206bt"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261206bi"></script>
-    <script src="chat_core.js?v=20261206bi"></script>
-    <script src="game_result_replies.js?v=20261206bi"></script>
-    <script src="chat_games.js?v=20261206bi"></script>
+    <script src="chat_images.js?v=20261206bt"></script>
+    <script src="chat_core.js?v=20261206bt"></script>
+    <script src="game_result_replies.js?v=20261206bt"></script>
+    <script src="chat_games.js?v=20261206bt"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261206bi"></script>
-    <script src="choice_pool.js?v=20261206bi"></script>
-    <script src="chat_choice_proactive.js?v=20261206bi"></script>
-    <script src="chat_call.js?v=20261206bi"></script>
+    <script src="chat_choice.js?v=20261206bt"></script>
+    <script src="choice_pool.js?v=20261206bt"></script>
+    <script src="chat_choice_proactive.js?v=20261206bt"></script>
+    <script src="chat_call.js?v=20261206bt"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261206bi"></script>
-    <script src="manage_settings.js?v=20261206bi"></script>
-    <script src="manage_history.js?v=20261206bi"></script>
-    <script src="manage_data.js?v=20261206bi"></script>
-    <script src="music_lyrics.js?v=20261206bi"></script>
-    <script src="share_songs.js?v=20261206bi"></script>
-    <script src="chat_music.js?v=20261206bi"></script>
+    <script src="manage_cards.js?v=20261206bt"></script>
+    <script src="manage_settings.js?v=20261206bt"></script>
+    <script src="manage_history.js?v=20261206bt"></script>
+    <script src="manage_data.js?v=20261206bt"></script>
+    <script src="music_lyrics.js?v=20261206bt"></script>
+    <script src="share_songs.js?v=20261206bt"></script>
+    <script src="chat_music.js?v=20261206bt"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261206bi"></script>
-    <script src="chat_mood.js?v=20261206bi"></script>
-    <script src="calendar.js?v=20261206bi"></script>
-    <script src="memory_store.js?v=20261206bi"></script>
-    <script src="memory_editor.js?v=20261206bi"></script>
-    <script src="photo_editor.js?v=20261206bi"></script>
-    <script src="signal_check.js?v=20261206bi"></script>
-    <script src="his_schedule.js?v=20261206bi"></script>
-    <script src="schedule_lines.js?v=20261206bi"></script>
-    <script src="shared_schedule.js?v=20261206bi"></script>
-    <script src="schedule_reminders.js?v=20261206bi"></script>
-    <script src="offline_absence.js?v=20261206bi"></script>
-    <script src="wallet.js?v=20261206bi"></script>
-    <script src="router.js?v=20261206bi"></script>
-    <script src="debug_tools.js?v=20261206bi"></script>
+    <script src="mood_pools.js?v=20261206bt"></script>
+    <script src="chat_mood.js?v=20261206bt"></script>
+    <script src="calendar.js?v=20261206bt"></script>
+    <script src="memory_store.js?v=20261206bt"></script>
+    <script src="memory_editor.js?v=20261206bt"></script>
+    <script src="photo_editor.js?v=20261206bt"></script>
+    <script src="signal_check.js?v=20261206bt"></script>
+    <script src="his_schedule.js?v=20261206bt"></script>
+    <script src="schedule_lines.js?v=20261206bt"></script>
+    <script src="shared_schedule.js?v=20261206bt"></script>
+    <script src="schedule_reminders.js?v=20261206bt"></script>
+    <script src="offline_absence.js?v=20261206bt"></script>
+    <script src="wallet.js?v=20261206bt"></script>
+    <script src="router.js?v=20261206bt"></script>
+    <script src="debug_tools.js?v=20261206bt"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>
