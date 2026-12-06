@@ -191,6 +191,20 @@ if (!chatSettings.otherName) chatSettings.otherName = '小云';
 if (!chatSettings.myName) chatSettings.myName = '你';
 if (!Array.isArray(chatSettings.myNicknames)) chatSettings.myNicknames = [];
 if (!Array.isArray(chatSettings.otherNicknames)) chatSettings.otherNicknames = [];
+if (!chatSettings.otherUsername) chatSettings.otherUsername = 'Cloud';
+if (typeof chatSettings.myUsername !== 'string') chatSettings.myUsername = '';
+if (typeof chatSettings.myRemark !== 'string') chatSettings.myRemark = '';
+if (typeof chatSettings.otherRemark !== 'string') chatSettings.otherRemark = '';
+if (typeof chatSettings.myUseRemark !== 'boolean') chatSettings.myUseRemark = true;
+if (typeof chatSettings.otherUseRemark !== 'boolean') chatSettings.otherUseRemark = true;
+
+function displayNameFor(side) {
+  const me = side === 'me';
+  const name = me ? chatSettings.myName : chatSettings.otherName;
+  const remark = me ? chatSettings.myRemark : chatSettings.otherRemark;
+  const use = me ? chatSettings.myUseRemark !== false : chatSettings.otherUseRemark !== false;
+  return (use && String(remark || '').trim()) ? String(remark).trim() : (name || (me ? '我' : '他'));
+}
 
 // 他叫我时用的称呼：优先从我的昵称里随机取，没有昵称才用名字。
 function myCallName() {

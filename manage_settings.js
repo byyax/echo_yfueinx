@@ -399,6 +399,12 @@ if (saveSettingsBtn) {
   saveSettingsBtn.onclick = () => {
     chatSettings.otherName = (document.getElementById('setOtherName').value.trim()) || '对方';
     chatSettings.myName = (document.getElementById('setMyName').value.trim()) || '你';
+    chatSettings.otherUsername = (document.getElementById('setOtherUsername').value.trim()) || '';
+    chatSettings.myUsername = (document.getElementById('setMyUsername').value.trim()) || '';
+    chatSettings.otherRemark = (document.getElementById('setOtherRemark').value.trim()) || '';
+    chatSettings.myRemark = (document.getElementById('setMyRemark').value.trim()) || '';
+    chatSettings.otherUseRemark = !!document.getElementById('setOtherUseRemark').checked;
+    chatSettings.myUseRemark = !!document.getElementById('setMyUseRemark').checked;
     chatSettings.myNicknames = myNicknameDraft.slice();
     chatSettings.otherNicknames = otherNicknameDraft.slice();
     chatSettings.myPatAction = (document.getElementById('setMyPatAction').value.trim()) || '拍了拍';
@@ -501,9 +507,13 @@ const backFromSettingsBtn = document.getElementById('backFromSettings');
 if (backFromSettingsBtn) backFromSettingsBtn.onclick = () => settingsExitGuard(() => switchPage('pageManager'));
 
 // 页面上任何输入都标记为脏
-['setOtherName','setMyName','setMyPatAction','setMyPatSuffix'].forEach(id => {
+['setOtherName','setOtherUsername','setOtherRemark','setMyName','setMyUsername','setMyRemark','setMyPatAction','setMyPatSuffix'].forEach(id => {
   const el = document.getElementById(id);
   if (el) el.addEventListener('input', markSettingsDirty);
+});
+['setOtherUseRemark','setMyUseRemark'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('change', markSettingsDirty);
 });
 ['setReplyDelay','setReplyCount','setSigTimer','setAutoReplyTime','setAutoReplyCount'].forEach(id => {
   const el = document.getElementById(id);

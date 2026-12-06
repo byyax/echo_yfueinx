@@ -167,7 +167,7 @@ if (document.fonts && document.fonts.ready) {
 }
 
 function applyChatSettings() {
-  const titleEl = document.getElementById('chatTitle'); if(titleEl) titleEl.textContent = chatSettings.otherName;
+  const titleEl = document.getElementById('chatTitle'); if(titleEl) titleEl.textContent = (typeof displayNameFor === 'function' ? displayNameFor('other') : chatSettings.otherName);
   // 壁纸挂在整页上：播放器/工具面板开合只推动气泡，背景不会跟着放大缩小
   const pageEl = document.getElementById('pageChat');
   if (pageEl) pageEl.style.backgroundImage = chatSettings.wallpaper ? `url(${chatSettings.wallpaper})` : 'none';
@@ -1721,7 +1721,14 @@ function countMyMessageStreak() {
 
 function showTypingIndicator(labelText, thinkingMode) {
   if(!chatEl) return;
-  if (document.getElementById('typingIndicator')) return;
+  const existing = document.getElementById('typingIndicator');
+  if (existing) {
+    const labelEl = existing.querySelector('.typing-label');
+    if (labelEl) {
+      labelEl.textContent = labelText || (thinkingMode ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入中`);
+    }
+    return;
+  }
   const row = document.createElement('div');
   row.id = 'typingIndicator';
   row.className = 'row';
@@ -2271,32 +2278,6 @@ function resetOfflineReturnState() {
 
 // 正在等待发出的普通回复数量；互动回复要排在它们后面，不能把回复吞掉。
 let pendingReplyCount = 0;
-let replyExecSeq = 0;
-let replyExecNext = 1;
-let replyExecBusy = false;
-const replyExecWaiting = new Map();
-
-function reserveReplyExecution() { return ++replyExecSeq; }
-
-function queueReplyExecution(seq, plan) {
-  replyExecWaiting.set(seq, plan);
-  pumpReplyExecution();
-}
-
-function pumpReplyExecution() {
-  if (replyExecBusy) return;
-  if (!replyExecWaiting.has(replyExecNext)) return;
-  const plan = replyExecWaiting.get(replyExecNext);
-  replyExecWaiting.delete(replyExecNext);
-  replyExecNext++;
-  replyExecBusy = true;
-  executeReplyPlan(plan);
-  pendingReplyCount = Math.max(0, pendingReplyCount - 1);
-  setTimeout(() => {
-    replyExecBusy = false;
-    pumpReplyExecution();
-  }, 900);
-}
 
 function waitForPendingReplies(callback, maxWaitMs) {
   const started = Date.now();
@@ -2328,7 +2309,6 @@ function simulateReplyWithDelay() {
   const delay = getRandomDelay(true);
   const typingOn = chatSettings.showTyping !== false;
   const plan = buildReplyPlan();
-  const execSeq = reserveReplyExecution();
   pendingReplyCount++;
   let spinTimer = null;
   if (plan && plan.kind === 'text') {
@@ -2350,13 +2330,16 @@ function simulateReplyWithDelay() {
         const last = pickRandomTextCard();
         if (last) plan.card = last;
       }
-      hideTypingIndicator();
-      queueReplyExecution(execSeq, plan);
+      pendingReplyCount = Math.max(0, pendingReplyCount - 1);
+      if (pendingReplyCount <= 0) hideTypingIndicator();
+      executeReplyPlan(plan);
     }, delay);
   } else {
     setTimeout(() => {
       if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
-      queueReplyExecution(execSeq, plan);
+      pendingReplyCount = Math.max(0, pendingReplyCount - 1);
+      if (pendingReplyCount <= 0) hideTypingIndicator();
+      executeReplyPlan(plan);
     }, delay);
   }
 }
@@ -2472,7 +2455,6 @@ function runProactiveReplyBatch() {
   const delay = getRandomDelay(false);
   const typingOn = chatSettings.showTyping !== false;
   const plan = buildReplyPlan();
-  const execSeq = reserveReplyExecution();
   pendingReplyCount++;
   let spinTimer = null;
   if (plan && plan.kind === 'text') {
@@ -2490,9 +2472,10 @@ function runProactiveReplyBatch() {
       const last = pickRandomTextCard();
       if (last) plan.card = last;
     }
-    hideTypingIndicator();
+    pendingReplyCount = Math.max(0, pendingReplyCount - 1);
+    if (pendingReplyCount <= 0) hideTypingIndicator();
     lastInteractionTime = Date.now();
-    queueReplyExecution(execSeq, plan);
+    executeReplyPlan(plan);
     proactiveReplyRemaining--;
     if (proactiveReplyRemaining > 0) {
       setTimeout(runProactiveReplyBatch, 1000);

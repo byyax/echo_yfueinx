@@ -4818,7 +4818,8 @@ function collectCalendarLocalState() {
       if (!key) continue;
       if (key === CALENDAR_POPUP_KEY || key === CALENDAR_REMIND_KEY ||
           key === ANNIVERSARY_POPUP_KEY || key === ANNIVERSARY_REMIND_KEY ||
-          key === MEMORY_LAST_SHEET_KEY || key.indexOf('echo_anniversary_chat|') === 0) {
+          key === MEMORY_LAST_SHEET_KEY || key.indexOf('echo_anniversary_chat|') === 0 ||
+          key.indexOf('echo_mood_my_remind|') === 0) {
         out[key] = localStorage.getItem(key);
       }
     }
@@ -4831,7 +4832,8 @@ function importCalendarLocalState(obj) {
   Object.keys(obj).forEach(key => {
     if (key === CALENDAR_POPUP_KEY || key === CALENDAR_REMIND_KEY ||
         key === ANNIVERSARY_POPUP_KEY || key === ANNIVERSARY_REMIND_KEY ||
-        key === MEMORY_LAST_SHEET_KEY || key.indexOf('echo_anniversary_chat|') === 0) {
+        key === MEMORY_LAST_SHEET_KEY || key.indexOf('echo_anniversary_chat|') === 0 ||
+        key.indexOf('echo_mood_my_remind|') === 0) {
       try { localStorage.setItem(key, String(obj[key] == null ? '' : obj[key])); } catch (e) {}
     }
   });

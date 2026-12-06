@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261206aj">
+    <link rel="stylesheet" href="style.css?v=20261206bi">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -313,17 +313,124 @@
 
       <!-- 大后台 -->
       <div class="page" id="pageManager">
+        <svg class="mp-ripple-svg" width="0" height="0" aria-hidden="true">
+          <defs>
+            <filter id="mpRippleWobble" x="-40%" y="-40%" width="180%" height="180%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.026 0.038" numOctaves="2" seed="7" result="noise">
+                <animate attributeName="baseFrequency" dur="3.2s" values="0.026 0.038;0.034 0.03;0.026 0.038" repeatCount="indefinite"/>
+              </feTurbulence>
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.4" xChannelSelector="R" yChannelSelector="G"/>
+            </filter>
+          </defs>
+        </svg>
         <div class="navbar"><button class="back" id="backFromManager">‹</button><div class="title">后台管理</div></div>
-        <div class="manager-grid">
-          <div class="manager-card" id="menuSettings"><div class="icon">⚙️</div><span>聊天设置</span></div>
-          <div class="manager-card" id="menuHistory"><div class="icon">💬</div><span>聊天记录</span></div>
-          <div class="manager-card" id="menuCards"><div class="icon">📇</div><span>自定义回复</span></div>
-          <div class="manager-card" id="menuFavorites"><div class="icon">⭐</div><span>书签整理</span></div>
-          <div class="manager-card" id="menuLetters"><div class="icon">✉️</div><span>收信存笺</span></div>
-          <div class="manager-card" id="menuCalendar"><div class="icon">📅</div><span>心情日历</span></div>
-          <div class="manager-card wide" id="menuData"><div class="icon">🗄️</div><span>数据管理</span></div>
-          <div class="manager-card wide" id="menuMusic"><div class="icon">🎵</div><span>音乐管理</span></div>
-          <div class="manager-card wide" id="menuManual"><div class="icon">📖</div><span>使用手册</span></div>
+        <div class="manager-hall">
+          <section class="manager-profile-card" id="managerProfileCard">
+            <div class="mp-person">
+              <div class="mp-avatar" id="managerMyAvatar">我</div>
+              <div class="mp-copy">
+                <small>我</small>
+                <b id="managerMyName">我</b>
+                <span id="managerMySub">我的资料</span>
+              </div>
+            </div>
+            <div class="mp-join">
+              <span class="mp-heart-wrap" aria-hidden="true">
+                <i class="mp-heart-ripple"></i>
+                <span class="mp-heart">
+                  <svg class="mp-heart-base" viewBox="0 0 32 30"><path d="M16 27.5C13.7 25.7 3 18.9 3 10.8 3 6.6 6.2 3.5 10.2 3.5c2.4 0 4.5 1.2 5.8 3.2 1.3-2 3.4-3.2 5.8-3.2 4 0 7.2 3.1 7.2 7.3 0 8.1-10.7 14.9-13 16.7z"/></svg>
+                  <svg class="mp-heart-gold" viewBox="0 0 32 30">
+                    <defs>
+                      <linearGradient id="mpHeartGold" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#fff4c2"/><stop offset=".42" stop-color="#ffd76e"/><stop offset=".72" stop-color="#e2a93d"/><stop offset="1" stop-color="#b87a24"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M16 27.5C13.7 25.7 3 18.9 3 10.8 3 6.6 6.2 3.5 10.2 3.5c2.4 0 4.5 1.2 5.8 3.2 1.3-2 3.4-3.2 5.8-3.2 4 0 7.2 3.1 7.2 7.3 0 8.1-10.7 14.9-13 16.7z" fill="url(#mpHeartGold)"/>
+                  </svg>
+                  <svg class="mp-heart-rainbow" viewBox="0 0 32 30">
+                    <defs>
+                      <linearGradient id="mpHeartRainbow" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0" stop-color="#ff6f91"/><stop offset=".18" stop-color="#ff9f68"/><stop offset=".36" stop-color="#ffd166"/><stop offset=".54" stop-color="#7bd88f"/><stop offset=".72" stop-color="#6ec6ff"/><stop offset=".86" stop-color="#8f8cff"/><stop offset="1" stop-color="#d18bff"/>
+                      </linearGradient>
+                    </defs>
+                    <path d="M16 27.5C13.7 25.7 3 18.9 3 10.8 3 6.6 6.2 3.5 10.2 3.5c2.4 0 4.5 1.2 5.8 3.2 1.3-2 3.4-3.2 5.8-3.2 4 0 7.2 3.1 7.2 7.3 0 8.1-10.7 14.9-13 16.7z" fill="url(#mpHeartRainbow)"/>
+                  </svg>
+                </span>
+              </span>
+              <small>OUR SPACE</small>
+            </div>
+            <div class="mp-person right">
+              <div class="mp-avatar" id="managerOtherAvatar">他</div>
+              <div class="mp-copy">
+                <small>他</small>
+                <b id="managerOtherName">他</b>
+                <span id="managerOtherSub">他的资料</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="manager-wallet-card" id="managerWalletCard" aria-label="钱包">
+            <span class="mw-icon"><span class="icon-glyph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18a2 2 0 0 1 2 2v2"/><path d="M4 7.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M20 10h-4.5a2.5 2.5 0 0 0 0 5H20z"/></svg></span></span>
+            <span class="mw-copy">
+              <small>WALLET</small>
+              <b>钱包</b>
+              <em>红包、转账、礼物的收支</em>
+            </span>
+            <span class="mw-side"><b id="managerWalletBalance">¥ 0.00</b><small id="managerWalletSub">查看账单 ›</small></span>
+          </section>
+
+          <section class="manager-section">
+            <h4>聊天</h4>
+            <div class="manager-grid-inner">
+              <div class="manager-card" id="menuSettings"><div class="icon">⚙️</div><span>聊天设置</span></div>
+              <div class="manager-card" id="menuCards"><div class="icon">📇</div><span>自定义回复</span></div>
+              <div class="manager-card" id="menuHistory"><div class="icon">💬</div><span>聊天记录</span></div>
+              <div class="manager-card" id="menuFavorites"><div class="icon">⭐</div><span>书签整理</span></div>
+            </div>
+          </section>
+
+          <section class="manager-section">
+            <h4>记录与休闲</h4>
+            <div class="manager-grid-inner">
+              <div class="manager-card" id="menuCalendar"><div class="icon">📅</div><span>心情日历</span></div>
+              <div class="manager-card" id="menuLetters"><div class="icon">✉️</div><span>收信存笺</span></div>
+              <div class="manager-card wide" id="menuMusic"><div class="icon">🎵</div><span>音乐管理</span></div>
+            </div>
+          </section>
+
+          <section class="manager-section">
+            <h4>系统</h4>
+            <div class="manager-grid-inner">
+              <div class="manager-card wide" id="menuData"><div class="icon">🗄️</div><span>数据管理</span></div>
+              <div class="manager-card wide" id="menuManual"><div class="icon">📖</div><span>使用手册</span></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 钱包账单 -->
+      <div class="page" id="pageWallet">
+        <div class="navbar">
+          <button class="back" id="backFromWallet">‹</button>
+          <div class="title">钱包</div>
+        </div>
+        <div class="wallet-scroll">
+          <div class="wallet-hero">
+            <small>零钱余额</small>
+            <b id="walletBalance">¥ 0.00</b>
+            <div class="wallet-stats">
+              <span>收入 <b id="walletIncome">¥ 0.00</b></span>
+              <span>支出 <b id="walletExpense">¥ 0.00</b></span>
+              <span>待领取 <b id="walletPending">¥ 0.00</b></span>
+            </div>
+          </div>
+          <div class="wallet-tabs" id="walletTabs">
+            <button type="button" class="active" data-wallet-filter="all">全部</button>
+            <button type="button" data-wallet-filter="in">收入</button>
+            <button type="button" data-wallet-filter="out">支出</button>
+            <button type="button" data-wallet-filter="pending">待领取</button>
+          </div>
+          <div class="wallet-list" id="walletList"></div>
         </div>
       </div>
 
@@ -1246,22 +1353,28 @@
         </div>
         <div class="card-list" style="padding: 15px;">
           <div class="setting-group" data-settings-pane="profile">
-            <div class="setting-row"><label>对方备注名</label><input type="text" id="setOtherName"></div>
+            <div class="setting-row"><label>对方名字</label><input type="text" id="setOtherName"></div>
             <div class="setting-row"><label>我的名字</label><input type="text" id="setMyName"></div>
-            <div class="setting-row-col">
-              <label>我的昵称</label>
-              <div class="nickname-chips" id="myNicknameChips"></div>
-              <div class="nickname-add">
-                <input type="text" id="newMyNickname" placeholder="添加昵称，例如：阿桃">
-                <button type="button" class="btn-small-outline primary" id="addMyNicknameBtn">添加</button>
-              </div>
-            </div>
+            <div class="setting-row"><label>对方用户名</label><input type="text" id="setOtherUsername" placeholder="例如：Cloud"></div>
+            <div class="setting-row"><label>我的用户名</label><input type="text" id="setMyUsername" placeholder="例如：moo_kacelot"></div>
+            <div class="setting-row"><label>对方备注</label><input type="text" id="setOtherRemark" placeholder="聊天顶部和资料卡优先显示"></div>
+            <div class="setting-row"><label>我的备注</label><input type="text" id="setMyRemark" placeholder="资料卡优先显示"></div>
+            <div class="setting-row"><label>他的资料使用备注名</label><label class='switch'><input type='checkbox' id='setOtherUseRemark' checked><span class='knob'></span></label></div>
+            <div class="setting-row"><label>我的资料使用备注名</label><label class='switch'><input type='checkbox' id='setMyUseRemark' checked><span class='knob'></span></label></div>
             <div class="setting-row-col">
               <label>对方昵称</label>
               <div class="nickname-chips" id="otherNicknameChips"></div>
               <div class="nickname-add">
                 <input type="text" id="newOtherNickname" placeholder="添加昵称，例如：阿昀">
                 <button type="button" class="btn-small-outline primary" id="addOtherNicknameBtn">添加</button>
+              </div>
+            </div>
+            <div class="setting-row-col">
+              <label>我的昵称</label>
+              <div class="nickname-chips" id="myNicknameChips"></div>
+              <div class="nickname-add">
+                <input type="text" id="newMyNickname" placeholder="添加昵称，例如：阿桃">
+                <button type="button" class="btn-small-outline primary" id="addMyNicknameBtn">添加</button>
               </div>
             </div>
             <div class="setting-row-col">
@@ -2314,48 +2427,49 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261206aj"></script>
-    <script src="decor_assets.js?v=20261206aj"></script>
-    <script src="data.js?v=20261206aj"></script>
-    <script src="version.js?v=20261206aj"></script>
-    <script src="favorites.js?v=20261206aj"></script>
-    <script src="letters.js?v=20261206aj"></script>
-    <script src="interact_result_replies.js?v=20261206aj"></script>
+    <script src="solar_time.js?v=20261206bi"></script>
+    <script src="decor_assets.js?v=20261206bi"></script>
+    <script src="data.js?v=20261206bi"></script>
+    <script src="version.js?v=20261206bi"></script>
+    <script src="favorites.js?v=20261206bi"></script>
+    <script src="letters.js?v=20261206bi"></script>
+    <script src="interact_result_replies.js?v=20261206bi"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261206aj"></script>
-    <script src="chat_core.js?v=20261206aj"></script>
-    <script src="game_result_replies.js?v=20261206aj"></script>
-    <script src="chat_games.js?v=20261206aj"></script>
+    <script src="chat_images.js?v=20261206bi"></script>
+    <script src="chat_core.js?v=20261206bi"></script>
+    <script src="game_result_replies.js?v=20261206bi"></script>
+    <script src="chat_games.js?v=20261206bi"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261206aj"></script>
-    <script src="choice_pool.js?v=20261206aj"></script>
-    <script src="chat_choice_proactive.js?v=20261206aj"></script>
-    <script src="chat_call.js?v=20261206aj"></script>
+    <script src="chat_choice.js?v=20261206bi"></script>
+    <script src="choice_pool.js?v=20261206bi"></script>
+    <script src="chat_choice_proactive.js?v=20261206bi"></script>
+    <script src="chat_call.js?v=20261206bi"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261206aj"></script>
-    <script src="manage_settings.js?v=20261206aj"></script>
-    <script src="manage_history.js?v=20261206aj"></script>
-    <script src="manage_data.js?v=20261206aj"></script>
-    <script src="music_lyrics.js?v=20261206aj"></script>
-    <script src="share_songs.js?v=20261206aj"></script>
-    <script src="chat_music.js?v=20261206aj"></script>
+    <script src="manage_cards.js?v=20261206bi"></script>
+    <script src="manage_settings.js?v=20261206bi"></script>
+    <script src="manage_history.js?v=20261206bi"></script>
+    <script src="manage_data.js?v=20261206bi"></script>
+    <script src="music_lyrics.js?v=20261206bi"></script>
+    <script src="share_songs.js?v=20261206bi"></script>
+    <script src="chat_music.js?v=20261206bi"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261206aj"></script>
-    <script src="chat_mood.js?v=20261206aj"></script>
-    <script src="calendar.js?v=20261206aj"></script>
-    <script src="memory_store.js?v=20261206aj"></script>
-    <script src="memory_editor.js?v=20261206aj"></script>
-    <script src="photo_editor.js?v=20261206aj"></script>
-    <script src="signal_check.js?v=20261206aj"></script>
-    <script src="his_schedule.js?v=20261206aj"></script>
-    <script src="schedule_lines.js?v=20261206aj"></script>
-    <script src="shared_schedule.js?v=20261206aj"></script>
-    <script src="schedule_reminders.js?v=20261206aj"></script>
-    <script src="offline_absence.js?v=20261206aj"></script>
-    <script src="router.js?v=20261206aj"></script>
-    <script src="debug_tools.js?v=20261206aj"></script>
+    <script src="mood_pools.js?v=20261206bi"></script>
+    <script src="chat_mood.js?v=20261206bi"></script>
+    <script src="calendar.js?v=20261206bi"></script>
+    <script src="memory_store.js?v=20261206bi"></script>
+    <script src="memory_editor.js?v=20261206bi"></script>
+    <script src="photo_editor.js?v=20261206bi"></script>
+    <script src="signal_check.js?v=20261206bi"></script>
+    <script src="his_schedule.js?v=20261206bi"></script>
+    <script src="schedule_lines.js?v=20261206bi"></script>
+    <script src="shared_schedule.js?v=20261206bi"></script>
+    <script src="schedule_reminders.js?v=20261206bi"></script>
+    <script src="offline_absence.js?v=20261206bi"></script>
+    <script src="wallet.js?v=20261206bi"></script>
+    <script src="router.js?v=20261206bi"></script>
+    <script src="debug_tools.js?v=20261206bi"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

@@ -94,6 +94,87 @@ function switchPage(pageId) {
   if (pageId !== 'pageChat' && typeof closePanels === 'function') closePanels();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   const el = document.getElementById(pageId); if(el) el.classList.add('active');
+  if (pageId === 'pageManager') renderManagerHall();
+}
+
+function managerSetAvatar(el, src, name) {
+  if (!el) return;
+  el.innerHTML = '';
+  if (src) {
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    el.appendChild(img);
+    return;
+  }
+  el.textContent = String(name || ' ').trim().charAt(0) || '·';
+}
+
+function renderManagerHall() {
+  if (typeof chatSettings === 'undefined' || !chatSettings) return;
+  const myName = chatSettings.myName || '我';
+  const otherName = chatSettings.otherName || '他';
+  const myNicknames = Array.isArray(chatSettings.myNicknames) ? chatSettings.myNicknames.filter(Boolean) : [];
+  const otherNicknames = Array.isArray(chatSettings.otherNicknames) ? chatSettings.otherNicknames.filter(Boolean) : [];
+  const myDisplay = typeof displayNameFor === 'function' ? displayNameFor('me') : myName;
+  const otherDisplay = typeof displayNameFor === 'function' ? displayNameFor('other') : otherName;
+  const myHandle = String(chatSettings.myUsername || '').trim();
+  const otherHandle = String(chatSettings.otherUsername || '').trim();
+  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+  set('managerMyName', myDisplay);
+  set('managerOtherName', otherDisplay);
+  set('managerMySub', myHandle ? '@' + myHandle.replace(/^@/, '') : '未设置用户名');
+  set('managerOtherSub', otherHandle ? '@' + otherHandle.replace(/^@/, '') : '未设置用户名');
+  managerSetAvatar(document.getElementById('managerMyAvatar'), chatSettings.myAvatar || '', myName);
+  managerSetAvatar(document.getElementById('managerOtherAvatar'), chatSettings.otherAvatar || '', otherName);
+  if (typeof walletMoneyEntries === 'function' && typeof walletMoneyText === 'function') {
+    const entries = walletMoneyEntries();
+    const income = entries.filter(x => x.income && !x.pending).reduce((s, x) => s + x.amount, 0);
+    const expense = entries.filter(x => !x.income).reduce((s, x) => s + x.amount, 0);
+    const pending = entries.filter(x => x.pending).length;
+    const balanceEl = document.getElementById('managerWalletBalance');
+    const subEl = document.getElementById('managerWalletSub');
+    if (balanceEl) balanceEl.textContent = walletMoneyText(income - expense);
+    if (subEl) subEl.textContent = pending ? `待领取 ${pending} 笔 ›` : '查看账单 ›';
+  }
+}
+
+const managerProfileCard = document.getElementById('managerProfileCard');
+if (managerProfileCard) {
+  let heartTimer = null;
+  let heartSuppress = false;
+  const stopHeartTimer = () => {
+    if (heartTimer) { clearTimeout(heartTimer); heartTimer = null; }
+  };
+  managerProfileCard.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    stopHeartTimer();
+    heartSuppress = false;
+    heartTimer = setTimeout(() => {
+      heartTimer = null;
+      heartSuppress = true;
+      managerProfileCard.classList.add('heart-longpress');
+      if (navigator.vibrate) navigator.vibrate(10);
+    }, 550);
+  });
+  const releaseHeart = () => {
+    stopHeartTimer();
+    managerProfileCard.classList.remove('heart-longpress');
+    if (heartSuppress) setTimeout(() => { heartSuppress = false; }, 450);
+  };
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => {
+    managerProfileCard.addEventListener(type, releaseHeart);
+  });
+  managerProfileCard.addEventListener('click', e => {
+    if (heartSuppress) {
+      e.preventDefault();
+      e.stopPropagation();
+      heartSuppress = false;
+      return;
+    }
+    const settings = document.getElementById('menuSettings');
+    if (settings) settings.click();
+  });
 }
 
 const themeToggleBtn = document.getElementById('themeToggleBtn');
@@ -335,8 +416,14 @@ const menuCalendar = document.getElementById('menuCalendar'); if(menuCalendar) m
 const menuSettings = document.getElementById('menuSettings'); if(menuSettings) menuSettings.onclick = () => {
   switchPage('pageSettings');
   if (typeof prepareSettingsUI === 'function') prepareSettingsUI();
-  document.getElementById('setOtherName').value = chatSettings.otherName;
-  document.getElementById('setMyName').value = chatSettings.myName;
+  document.getElementById('setOtherName').value = chatSettings.otherName || '';
+  document.getElementById('setMyName').value = chatSettings.myName || '';
+  document.getElementById('setOtherUsername').value = chatSettings.otherUsername || '';
+  document.getElementById('setMyUsername').value = chatSettings.myUsername || '';
+  document.getElementById('setOtherRemark').value = chatSettings.otherRemark || '';
+  document.getElementById('setMyRemark').value = chatSettings.myRemark || '';
+  document.getElementById('setOtherUseRemark').checked = chatSettings.otherUseRemark !== false;
+  document.getElementById('setMyUseRemark').checked = chatSettings.myUseRemark !== false;
   
   document.getElementById('setMyPatAction').value = chatSettings.myPatAction || '拍了拍';
   document.getElementById('setMyPatSuffix').value = chatSettings.myPatSuffix || '';

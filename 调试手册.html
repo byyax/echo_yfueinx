@@ -246,6 +246,8 @@ debugLateNightMood()
 <tr><td><code>echoDebug.calendar()</code></td><td>打开心情日历页</td></tr>
 <tr><td><code>echoDebug.calendarDay('2026-11-29')</code></td><td>打开某一天的详情</td></tr>
 <tr><td><code>echoDebug.calendarPopup()</code></td><td>强制显示今日心情弹窗</td></tr>
+<tr><td><code>echoDebug.clearHisMoodToday()</code></td><td>清空今天他的心情和记录状态，测试「提醒他记录」按钮</td></tr>
+<tr><td><code>echoDebug.myMoodReminder()</code></td><td>清空今天我的心情，并让他立刻发来引用提醒</td></tr>
 <tr><td><code>echoDebug.calendarReminder()</code></td><td>预览我的日程弹窗提醒</td></tr>
 <tr><td><code>echoDebug.firstCard()</code></td><td>预览每天首次进入卡片（含他的今日日程）</td></tr>
 <tr><td><code>echoDebug.schedule()</code></td><td>打开日历下方的日程页</td></tr>
@@ -357,6 +359,20 @@ echoDebug.anniversaryQuote('late')
 <li>贺卡右下角下载图标与右上角关闭图标同一条竖线，菜单半透明磨砂；</li>
 <li>收藏只保存正面，书签整理「卡片」里可点「查看贺卡」重新打开。</li>
 </ul>
+<h4>心情提醒</h4>
+<pre><code class="language-js">// 清空今天他的心情，测试“提醒他记录”按钮
+echoDebug.clearHisMoodToday()
+
+// 清空今天我的心情，让他立刻发来引用提醒
+echoDebug.myMoodReminder()</code></pre>
+<ul>
+<li>「对方的心情」下方按钮在未记录时可点，已记录时变灰不可点；</li>
+<li>点「提醒他记录」后，你自动发一条引用「他的心情 · 今天还没有记录」的聊天，他会回 5～6 条内置话之一；</li>
+<li>他会在 0～10 分钟内记录，填完后引用刚填好的心情再发一条；</li>
+<li><code>myMoodReminder()</code> 会让他发一条引用「我的心情 · 今天还没有记录」的提醒，点引用卡片能打开我的心情；</li>
+<li>你保存心情后，聊天里原来的「未记录」引用卡会自动更新成已记录的内容。</li>
+</ul>
+
 <h4>聊天多选</h4>
 <pre><code class="language-js">echoDebug.multiSelect(5)
 </code></pre>
