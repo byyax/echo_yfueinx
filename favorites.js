@@ -283,7 +283,7 @@ async function refreshFavoriteCardImage(f) {
   if (!f || f.kind !== 'card' || typeof anniversaryCardCanvas !== 'function') return;
   const item = favoriteCardSourceItem(f);
   if (!item) return;
-  const canvas = await anniversaryCardCanvas(true, item);
+  const canvas = await anniversaryCardCanvas(true, item, 'favorite');
   if (!canvas) return;
   f.image = canvas.toDataURL('image/png');
   f.anniversaryId = item.id || f.anniversaryId || '';

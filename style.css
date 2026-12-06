@@ -358,6 +358,36 @@ button:active, .icon-btn:active, .text-btn:active { transform: scale(0.92) !impo
   line-height: 1.4;
   word-break: break-word;
 }
+.quote-box.quote-mood {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--primary-rgb), .16);
+  border-left: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(var(--primary-rgb), .10), rgba(var(--primary-rgb), .03));
+}
+.quote-mood-icon {
+  width: 34px; height: 34px; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  border: 1px solid rgba(var(--primary-rgb), .14);
+  font-size: 18px;
+}
+.quote-mood-copy { min-width: 0; flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 1px; }
+.quote-mood-copy small, .quote-mood-copy b, .quote-mood-copy em { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quote-mood-copy small { color: #b09a88; font-size: 9px; letter-spacing: .04em; }
+.quote-mood-copy b { color: var(--text-main); font-size: 12px; font-weight: 600; }
+.quote-mood-copy em { color: #8f7a68; font-style: normal; font-size: 9.5px; }
+[data-theme="dark"] .quote-box.quote-mood { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); }
+[data-theme="dark"] .quote-mood-copy b { color: #eee; }
+[data-theme="dark"] .quote-mood-copy em { color: #c9b8a9; }
 .quote-schedule-arrow {
   flex: 0 0 9px;
   width: 7px;
@@ -4142,6 +4172,17 @@ html.icon-soft .music-controls button.play-main .icon-glyph { filter: none; }
   font-weight: 600;
 }
 .mood-quick-tags button:disabled { opacity: .45; cursor: default; }
+.calendar-his-mood-hint { margin-top: 8px; color: #b09a88; font-size: 11px; line-height: 1.7; }
+.calendar-his-mood-hint button {
+  margin-left: 6px; border: 1px solid rgba(var(--primary-rgb), .24);
+  border-radius: 999px; padding: 3px 9px; background: transparent;
+  color: var(--primary-dark); font: inherit; font-size: 10.5px;
+}
+.calendar-his-mood-hint button:disabled {
+  border-color: rgba(150, 135, 120, .18);
+  color: #b9aea4;
+  background: rgba(150, 135, 120, .06);
+}
 .calendar-period-label {
   display: none;
   margin-top: 6px;
@@ -6038,9 +6079,18 @@ html[data-palette="mono"]:not([data-theme="dark"]) .schedule-shared-tag { color:
   background: var(--primary-light);
   border: 1px solid rgba(var(--primary-rgb), .18);
   font-size: 20px;
+  line-height: 1;
 }
 .calendar-anniv-card-top b { display: block; font-size: 14px; }
 .calendar-anniv-card-top span { display: block; margin-top: 2px; color: #8b949e; font-size: 11px; }
+.calendar-anniv-card-top .calendar-anniv-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0;
+  line-height: 1;
+  padding: 0;
+}
 .calendar-anniv-card-front {
   margin-top: 12px;
   padding: 11px 13px;

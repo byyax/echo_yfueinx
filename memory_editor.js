@@ -302,7 +302,8 @@ function memoryInlineAddRow() {
   if (!memoryInlineDoc) return;
   memoryInlineDoc.rows = Array.isArray(memoryInlineDoc.rows) ? memoryInlineDoc.rows : [];
   const rowsEl = document.querySelector('#memoryPageEntries .memory-sheet-rows');
-  const baseH = rowsEl ? rowsEl.clientHeight : 430;
+  const pageEl = document.querySelector('#memoryPageEntries .memory-sheet-page');
+  const baseH = (pageEl && pageEl.clientHeight) || (rowsEl && rowsEl.clientHeight) || 430;
   memoryInlineDoc.rows.push({ hpx: Math.max(120, Math.round(baseH / 3)), cells: [memoryEmptyCell()] });
   memoryInlineDoc.layout = 'custom';
   memoryInlineMenu = null;

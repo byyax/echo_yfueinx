@@ -139,6 +139,11 @@ function scheduleChoiceReply(time, delay) {
     scheduledChoiceReplies.delete(time);
     const msg = chatHistory.find(m => m.time === time && m.role === 'me' && m.type === 'choice');
     if (!msg || !msg.content || (msg.content.chosen && msg.content.chosen.length)) return;
+    const choiceText = String(msg.content.title || '') +
+      (Array.isArray(msg.content.options) ? msg.content.options.map(o => o && o.text || '').join('') : '');
+    const choiceChars = Array.from(choiceText.replace(/\s+/g, '')).length;
+    const extra = Math.min(12000, Math.floor(choiceChars * 30));
+    const thinkWait = 1350 + Math.min(extra, Math.max(0, 15000 - wait - 1350));
     const think = () => {
       showTypingIndicator('思考中…');
       setTimeout(() => {
@@ -155,7 +160,7 @@ function scheduleChoiceReply(time, delay) {
         const chosen = idx.slice(0, want).sort((a, b) => a - b).map(i => opts[i]);
         applyChoiceChosen(msg, chosen);
         sendMessage(choiceReplyText(chosen), 'text', false);
-      }, 900 + Math.random() * 900);
+      }, thinkWait);
     };
     if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') {
       if (typeof noteOfflineNudge === 'function') noteOfflineNudge(1);

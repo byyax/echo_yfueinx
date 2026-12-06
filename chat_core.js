@@ -996,6 +996,36 @@ function renderChatHistoryWindow(limit, opts) {
   if (typeof refreshMood === 'function') refreshMood(false);
 }
 
+function moodQuoteDisplay(date, who) {
+  const side = who === 'me' ? 'me' : 'him';
+  let data = null;
+  try { data = calendarData && calendarData[date] && calendarData[date][side]; } catch (e) {}
+  const has = !!(data && (data.mood || data.label || data.emoji));
+  const m = String(date || '').match(/^\d{4}-(\d{2})-(\d{2})$/);
+  return {
+    who: side,
+    title: side === 'me' ? '我的心情' : '他的心情',
+    emoji: has ? (data.emoji || '💭') : '☁️',
+    label: has ? (data.label || '今天的心情') : '未记录',
+    note: has ? (data.note || '') : '今天还没有记录',
+    dateLabel: m ? `${Number(m[1])}月${Number(m[2])}日` : ''
+  };
+}
+
+function renderMoodQuoteCard(el, date, who) {
+  if (!el) return;
+  const info = moodQuoteDisplay(date, who);
+  el.innerHTML = `<span class="quote-mood-icon">${chatMultiEscape(info.emoji)}</span>
+    <span class="quote-mood-copy"><small>${info.title}${info.dateLabel ? ' · ' + info.dateLabel : ''}</small><b>${chatMultiEscape(info.label)}</b><em>${chatMultiEscape(info.note)}</em></span>
+    <span class="quote-schedule-arrow">›</span>`;
+}
+
+function refreshMoodQuoteCards(date) {
+  document.querySelectorAll(`[data-mood-quote-date="${date}"]`).forEach(el => {
+    renderMoodQuoteCard(el, date, el.dataset.moodQuoteWho || 'him');
+  });
+}
+
 function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
   try {
     if(!chatEl) return;
@@ -1048,7 +1078,23 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
 
     if (content.quote) {
       const quoteDiv = document.createElement('div');
-      if (content.quote.kind === 'schedule') {
+      if (content.quote.kind === 'mood') {
+        const date = content.quote.date || '';
+        const who = content.quote.who === 'me' ? 'me' : 'him';
+        quoteDiv.className = 'quote-box quote-mood';
+        quoteDiv.dataset.moodQuoteDate = date;
+        quoteDiv.dataset.moodQuoteWho = who;
+        renderMoodQuoteCard(quoteDiv, date, who);
+        const openMood = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          if (typeof calendarOpenDay === 'function') calendarOpenDay(date);
+          if (typeof setCalendarDayTab === 'function') setCalendarDayTab(who);
+        };
+        quoteDiv.onclick = openMood;
+        quoteDiv.ondblclick = openMood;
+        quoteDiv.title = '查看他的心情';
+      } else if (content.quote.kind === 'schedule') {
         const side = (content.quote.scheduleSide === 'shared' || content.quote.sender === '共同行程')
           ? 'shared'
           : (content.quote.scheduleSide === 'me' ? 'me' : 'his');
@@ -1607,6 +1653,14 @@ function triggerPat(isMePatting) {
   }
 }
 
+function lastMyMessage() {
+  if (typeof chatHistory === 'undefined' || !Array.isArray(chatHistory)) return null;
+  for (let i = chatHistory.length - 1; i >= 0; i--) {
+    if (chatHistory[i] && chatHistory[i].role === 'me') return chatHistory[i];
+  }
+  return null;
+}
+
 function lastMyTextLength() {
   if (typeof chatHistory === 'undefined' || !Array.isArray(chatHistory)) return 0;
   for (let i = chatHistory.length - 1; i >= 0; i--) {
@@ -1639,6 +1693,14 @@ function getRandomDelay(withReading) {
   } else {
     delay = Math.max(600, delay);
   }
+  // 选择题：在原本思考时间上，按“问题 + 选项”的总字数逐步增加，最多 15 秒。
+  const last = lastMyMessage();
+  if (last && last.type === 'choice') {
+    const chars = lastMyTextLength();
+    const extra = Math.min(15000, Math.floor(chars * 30));
+    const base = Math.max(3000, delay);
+    delay = Math.min(Math.max(max, 15000), base + extra);
+  }
   // 2G 在用户设置的随机延迟基础上额外加 10 秒，只做轻微拖慢。
   if (typeof getOtherNetworkMode === 'function' && getOtherNetworkMode() === '2G') delay += 10000;
   return delay;
@@ -1657,7 +1719,7 @@ function countMyMessageStreak() {
   return count;
 }
 
-function showTypingIndicator(labelText) {
+function showTypingIndicator(labelText, thinkingMode) {
   if(!chatEl) return;
   if (document.getElementById('typingIndicator')) return;
   const row = document.createElement('div');
@@ -1675,7 +1737,8 @@ function showTypingIndicator(labelText) {
   avatar.onclick = () => triggerPat(true);
   const wrap = document.createElement('div'); wrap.className = 'bubble-wrap';
   const bubble = document.createElement('div'); bubble.className = 'bubble typing-bubble';
-  const label = document.createElement('span'); label.className = 'typing-label'; label.textContent = labelText || `${chatSettings.otherName} 正在输入`;
+  const defaultLabel = thinkingMode ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入中`;
+  const label = document.createElement('span'); label.className = 'typing-label'; label.textContent = labelText || defaultLabel;
   bubble.appendChild(label);
   for (let i = 0; i < 3; i++) { const d = document.createElement('span'); d.className = 'typing-dot'; bubble.appendChild(d); }
   wrap.appendChild(bubble); row.appendChild(avatar); row.appendChild(wrap);
@@ -1683,13 +1746,7 @@ function showTypingIndicator(labelText) {
   chatEl.appendChild(row);
   if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
   else setChatJumpVisible(true);
-  if (typingLabelTimer) clearInterval(typingLabelTimer);
-  let thinking = false;
-  typingLabelTimer = setInterval(() => {
-    if (!row.isConnected) { clearInterval(typingLabelTimer); typingLabelTimer = null; return; }
-    thinking = !thinking;
-    label.textContent = thinking ? `${chatSettings.otherName} 思考中` : `${chatSettings.otherName} 正在输入`;
-  }, 2800);
+  if (typingLabelTimer) { clearInterval(typingLabelTimer); typingLabelTimer = null; }
 }
 
 function hideTypingIndicator() {
@@ -1783,7 +1840,7 @@ const RANDOM_CARD_LIBRARY_CHANCE = 0.75;
 const RANDOM_CARD_TEXT_RATIO = 0.75;
 const RANDOM_CARD_PAT_RATIO = 0.15;
 const RANDOM_CARD_IMAGE_RATIO = 0.10;
-const RANDOM_SPECIAL_MONEY_RATIO = 0.30;
+const RANDOM_SPECIAL_MONEY_RATIO = 0.20;
 const RANDOM_SPECIAL_INTERACT_RATIO = 0.25;
 const RANDOM_SPECIAL_GAME_RATIO = 0.15;
 const RANDOM_SPECIAL_MUSIC_RATIO = 0.15;
@@ -1888,10 +1945,23 @@ function sendRandomMusicReply() {
   return false;
 }
 
+const MONEY_COOLDOWN_WINDOW = 10 * 60 * 1000;
+const MONEY_COOLDOWN_RATES = [0, 0.35, 0.65, 0.85, 0.95];
+
+function recentMoneyEventCount() {
+  const cutoff = Date.now() - MONEY_COOLDOWN_WINDOW;
+  return (Array.isArray(chatHistory) ? chatHistory : []).filter(m =>
+    m && m.time > cutoff && (m.type === 'gift' || m.type === 'redpacket' || m.type === 'transfer')).length;
+}
+
 function sendRandomMoneyReply() {
-  // 送礼 55% / 红包 30% / 转账 15%：礼物最常见，转账最少
+  // 10 分钟内每多一次钱包事件，本次降级成普通回复的概率就提高；超过 10 分钟重新从 0 计数。
+  const recent = recentMoneyEventCount();
+  const downgrade = MONEY_COOLDOWN_RATES[Math.min(recent, MONEY_COOLDOWN_RATES.length - 1)];
+  if (Math.random() < downgrade) return false;
+  // 送礼 50% / 红包 30% / 转账 20%：礼物略降，转账稍微多一点
   const tr = Math.random();
-  const t = tr < 0.55 ? 'gift' : (tr < 0.85 ? 'redpacket' : 'transfer');
+  const t = tr < 0.50 ? 'gift' : (tr < 0.80 ? 'redpacket' : 'transfer');
   if (t === 'gift') {
     const g = (typeof pickRandomGift === 'function') ? pickRandomGift() : null;
     if (g) {
@@ -1977,7 +2047,10 @@ function executeReplyPlan(plan) {
     sendRandomTextReply(plan.card);
     return;
   }
-  if (plan.kind === 'money') { sendRandomMoneyReply(); return; }
+  if (plan.kind === 'money') {
+    if (!sendRandomMoneyReply()) sendRandomTextReply(plan.card);
+    return;
+  }
   if (plan.kind === 'interact' && sendRandomInteractionInvite()) return;
   if (plan.kind === 'game' && typeof sendRandomGameInvite === 'function' && sendRandomGameInvite()) return;
   if (plan.kind === 'music' && sendRandomMusicReply()) return;
@@ -2012,7 +2085,10 @@ function randomReply() {
   // 第二层：没抽到字卡库，才进入特殊互动；特殊互动内部再按大小分配。
   const s = Math.random();
   let cursor = RANDOM_SPECIAL_MONEY_RATIO;
-  if (s < cursor) { sendRandomMoneyReply(); return; }
+  if (s < cursor) {
+    if (!sendRandomMoneyReply()) sendRandomTextReply();
+    return;
+  }
 
   cursor += RANDOM_SPECIAL_INTERACT_RATIO;
   if (s < cursor) {
@@ -2195,6 +2271,33 @@ function resetOfflineReturnState() {
 
 // 正在等待发出的普通回复数量；互动回复要排在它们后面，不能把回复吞掉。
 let pendingReplyCount = 0;
+let replyExecSeq = 0;
+let replyExecNext = 1;
+let replyExecBusy = false;
+const replyExecWaiting = new Map();
+
+function reserveReplyExecution() { return ++replyExecSeq; }
+
+function queueReplyExecution(seq, plan) {
+  replyExecWaiting.set(seq, plan);
+  pumpReplyExecution();
+}
+
+function pumpReplyExecution() {
+  if (replyExecBusy) return;
+  if (!replyExecWaiting.has(replyExecNext)) return;
+  const plan = replyExecWaiting.get(replyExecNext);
+  replyExecWaiting.delete(replyExecNext);
+  replyExecNext++;
+  replyExecBusy = true;
+  executeReplyPlan(plan);
+  pendingReplyCount = Math.max(0, pendingReplyCount - 1);
+  setTimeout(() => {
+    replyExecBusy = false;
+    pumpReplyExecution();
+  }, 900);
+}
+
 function waitForPendingReplies(callback, maxWaitMs) {
   const started = Date.now();
   const limit = maxWaitMs || 20000;
@@ -2225,6 +2328,7 @@ function simulateReplyWithDelay() {
   const delay = getRandomDelay(true);
   const typingOn = chatSettings.showTyping !== false;
   const plan = buildReplyPlan();
+  const execSeq = reserveReplyExecution();
   pendingReplyCount++;
   let spinTimer = null;
   if (plan && plan.kind === 'text') {
@@ -2239,7 +2343,7 @@ function simulateReplyWithDelay() {
     setTimeout(markMyMessagesRead, Math.max(0, typingAt - 500));
   }
   if (delay > 2000 && typingOn) {
-    setTimeout(showTypingIndicator, Math.min(1000, delay / 2));
+    setTimeout(() => showTypingIndicator(null, !!(plan && plan.kind === 'choice')), Math.min(1000, delay / 2));
     setTimeout(() => {
       if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
       if (plan && plan.kind === 'text') {
@@ -2247,14 +2351,12 @@ function simulateReplyWithDelay() {
         if (last) plan.card = last;
       }
       hideTypingIndicator();
-      pendingReplyCount = Math.max(0, pendingReplyCount - 1);
-      executeReplyPlan(plan);
+      queueReplyExecution(execSeq, plan);
     }, delay);
   } else {
     setTimeout(() => {
       if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
-      pendingReplyCount = Math.max(0, pendingReplyCount - 1);
-      executeReplyPlan(plan);
+      queueReplyExecution(execSeq, plan);
     }, delay);
   }
 }
@@ -2370,6 +2472,7 @@ function runProactiveReplyBatch() {
   const delay = getRandomDelay(false);
   const typingOn = chatSettings.showTyping !== false;
   const plan = buildReplyPlan();
+  const execSeq = reserveReplyExecution();
   pendingReplyCount++;
   let spinTimer = null;
   if (plan && plan.kind === 'text') {
@@ -2379,7 +2482,7 @@ function runProactiveReplyBatch() {
     }, 360);
   }
   if (typingOn && delay > 2000) {
-    setTimeout(showTypingIndicator, Math.min(1000, delay / 2));
+    setTimeout(() => showTypingIndicator(null, !!(plan && plan.kind === 'choice')), Math.min(1000, delay / 2));
   }
   setTimeout(() => {
     if (spinTimer) { clearInterval(spinTimer); spinTimer = null; }
@@ -2388,9 +2491,8 @@ function runProactiveReplyBatch() {
       if (last) plan.card = last;
     }
     hideTypingIndicator();
-    pendingReplyCount = Math.max(0, pendingReplyCount - 1);
     lastInteractionTime = Date.now();
-    executeReplyPlan(plan);
+    queueReplyExecution(execSeq, plan);
     proactiveReplyRemaining--;
     if (proactiveReplyRemaining > 0) {
       setTimeout(runProactiveReplyBatch, 1000);

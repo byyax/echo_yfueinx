@@ -1432,10 +1432,11 @@ function anniversaryCanvasImage(src) {
   });
 }
 
-async function anniversaryCardCanvas(forceFront, itemOverride) {
+async function anniversaryCardCanvas(forceFront, itemOverride, layoutMode) {
   const item = itemOverride || anniversaryPopupCurrentItem();
   if (!item) return null;
-  const back = forceFront ? false : anniversaryPopupFlipped;
+  const favorite = layoutMode === 'favorite';
+  const back = favorite ? false : (forceFront ? false : anniversaryPopupFlipped);
   const cat = calendarAnniversaryCategory(item);
   const W = ANNIVERSARY_CARD_W;
   const H = ANNIVERSARY_CARD_H;
@@ -1530,7 +1531,68 @@ async function anniversaryCardCanvas(forceFront, itemOverride) {
 
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'center';
-  if (!back) {
+  if (favorite) {
+    ctx.fillStyle = 'rgba(255,250,238,.82)';
+    ctx.beginPath();
+    ctx.arc(W / 2, 132, 54, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(196,154,73,.40)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.font = '44px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+    ctx.fillText(item.cardIcon || ANNIVERSARY_ICONS[cat] || '✨', W / 2, 149);
+    ctx.fillStyle = '#a97b28';
+    ctx.font = '18px "Noto Serif SC", serif';
+    ctx.fillText(cat === 'birthday' ? '生日快乐' : (cat === 'together' ? '今天是想记住的日子' : '今天是特别的日子'), W / 2, 214);
+    ctx.fillStyle = '#574840';
+    ctx.font = '600 44px "Noto Serif SC", "Songti SC", serif';
+    ctx.fillText(item.name || '纪念日', W / 2, 270);
+    ctx.fillStyle = '#a1834c';
+    ctx.font = '19px "Noto Serif SC", serif';
+    ctx.fillText(`${item.month}月${item.day}日`, W / 2, 306);
+    ctx.strokeStyle = 'rgba(196,154,73,.30)';
+    ctx.beginPath();
+    ctx.moveTo(270, 330);
+    ctx.lineTo(W - 270, 330);
+    ctx.stroke();
+
+    const quote = String(item.popupFront || item.note || '今天也想认真记住你。').trim();
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    anniversaryCanvasRoundRect(ctx, 100, 350, 600, 178, 16);
+    ctx.fill();
+    ctx.setLineDash([5, 6]);
+    ctx.strokeStyle = 'rgba(196,154,73,.24)';
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#574840';
+    ctx.font = '27px "Noto Serif SC", "Kaiti SC", serif';
+    ctx.fillText('“', 124, 402);
+    anniversaryCanvasWrap(ctx, quote, W / 2, 438, 500, 42, 3, 'center');
+    ctx.fillText('”', W - 124, 500);
+
+    const drawBlessing = (y, img, name, title, text) => {
+      ctx.fillStyle = 'rgba(255,255,255,.42)';
+      anniversaryCanvasRoundRect(ctx, 90, y, 620, 218, 16);
+      ctx.fill();
+      ctx.setLineDash([5, 6]);
+      ctx.strokeStyle = 'rgba(196,154,73,.24)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawAvatar(img, 144, y + 50, 24, name);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#a97b28';
+      ctx.font = '19px "Noto Serif SC", serif';
+      ctx.fillText(title, 184, y + 56);
+      ctx.fillStyle = '#574840';
+      ctx.font = '25px "Noto Serif SC", "Kaiti SC", serif';
+      ctx.fillText('“', 116, y + 132);
+      anniversaryCanvasWrap(ctx, text || '还没写下想说的话。', 146, y + 132, 500, 38, 2, 'left');
+      ctx.fillText('”', W - 146, y + 170);
+      ctx.textAlign = 'center';
+    };
+    drawBlessing(556, mineAvatar, chatSettings.myName, '我的祝愿', item.popupMine);
+    drawBlessing(794, hisAvatar, chatSettings.otherName, '他的祝愿', item.popupHis);
+  } else if (!back) {
     ctx.fillStyle = 'rgba(255,250,238,.82)';
     ctx.beginPath();
     ctx.arc(W / 2, 160, 68, 0, Math.PI * 2);
@@ -1636,7 +1698,7 @@ async function anniversaryFavoriteCard() {
   const item = anniversaryPopupCurrentItem();
   if (!item) return false;
   // 收藏只保存正面，避免把翻到背面时的状态混进来。
-  const canvas = await anniversaryCardCanvas(true);
+  const canvas = await anniversaryCardCanvas(true, null, 'favorite');
   if (!canvas) { showToast('这张贺卡暂时收藏不了'); return false; }
   const time = Date.now();
   favorites.unshift({
@@ -1944,6 +2006,79 @@ function calendarMakeDay(key) {
   };
 }
 
+const calendarHisMoodTimers = new Map();
+
+function calendarScheduleHisMood(key, day) {
+  if (!day || calendarIsFutureKey(key) || day.hisMoodDebugHold) return;
+  if (day.him && (day.him.mood || day.him.label || day.him.emoji)) return;
+  if (!day.hisMoodDue) {
+    // 每次打开时如果还没记录，就安排一个 0~10 分钟内的随机记录时间。
+    day.hisMoodDue = Date.now() + Math.floor(Math.random() * 10 * 60 * 1000);
+    calendarSave();
+  }
+  if (calendarHisMoodTimers.has(key)) return;
+  const wait = Math.max(0, Number(day.hisMoodDue) - Date.now());
+  const timer = setTimeout(() => {
+    calendarHisMoodTimers.delete(key);
+    const current = calendarData[key];
+    if (!current) return;
+    if (current.him && (current.him.mood || current.him.label || current.him.emoji)) return;
+    const his = calendarRandomMood();
+    current.him = { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true };
+    const tellMe = !!current.hisMoodRemindRequested;
+    delete current.hisMoodDue;
+    delete current.hisMoodRemindRequested;
+    calendarSave();
+    if (typeof refreshMoodQuoteCards === 'function') refreshMoodQuoteCards(key);
+    if (tellMe && typeof sendMoodFilledChat === 'function') sendMoodFilledChat(current.him, key);
+    if (calendarDraft && calendarSelectedDate === key) {
+      calendarDraft.him = JSON.parse(JSON.stringify(current.him));
+      const noteEl = document.getElementById('calendarHisNote');
+      if (noteEl) noteEl.value = current.him.note || '';
+      if (typeof calendarMoodPicker === 'function') calendarMoodPicker('hisMoodPicker', 'him');
+      calendarUpdateHisMoodHint();
+    }
+    if (document.getElementById('calendarDayModal') && document.getElementById('calendarDayModal').classList.contains('show')) {
+      showToast('他记录了今天的心情');
+    }
+  }, wait);
+  calendarHisMoodTimers.set(key, timer);
+}
+
+function calendarUpdateHisMoodHint() {
+  const hint = document.getElementById('calendarHisMoodHint');
+  if (!hint) return;
+  const day = calendarData[calendarSelectedDate] || null;
+  const missing = !!(day && (!day.him || !(day.him.mood || day.him.label || day.him.emoji)));
+  hint.innerHTML = missing
+    ? '他还没记录今天的心情。<button type="button" id="calendarHisMoodRemindBtn">提醒他记录</button>'
+    : '<button type="button" id="calendarHisMoodRemindBtn" disabled>他今天已经记录了</button>';
+  hint.style.display = '';
+  const btn = document.getElementById('calendarHisMoodRemindBtn');
+  if (btn && missing) btn.onclick = calendarRemindHisMood;
+}
+
+function calendarRemindHisMood() {
+  const key = calendarSelectedDate || calendarTodayKey();
+  const day = calendarData[key] || calendarEnsureDay(key);
+  if (!day || (day.him && (day.him.mood || day.him.label || day.him.emoji))) {
+    calendarUpdateHisMoodHint();
+    return;
+  }
+  if (!day.him) day.him = calendarEmptyHim();
+  day.hisMoodDebugHold = false;
+  day.hisMoodRemindRequested = true;
+  day.hisMoodDue = Date.now() + Math.floor(Math.random() * 10 * 60 * 1000);
+  const timer = calendarHisMoodTimers.get(key);
+  if (timer) clearTimeout(timer);
+  calendarHisMoodTimers.delete(key);
+  calendarSave();
+  calendarScheduleHisMood(key, day);
+  if (typeof sendMoodReminderChat === 'function') sendMoodReminderChat(key);
+  showToast('已经提醒他了，他会在这十分钟内记录');
+  calendarUpdateHisMoodHint();
+}
+
 function calendarEnsureDay(key) {
   const k = key || calendarTodayKey();
   const future = calendarIsFutureKey(k);
@@ -1959,9 +2094,10 @@ function calendarEnsureDay(key) {
       day.weather = calendarSimulateWeather(calendarParseKey(k));
     }
     if (!day.me) day.me = { mood: '', label: '', emoji: '', note: '' };
-    if (!day.him) {
-      const his = future ? null : calendarRandomMood();
-      day.him = his ? { mood: his.mood, label: his.label, emoji: his.emoji, note: calendarHisNote(his.mood), auto: true } : calendarEmptyHim();
+    if (!future && (!day.him || !(day.him.mood || day.him.label || day.him.emoji))) {
+      // 老数据可能把“他的心情”留成了空对象；今天/过去的日子补一次，并在 0~10 分钟内记录。
+      if (!day.him) day.him = calendarEmptyHim();
+      calendarScheduleHisMood(k, day);
     } else if (future && day.him.auto) {
       // 修掉旧版本可能提前写进未来日期的“他的心情”。
       day.him = calendarEmptyHim();
@@ -2789,6 +2925,26 @@ function memoryBookOpenDateMenu() {
   });
 }
 
+function memoryBookOpenTrash() {
+  const menu = document.getElementById('memoryDateMenu');
+  if (!menu) return;
+  if (typeof memoryInlineCommit === 'function') memoryInlineCommit();
+  memoryTrashPurge();
+  const trash = memoryTrashList();
+  menu.innerHTML = `<div class="memory-trash-head">回收站 · 30 天内</div>` +
+    (trash.length ? trash.map(item => `
+      <button type="button" class="memory-trash-item" data-mem-restore="${calEscape(item.entry.id)}">
+        <span>${calEscape(item.entry.title || '手账页')}</span><small>${memoryBookDateLabel(item.entry.date)} · 恢复</small>
+      </button>`).join('') : '<div class="memory-notes-empty">回收站是空的。</div>');
+  menu.classList.add('show');
+  menu.querySelectorAll('[data-mem-restore]').forEach(btn => {
+    btn.onclick = () => {
+      menu.classList.remove('show');
+      memoryTrashRestore(btn.dataset.memRestore);
+    };
+  });
+}
+
 function memoryBookAnimateTo(next, direction) {
   const sheets = memoryBookSheets();
   if (!sheets.length) return;
@@ -2945,6 +3101,7 @@ function calendarOpenDay(key) {
   calendarUpdateQuickTags();
   calendarMoodPicker('myMoodPicker', 'me');
   calendarMoodPicker('hisMoodPicker', 'him');
+  calendarUpdateHisMoodHint();
   calendarRenderEvents();
   calendarRenderAnnivCardTab(k);
   setCalendarDayTab('me');
@@ -3163,6 +3320,7 @@ function calendarSaveDay() {
   }
   calendarData[calendarSelectedDate] = calendarDraft;
   calendarSave();
+  if (typeof refreshMoodQuoteCards === 'function') refreshMoodQuoteCards(calendarSelectedDate);
   calendarCloseDay();
   renderCalendarGrid();
   showToast('这一天已保存');
@@ -4370,7 +4528,7 @@ function bindCalendarUI() {
   if (backFromMemory) backFromMemory.onclick = memoryBookClose;
   const memoryPageAdd = document.getElementById('memoryPageAdd');
   if (memoryPageAdd) memoryPageAdd.onclick = () => {
-    if (typeof memoryCreateNewPage === 'function') memoryCreateNewPage();
+    if (typeof memoryBookOpenTrash === 'function') memoryBookOpenTrash();
   };
   const memoryPageAddInline = document.getElementById('memoryPageAddInline');
   if (memoryPageAddInline) memoryPageAddInline.onclick = () => {
@@ -4698,6 +4856,28 @@ function importMemoryBook(obj) {
   calendarSave();
   if (typeof memoryBookRender === 'function') memoryBookRender();
 }
+
+function calendarCheckMyMoodReminder() {
+  if (document.hidden) return;
+  const now = new Date();
+  const today = calendarTodayKey();
+  const day = calendarEnsureDay(today);
+  if (day && day.me && (day.me.mood || day.me.note)) return;
+  const mins = now.getHours() * 60 + now.getMinutes();
+  const slots = [12, 18, 21, 23];
+  for (const slot of slots) {
+    const diff = mins - slot * 60;
+    if (diff < -10 || diff > 10) continue;
+    const key = `echo_mood_my_remind|${today}|${slot}`;
+    try { if (localStorage.getItem(key)) return; localStorage.setItem(key, '1'); } catch (e) {}
+    if (typeof sendMyMoodReminderChat === 'function') sendMyMoodReminderChat(today);
+    return;
+  }
+}
+
+setTimeout(calendarCheckMyMoodReminder, 4000);
+setInterval(calendarCheckMyMoodReminder, 5 * 60 * 1000);
+window.addEventListener('app-revealed', () => setTimeout(calendarCheckMyMoodReminder, 3000), { once: true });
 
 function exportCalendar() { return calendarData; }
 function importCalendar(obj) {

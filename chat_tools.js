@@ -177,6 +177,85 @@ function sendInteract(it) {
   }, 1500 + Math.random() * 1500);
 }
 
+const MOOD_REMIND_REPLIES = [
+  '啊，我忘了，马上去填😫',
+  '在忙，等我一下，马上填。',
+  '今天我还没填吗？我这就去。',
+  '被你抓到了，我现在就记。',
+  '等我两分钟，填完告诉你。',
+  '好，我这就去填😫'
+];
+const MOOD_FILLED_REPLIES = [
+  '填好了，你看看👀',
+  '记完了，今天我也认真记录了😁',
+  '看，我填好了🥺',
+  '填完啦，我刚才还看了看阿桃填了什么👀',
+  '已经记上了，明天我不会忘记的😫',
+  '我填好了，久等了，阿桃👀'
+];
+
+function moodQuoteText(him) {
+  const h = him || {};
+  const parts = [h.emoji, h.label].filter(Boolean).join(' ');
+  const note = String(h.note || '').trim();
+  return (parts + (note ? ' · ' + note : '')).trim() || '今天的心情';
+}
+
+function sendMoodCardOrLine(linePool, quote) {
+  const cards = (typeof contents !== 'undefined' ? contents : [])
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim());
+  if (cards.length && Math.random() < 0.2) {
+    const card = cards[Math.floor(Math.random() * cards.length)];
+    sendMessage({ val: card.val, cardId: card.id }, 'text', false, quote);
+    return;
+  }
+  const line = linePool[Math.floor(Math.random() * linePool.length)];
+  sendMessage(line, 'text', false, quote);
+}
+
+const MY_MOOD_REMIND_LINES = [
+  '你今天还没记录心情，快来跟我记录一下',
+  '阿桃，如果你不开心的话，一定要让我知道。',
+  '阿桃，你今天的心情，你还没告诉我呢。',
+  '我看到了，你今天的心情还是空的，是发生什么事了吗？🤔',
+  '阿桃，太忙了吗？晚点可以填一下心情吗？👀',
+  '你今天心情怎么样呢？别忘了记录今天的，我想更了解你。'
+];
+
+function sendMyMoodReminderChat(dayKey) {
+  const quote = { kind: 'mood', date: dayKey || calendarTodayKey(), who: 'me', sender: '我的心情', text: '今天还没有记录' };
+  setTimeout(() => {
+    sendMoodCardOrLine(MY_MOOD_REMIND_LINES, quote);
+  }, 700 + Math.random() * 900);
+}
+
+const MY_MOOD_ASK_LINES = [
+  '我等好久了，所以来提醒你了😔',
+  '🤔今天你居然没有第一时间记录..',
+  '我们不续火花了吗😱',
+  '快快快，今天过去这么久了，我要看你今天的心情',
+  '🤔如果你忙的话..',
+  '我填了心情，阿昀，你是不是忘记填了😤😤😤'
+];
+
+function sendMoodReminderChat(dayKey) {
+  const myText = MY_MOOD_ASK_LINES[Math.floor(Math.random() * MY_MOOD_ASK_LINES.length)];
+  const missingQuote = { kind: 'mood', date: dayKey, who: 'him', sender: '他的心情', text: '今天还没有记录' };
+  sendMessage(myText, 'text', true, missingQuote);
+  const run = () => sendMoodCardOrLine(MOOD_REMIND_REPLIES, { sender: chatSettings.myName, text: myText });
+  setTimeout(() => {
+    if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run); else run();
+  }, 1200 + Math.random() * 1200);
+}
+
+function sendMoodFilledChat(him, dayKey) {
+  const quote = { kind: 'mood', date: dayKey || calendarTodayKey(), sender: chatSettings.otherName, text: moodQuoteText(him) };
+  const run = () => sendMoodCardOrLine(MOOD_FILLED_REPLIES, quote);
+  setTimeout(() => {
+    if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run); else run();
+  }, 1000 + Math.random() * 900);
+}
+
 const closeInteractBtn = document.getElementById('closeInteractBtn');
 if (closeInteractBtn) closeInteractBtn.onclick = () => document.getElementById('interactModal').classList.remove('show');
 

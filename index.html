@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261206u">
+    <link rel="stylesheet" href="style.css?v=20261206aj">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -1034,7 +1034,7 @@
           <div class="nav-actions memory-nav-actions">
             <button class="text-btn" id="memoryDateJump" title="按日期查找" aria-label="按日期查找">▦</button>
             <button class="text-btn" id="memoryPageLatest" title="回到最近记录" aria-label="回到最近记录">⟲</button>
-            <button class="text-btn" id="memoryPageAdd" title="新开版式" aria-label="新开版式">✎</button>
+            <button class="text-btn" id="memoryPageAdd" title="回收站" aria-label="回收站">🗑</button>
           </div>
         </div>
         <div class="memory-page-stage">
@@ -1487,6 +1487,7 @@
               <div class="mood-picker" id="hisMoodPicker"></div>
               <div class="mood-pager" id="hisMoodPager"></div>
               <textarea id="calendarHisNote" rows="2" placeholder="他今天的心情..."></textarea>
+              <div class="calendar-his-mood-hint" id="calendarHisMoodHint"></div>
             </div>
             <div class="calendar-section" id="calendarSectionEvents" style="display:none;">
               <h4>当天日程</h4>
@@ -2313,48 +2314,48 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261206u"></script>
-    <script src="decor_assets.js?v=20261206u"></script>
-    <script src="data.js?v=20261206u"></script>
-    <script src="version.js?v=20261206u"></script>
-    <script src="favorites.js?v=20261206u"></script>
-    <script src="letters.js?v=20261206u"></script>
-    <script src="interact_result_replies.js?v=20261206u"></script>
+    <script src="solar_time.js?v=20261206aj"></script>
+    <script src="decor_assets.js?v=20261206aj"></script>
+    <script src="data.js?v=20261206aj"></script>
+    <script src="version.js?v=20261206aj"></script>
+    <script src="favorites.js?v=20261206aj"></script>
+    <script src="letters.js?v=20261206aj"></script>
+    <script src="interact_result_replies.js?v=20261206aj"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261206u"></script>
-    <script src="chat_core.js?v=20261206u"></script>
-    <script src="game_result_replies.js?v=20261206u"></script>
-    <script src="chat_games.js?v=20261206u"></script>
+    <script src="chat_images.js?v=20261206aj"></script>
+    <script src="chat_core.js?v=20261206aj"></script>
+    <script src="game_result_replies.js?v=20261206aj"></script>
+    <script src="chat_games.js?v=20261206aj"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261206u"></script>
-    <script src="choice_pool.js?v=20261206u"></script>
-    <script src="chat_choice_proactive.js?v=20261206u"></script>
-    <script src="chat_call.js?v=20261206u"></script>
+    <script src="chat_choice.js?v=20261206aj"></script>
+    <script src="choice_pool.js?v=20261206aj"></script>
+    <script src="chat_choice_proactive.js?v=20261206aj"></script>
+    <script src="chat_call.js?v=20261206aj"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261206u"></script>
-    <script src="manage_settings.js?v=20261206u"></script>
-    <script src="manage_history.js?v=20261206u"></script>
-    <script src="manage_data.js?v=20261206u"></script>
-    <script src="music_lyrics.js?v=20261206u"></script>
-    <script src="share_songs.js?v=20261206u"></script>
-    <script src="chat_music.js?v=20261206u"></script>
+    <script src="manage_cards.js?v=20261206aj"></script>
+    <script src="manage_settings.js?v=20261206aj"></script>
+    <script src="manage_history.js?v=20261206aj"></script>
+    <script src="manage_data.js?v=20261206aj"></script>
+    <script src="music_lyrics.js?v=20261206aj"></script>
+    <script src="share_songs.js?v=20261206aj"></script>
+    <script src="chat_music.js?v=20261206aj"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261206u"></script>
-    <script src="chat_mood.js?v=20261206u"></script>
-    <script src="calendar.js?v=20261206u"></script>
-    <script src="memory_store.js?v=20261206u"></script>
-    <script src="memory_editor.js?v=20261206u"></script>
-    <script src="photo_editor.js?v=20261206u"></script>
-    <script src="signal_check.js?v=20261206u"></script>
-    <script src="his_schedule.js?v=20261206u"></script>
-    <script src="schedule_lines.js?v=20261206u"></script>
-    <script src="shared_schedule.js?v=20261206u"></script>
-    <script src="schedule_reminders.js?v=20261206u"></script>
-    <script src="offline_absence.js?v=20261206u"></script>
-    <script src="router.js?v=20261206u"></script>
-    <script src="debug_tools.js?v=20261206u"></script>
+    <script src="mood_pools.js?v=20261206aj"></script>
+    <script src="chat_mood.js?v=20261206aj"></script>
+    <script src="calendar.js?v=20261206aj"></script>
+    <script src="memory_store.js?v=20261206aj"></script>
+    <script src="memory_editor.js?v=20261206aj"></script>
+    <script src="photo_editor.js?v=20261206aj"></script>
+    <script src="signal_check.js?v=20261206aj"></script>
+    <script src="his_schedule.js?v=20261206aj"></script>
+    <script src="schedule_lines.js?v=20261206aj"></script>
+    <script src="shared_schedule.js?v=20261206aj"></script>
+    <script src="schedule_reminders.js?v=20261206aj"></script>
+    <script src="offline_absence.js?v=20261206aj"></script>
+    <script src="router.js?v=20261206aj"></script>
+    <script src="debug_tools.js?v=20261206aj"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

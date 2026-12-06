@@ -63,6 +63,8 @@
       ['echoDebug.multiSelect(5)', '从最近消息进入多选，默认选最近 5 条'],
       ['echoDebug.memoryBook()', '打开回忆录测试收藏效果'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
+      ['echoDebug.clearHisMoodToday()', '清空今天他的心情，方便测试“提醒他记录”按钮'],
+      ['echoDebug.myMoodReminder()', '清空今天我的心情，并让他立刻发来“记录心情”的引用提醒'],
       ['echoDebug.season("winter")', '预览季节粒子：spring / summer / autumn / winter'],
       ['echoDebug.seasonDecor()', '查看当前季节和粒子数量'],
       ['echoDebug.online()', '切成在线'],
@@ -829,6 +831,45 @@
     list.forEach((text, i) => console.log(i + 1 + '.', text));
     if (!list.length) return '这张图还没有配文';
     return entry.file + ' 共 ' + list.length + ' 条配文';
+  };
+
+  E.clearHisMoodToday = function () {
+    if (typeof calendarEnsureDay !== 'function') return '日历模块不可用';
+    const key = calendarTodayKey();
+    const day = calendarEnsureDay(key);
+    day.him = calendarEmptyHim();
+    day.hisMoodDebugHold = true;
+    delete day.hisMoodDue;
+    delete day.hisMoodRemindRequested;
+    if (typeof calendarHisMoodTimers !== 'undefined' && calendarHisMoodTimers.get) {
+      const timer = calendarHisMoodTimers.get(key);
+      if (timer) clearTimeout(timer);
+      calendarHisMoodTimers.delete(key);
+    }
+    calendarSave();
+    if (typeof calendarDraft !== 'undefined' && calendarDraft && calendarSelectedDate === key) {
+      calendarDraft.him = calendarEmptyHim();
+      const noteEl = document.getElementById('calendarHisNote');
+      if (noteEl) noteEl.value = '';
+      if (typeof calendarMoodPicker === 'function') calendarMoodPicker('hisMoodPicker', 'him');
+    }
+    if (typeof calendarUpdateHisMoodHint === 'function') calendarUpdateHisMoodHint();
+    return '已清空今天他的心情和记录状态，可测试提醒按钮';
+  };
+
+  E.myMoodReminder = function () {
+    if (typeof calendarEnsureDay !== 'function') return '日历模块不可用';
+    const key = calendarTodayKey();
+    const day = calendarEnsureDay(key);
+    day.me = { mood: '', label: '', emoji: '', note: '' };
+    calendarSave();
+    if (typeof calendarDraft !== 'undefined' && calendarDraft && calendarSelectedDate === key) {
+      calendarDraft.me = day.me;
+      if (typeof calendarMoodPicker === 'function') calendarMoodPicker('myMoodPicker', 'me');
+    }
+    if (typeof refreshMoodQuoteCards === 'function') refreshMoodQuoteCards(key);
+    if (typeof sendMyMoodReminderChat === 'function') sendMyMoodReminderChat(key);
+    return '已清空今天我的心情，并让他发来引用提醒';
   };
 
   window.echoDebug = E;
