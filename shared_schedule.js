@@ -141,7 +141,7 @@ function sendSharedScheduleInvite() {
 
 function openSharedScheduleDraft(invite, adjustTime) {
   if (!invite || typeof openCalendarPage !== 'function' || typeof calendarOpenDay !== 'function') return;
-  openCalendarPage();
+  openCalendarPage('pageChat');
   setTimeout(() => {
     calendarOpenDay(invite.dateKey);
     if (typeof setCalendarDayTab === 'function') setCalendarDayTab('events');
@@ -182,9 +182,9 @@ function openSharedScheduleNotice() {
   const el = document.getElementById('sharedScheduleNotice');
   hideSharedScheduleNotice();
   if (typeof openCalendarPage !== 'function') return;
-  openCalendarPage();
+  openCalendarPage('pageChat');
   setTimeout(() => {
-    if (typeof calendarOpenScheduleTab === 'function') calendarOpenScheduleTab();
+    if (typeof calendarOpenScheduleTab === 'function') calendarOpenScheduleTab('pageChat');
   }, 180);
 }
 

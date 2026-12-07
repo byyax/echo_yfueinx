@@ -27,6 +27,7 @@ if (Array.isArray(calendarData.__anniversaries)) {
 }
 
 let calendarView = new Date();
+let calendarReturnPage = 'pageManager';
 let calendarSelectedDate = '';
 let calendarDraft = null;
 let calendarDraftOriginalShared = null;
@@ -2554,14 +2555,9 @@ function memoryUpgradeAnniversaryPages() {
         page: memoryAnniversaryPageDoc(entry)
       });
     }
-    if (entry.kind === 'page' && entry.anniversaryId && entry.page) {
-      const firstHtml = ((entry.page.rows || [])[0] || {}).cells &&
-        (((entry.page.rows || [])[0].cells || [])[0] || {}).html || '';
-      if (!String(firstHtml).includes('data-anniv-mem-open')) {
-        changed = true;
-        return Object.assign({}, entry, { page: memoryAnniversaryPageDoc(entry) });
-      }
-    }
+    // 已有的回忆录页面一律不动。
+    // 以前这里会因为页面里没有「看贺卡」按钮就把整页替换成自动摘要，
+    // 会把用户自己加的封面、文字和排版一起覆盖掉。
     return entry;
   });
   if (changed) {
@@ -3003,12 +2999,48 @@ function memoryBookGo(delta) {
   memoryBookAnimateTo(next, delta > 0 ? 1 : -1);
 }
 
-function openMemoryBook(returnPage) {
+function memoryBookEntryRichness(entry) {
+  if (!entry) return 0;
+  let score = String(entry.text || '').length + (entry.cover ? 500 : 0) + (entry.image ? 500 : 0);
+  const rows = entry.page && Array.isArray(entry.page.rows) ? entry.page.rows : [];
+  rows.forEach(row => {
+    (Array.isArray(row && row.cells) ? row.cells : []).forEach(cell => {
+      if (!cell || cell.hidden) return;
+      if (cell.type === 'text') {
+        score += String(cell.html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length;
+      }
+      if (cell.type === 'photo') score += (Array.isArray(cell.photos) ? cell.photos.length : 0) * 700;
+    });
+  });
+  return score;
+}
+
+function openMemoryBook(returnPage, focusEntryId) {
   memoryBookReturnPage = (returnPage === 'pageManager' || returnPage === 'pageChat') ? returnPage : 'pageCalendar';
+  if (focusEntryId && typeof memoryInlineReset === 'function') memoryInlineReset();
   memoryEditingNoteId = null;
   memoryTrashPurge();
+  let targetFocusId = focusEntryId;
+  if (focusEntryId) {
+    const target = memoryBookEntries().find(entry => entry && entry.id === focusEntryId);
+    const key = target && (target.anniversaryId || target.refId);
+    if (key) {
+      const same = memoryBookEntries().filter(entry => entry &&
+        (entry.anniversaryId === key || entry.refId === key));
+      if (same.length > 1) {
+        same.sort((a, b) => memoryBookEntryRichness(b) - memoryBookEntryRichness(a));
+        targetFocusId = same[0].id;
+      }
+    }
+  }
   const sheets = memoryBookSheets();
-  let draft = typeof memoryLoadDraft === 'function' ? memoryLoadDraft() : null;
+  const focusIndex = targetFocusId ? sheets.findIndex(sheet => sheet && (
+    (sheet.entry && sheet.entry.id === targetFocusId) ||
+    (Array.isArray(sheet.entries) && sheet.entries.some(entry => entry && entry.id === targetFocusId))
+  )) : -1;
+  // 从盲盒定位到某一页时，不要顺带恢复上次未保存的草稿：
+  // 旧草稿可能早于后来加的封面/文字，离开时会被自动保存，反而把当前页面覆盖回去。
+  let draft = focusEntryId ? null : (typeof memoryLoadDraft === 'function' ? memoryLoadDraft() : null);
   let draftIndex = -1;
   if (draft) {
     draftIndex = sheets.findIndex(sheet => sheet && sheet.type === 'page' &&
@@ -3019,7 +3051,7 @@ function openMemoryBook(returnPage) {
     }
   }
   const restored = memoryRestoreLastSheet(sheets);
-  memoryBookSheetIndex = draft ? draftIndex : (restored >= 0 ? restored : sheets.length - 1);
+  memoryBookSheetIndex = focusIndex >= 0 ? focusIndex : (draft ? draftIndex : (restored >= 0 ? restored : sheets.length - 1));
   const form = document.getElementById('memoryDiaryForm');
   if (form) form.style.display = 'none';
   memoryBookRender();
@@ -3029,6 +3061,15 @@ function openMemoryBook(returnPage) {
     memoryPrepareIntro();
   }
   switchPage('pageMemory');
+  if (targetFocusId) {
+    setTimeout(() => {
+      const entryEl = document.querySelector(`[data-mem-id="${targetFocusId}"]`);
+      if (!entryEl) return;
+      entryEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      entryEl.classList.add('memory-focus');
+      setTimeout(() => entryEl.classList.remove('memory-focus'), 1600);
+    }, 180);
+  }
   const diary = document.getElementById('memoryDiary');
   if (diary) {
     diary.classList.remove('book-opening');
@@ -4160,8 +4201,8 @@ function renderCalendarSchedule() {
   };
 }
 
-function calendarOpenScheduleTab() {
-  openCalendarPage();
+function calendarOpenScheduleTab(returnPage) {
+  openCalendarPage(returnPage === 'pageChat' ? 'pageChat' : undefined);
   setTimeout(() => {
     const btn = document.querySelector('[data-insight="1"]');
     if (btn) btn.click();
@@ -4376,7 +4417,8 @@ function renderCalendarGrid() {
   requestAnimationFrame(calendarSyncInsightHeight);
 }
 
-function openCalendarPage() {
+function openCalendarPage(returnPage) {
+  if (returnPage === 'pageChat' || returnPage === 'pageManager') calendarReturnPage = returnPage;
   if (typeof closePanels === 'function') closePanels();
   if (typeof switchPage === 'function') switchPage('pageCalendar');
   const page = document.getElementById('pageCalendar');
@@ -4442,7 +4484,7 @@ function maybeShowCalendarPopup(force) {
 
 function bindCalendarUI() {
   const back = document.getElementById('backFromCalendar');
-  if (back) back.onclick = () => switchPage('pageManager');
+  if (back) back.onclick = () => switchPage(calendarReturnPage === 'pageChat' ? 'pageChat' : 'pageManager');
   const todayCard = document.getElementById('calendarTodayCard');
   if (todayCard) todayCard.onclick = () => calendarOpenDay(calendarTodayKey());
   const prev = document.getElementById('calendarPrevBtn');

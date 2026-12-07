@@ -652,11 +652,30 @@ function chatMultiToMemory() {
 }
 
 // 滚动定位到引用的消息：整行短促闪一下
-function scrollToMessage(time) {
-  const target = document.querySelector(`.bubble[data-msg-time="${time}"]`);
+function scrollToMessage(time, retried) {
+  const targetTime = Number(time);
+  let target = document.querySelector(`.bubble[data-msg-time="${targetTime}"]`);
+  // 首屏只渲染最近 200 条，旧消息可能还没进 DOM。先扩到能包住它，再定位。
+  if (!target && !retried && Array.isArray(chatHistory)) {
+    const index = chatHistory.findIndex(m => m && m.time === targetTime);
+    if (index >= 0 && index < chatRenderStart) {
+      const needed = chatHistory.length - index + 20;
+      renderChatHistoryWindow(Math.min(chatHistory.length, Math.max(CHAT_RENDER_INITIAL, needed)), { preserveScroll: false });
+      requestAnimationFrame(() => requestAnimationFrame(() => scrollToMessage(targetTime, true)));
+      return;
+    }
+  }
   if (!target) return;
   const row = target.closest('.row') || target;
-  row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (chatEl) {
+    const box = chatEl.getBoundingClientRect();
+    const rect = row.getBoundingClientRect();
+    const top = chatEl.scrollTop + rect.top - box.top - chatEl.clientHeight / 2 + rect.height / 2;
+    if (typeof chatEl.scrollTo === 'function') chatEl.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+    else chatEl.scrollTop = Math.max(0, top);
+  } else {
+    row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
   row.classList.remove('flash-row');
   void row.offsetWidth;
   row.classList.add('flash-row');
@@ -1127,7 +1146,7 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         const openSchedule = (e) => {
           e.stopPropagation();
           e.preventDefault();
-          if (typeof calendarOpenScheduleTab === 'function') calendarOpenScheduleTab();
+          if (typeof calendarOpenScheduleTab === 'function') calendarOpenScheduleTab('pageChat');
           else showToast('先去日历页看看日程');
         };
         quoteDiv.onclick = openSchedule;
@@ -1560,8 +1579,10 @@ window.addEventListener('focus', () => {
 
 function sendMessage(val, type = 'text', isMe = true, customQuote = null) {
   const time = Date.now();
-  // 他发来消息时先收起“正在输入”，避免第二条消息到了、上一条还在转圈。
-  if (!isMe && typeof hideTypingIndicator === 'function') hideTypingIndicator();
+  // 他发来消息时收起“正在输入”；但如果还有普通回复在抽字卡，先留着，
+  // 让特殊消息插队出现，而不是把那条还没发出来的回复视觉上砍掉。
+  if (!isMe && (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) &&
+      typeof hideTypingIndicator === 'function') hideTypingIndicator();
   // 我发消息时，如果对方仍处于 2G 或离线，每 5 秒提醒一次当前连接状态。
   if (isMe && typeof notifyConnectionState === 'function') notifyConnectionState(false);
   // 记录这段 2G 期间我确实发过消息；网络恢复时才有必要补一句“刚才太卡了”。
@@ -1586,8 +1607,8 @@ function sendMessage(val, type = 'text', isMe = true, customQuote = null) {
   if (!isMe && typeof notifyIncomingMessage === 'function') notifyIncomingMessage(content, type);
   lastInteractionTime = Date.now();
 
-  // 他还在输入时我插话：把输入提示留在最下面，避免它被挤到我的消息上方
-  if (isMe && chatEl) {
+  // 他还在输入时插话/插特殊消息：把输入提示留在最下面，避免被挤到消息上方。
+  if (chatEl) {
     const typing = document.getElementById('typingIndicator');
     if (typing && typing.parentElement === chatEl) chatEl.appendChild(typing);
   }

@@ -403,10 +403,34 @@ function renderFavoritesPage() {
   });
 }
 
-function openFavoritesPage() {
+let favoritesReturnPage = 'pageManager';
+
+function openFavoritesPage(focusId, returnPage) {
+  favoritesReturnPage = returnPage === 'pageChat' ? 'pageChat' : 'pageManager';
   if (typeof switchPage === 'function') switchPage('pageFavorites');
+  const page = document.getElementById('pageFavorites');
+  if (page) page.scrollTop = 0;
   currentFavoriteTab = 'all';
+  if (focusId) expandedChatFavorites.add(focusId);
   renderFavoritesPage();
+  if (!focusId) return;
+  setTimeout(() => {
+    const card = document.querySelector(`[data-fav-id="${focusId}"]`);
+    if (!card) return;
+    const list = document.getElementById('favoritesList');
+    if (list) {
+      const listRect = list.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      list.scrollTo({
+        top: Math.max(0, list.scrollTop + cardRect.top - listRect.top - 12),
+        behavior: 'smooth'
+      });
+    } else {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    card.classList.add('fav-focus');
+    setTimeout(() => card.classList.remove('fav-focus'), 1600);
+  }, 80);
 }
 
 function bindFavoritesPage() {
@@ -417,7 +441,7 @@ function bindFavoritesPage() {
     };
   });
   const back = document.getElementById('backFromFavorites');
-  if (back) back.onclick = () => switchPage('pageManager');
+  if (back) back.onclick = () => switchPage(favoritesReturnPage === 'pageChat' ? 'pageChat' : 'pageManager');
   updateFavoriteBadge();
 }
 bindFavoritesPage();

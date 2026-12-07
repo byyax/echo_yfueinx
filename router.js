@@ -417,7 +417,7 @@ const menuHistory = document.getElementById('menuHistory'); if(menuHistory) menu
 const backToManagerFromHistory = document.getElementById('backToManagerFromHistory'); if(backToManagerFromHistory) backToManagerFromHistory.onclick = () => switchPage('pageManager');
 const menuFavorites = document.getElementById('menuFavorites'); if(menuFavorites) menuFavorites.onclick = () => { if (typeof openFavoritesPage === 'function') openFavoritesPage(); };
 const menuLetters = document.getElementById('menuLetters'); if(menuLetters) menuLetters.onclick = () => { if (typeof openLettersPage === 'function') openLettersPage(); };
-const menuCalendar = document.getElementById('menuCalendar'); if(menuCalendar) menuCalendar.onclick = () => { if (typeof openCalendarPage === 'function') openCalendarPage(); };
+const menuCalendar = document.getElementById('menuCalendar'); if(menuCalendar) menuCalendar.onclick = () => { if (typeof openCalendarPage === 'function') openCalendarPage('pageManager'); };
 
 const menuSettings = document.getElementById('menuSettings'); if(menuSettings) menuSettings.onclick = () => {
   switchPage('pageSettings');

@@ -57,7 +57,9 @@ function memoryBoxMemoryContent(entry) {
     addImage(entry.cover);
   }
   const page = entry && entry.page;
-  if (page) {
+  // 纪念日收进回忆录后会被包装成一页 HTML，里面有按钮和重复文字；
+  // 这里直接用回忆录条目本身的标题/正文/封面，不再从 HTML 里抠字。
+  if (page && !entry.anniversaryId) {
     (Array.isArray(page.rows) ? page.rows : []).forEach(row => {
       (Array.isArray(row && row.cells) ? row.cells : []).forEach(cell => {
         if (!cell || cell.hidden) return;
@@ -75,8 +77,39 @@ function memoryBoxMemoryContent(entry) {
   return { text, images };
 }
 
-function memoryBoxCandidates() {
-  const seen = new Set(memoryBoxSeen());
+function memoryBoxMemoryChatHtml(entry) {
+  const rows = entry && entry.page && Array.isArray(entry.page.rows) ? entry.page.rows : [];
+  for (const row of rows) {
+    for (const cell of (Array.isArray(row && row.cells) ? row.cells : [])) {
+      if (!cell || cell.type !== 'text' || cell.hidden) continue;
+      if (!String(cell.html || '').includes('mem-chat-log')) continue;
+      const holder = document.createElement('div');
+      holder.innerHTML = String(cell.html || '');
+      const log = holder.querySelector('.mem-chat-log');
+      if (log) return log.outerHTML;
+    }
+  }
+  return '';
+}
+
+function memoryBoxMemoryScore(entry) {
+  const content = memoryBoxMemoryContent(entry);
+  let score = content.text.length + content.images.length * 600;
+  const rows = entry && entry.page && Array.isArray(entry.page.rows) ? entry.page.rows : [];
+  rows.forEach(row => {
+    (Array.isArray(row && row.cells) ? row.cells : []).forEach(cell => {
+      if (!cell || cell.hidden) return;
+      if (cell.type === 'text') {
+        score += String(cell.html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length;
+      }
+      if (cell.type === 'photo') score += (Array.isArray(cell.photos) ? cell.photos.length : 0) * 600;
+    });
+  });
+  return score;
+}
+
+function memoryBoxCandidates(ignoreSeen) {
+  const seen = ignoreSeen ? null : new Set(memoryBoxSeen());
   const cutoff = Date.now() - 7 * 86400000;
   const chats = [];
   (Array.isArray(chatHistory) ? chatHistory : []).forEach(m => {
@@ -95,31 +128,36 @@ function memoryBoxCandidates() {
       });
     }
   });
-  const mems = (typeof memoryBookEntries === 'function' ? memoryBookEntries() : [])
-    .filter(e => {
-      if (!e) return false;
-      const content = memoryBoxMemoryContent(e);
-      return memoryBoxHasWords(content.text) || content.images.length;
-    })
-    .map(e => ({ kind: 'memory', key: 'mem:' + e.id, memId: e.id }));
+  const memoryMap = new Map();
+  (typeof memoryBookEntries === 'function' ? memoryBookEntries() : []).forEach(e => {
+    if (!e) return;
+    const content = memoryBoxMemoryContent(e);
+    if (!memoryBoxHasWords(content.text) && !content.images.length) return;
+    const key = e.anniversaryId ? 'anniv:' + e.anniversaryId : 'mem:' + e.id;
+    const score = memoryBoxMemoryScore(e);
+    const old = memoryMap.get(key);
+    if (!old || score > old.score) memoryMap.set(key, { key, entry: e, score });
+  });
+  const mems = [...memoryMap.values()]
+    .map(item => ({ kind: 'memory', key: 'mem:' + item.entry.id, memId: item.entry.id }));
   const favs = (typeof favorites !== 'undefined' && Array.isArray(favorites) ? favorites : [])
     .filter(f => f && ['text', 'lyric', 'image', 'card', 'chat'].includes(f.kind || 'text'))
     .filter(f => ['image', 'card', 'chat'].includes(f.kind) || memoryBoxHasWords(f.kind === 'lyric' ? (f.lyric || f.text) : f.text))
     .map(f => ({ kind: 'favorite', key: 'fav:' + f.id, favId: f.id }));
   return {
-    chat: chats.filter(x => !seen.has(x.key)),
-    memory: mems.filter(x => !seen.has(x.key)),
-    favorite: favs.filter(x => !seen.has(x.key))
+    chat: chats.filter(x => !seen || !seen.has(x.key)),
+    memory: mems.filter(x => !seen || !seen.has(x.key)),
+    favorite: favs.filter(x => !seen || !seen.has(x.key))
   };
 }
 
-function memoryBoxPickItem(force) {
-  const pool = memoryBoxCandidates();
+function memoryBoxPickItem(force, kind) {
+  const pool = memoryBoxCandidates(!!force);
   const groups = [
     { items: pool.chat, weight: 70, kind: 'chat' },
     { items: pool.memory, weight: 15, kind: 'memory' },
     { items: pool.favorite, weight: 15, kind: 'favorite' }
-  ].filter(g => g.items.length);
+  ].filter(g => g.items.length && (!kind || g.kind === kind));
   if (!groups.length) return null;
   let total = groups.reduce((s, g) => s + g.weight, 0);
   let roll = Math.random() * total;
@@ -190,13 +228,17 @@ function memoryBoxResolve(item) {
     const when = memoryBoxDateKey(e.date);
     const content = memoryBoxMemoryContent(e);
     if (!memoryBoxHasWords(content.text) && !content.images.length) return null;
+    const chatHtml = memoryBoxMemoryChatHtml(e);
     return {
       kind: 'memory',
       when,
       head: when ? `他从回忆录里翻到 ${when} 的一页` : '他从回忆录里翻到一页',
-      title: String(e.title || ''),
-      text: content.text,
-      images: content.images,
+      title: chatHtml ? '' : String(e.title || ''),
+      emoji: String(e.emoji || ''),
+      anniversary: !!e.anniversaryId,
+      text: chatHtml ? '' : content.text,
+      images: chatHtml ? [] : content.images,
+      chatHtml,
       memId: e.id
     };
   }
@@ -310,11 +352,20 @@ function memoryBoxRenderInto(host, content) {
         row.appendChild(bubble);
         body.appendChild(row);
       });
+    } else if (item.chatHtml) {
+      body.classList.add('is-page-chat');
+      body.innerHTML = item.chatHtml;
     } else {
+      if (item.anniversary) {
+        const badge = document.createElement('div');
+        badge.className = 'memorybox-mem-badge';
+        badge.textContent = '纪念日卡片';
+        body.appendChild(badge);
+      }
       if (item.title) {
         const title = document.createElement('div');
         title.className = 'memorybox-mem-title';
-        title.textContent = item.title;
+        title.textContent = (item.emoji ? item.emoji + ' ' : '') + item.title;
         body.appendChild(title);
       }
       if (item.text) body.appendChild(document.createTextNode(item.text));
@@ -340,7 +391,7 @@ function memoryBoxRenderInto(host, content) {
         });
         body.appendChild(gallery);
       }
-      if (item.emoji) {
+      if (!item.title && !item.text && !images.length && item.emoji) {
         body.classList.add('is-emoji');
         body.textContent = item.emoji;
       } else if (item.music) {
@@ -355,21 +406,31 @@ function memoryBoxRenderInto(host, content) {
       go.type = 'button';
       go.className = 'memorybox-go';
       go.textContent = '去看看';
-      go.onclick = (e) => { e.stopPropagation(); if (typeof scrollToMessage === 'function') scrollToMessage(item.time); };
+      go.onclick = (e) => {
+        e.stopPropagation();
+        const page = document.getElementById('pageChat');
+        if (typeof switchPage === 'function' && (!page || !page.classList.contains('active'))) switchPage('pageChat');
+        setTimeout(() => {
+          if (typeof scrollToMessage === 'function') scrollToMessage(item.time);
+        }, 80);
+      };
       card.appendChild(go);
     } else if (item.kind === 'favorite') {
       const go = document.createElement('button');
       go.type = 'button';
       go.className = 'memorybox-go';
       go.textContent = '去收藏夹';
-      go.onclick = (e) => { e.stopPropagation(); if (typeof openFavoritesPage === 'function') openFavoritesPage(); };
+      go.onclick = (e) => {
+        e.stopPropagation();
+        if (typeof openFavoritesPage === 'function') openFavoritesPage(item.favId, 'pageChat');
+      };
       card.appendChild(go);
     } else if (item.kind === 'memory') {
       const go = document.createElement('button');
       go.type = 'button';
       go.className = 'memorybox-go';
       go.textContent = '去回忆录';
-      go.onclick = (e) => { e.stopPropagation(); if (typeof openMemoryBook === 'function') openMemoryBook('pageChat'); };
+      go.onclick = (e) => { e.stopPropagation(); if (typeof openMemoryBook === 'function') openMemoryBook('pageChat', item.memId); };
       card.appendChild(go);
     }
   }
@@ -384,7 +445,7 @@ function memoryBoxLast() {
   return last;
 }
 
-function maybeSendMemoryBox(force) {
+function maybeSendMemoryBox(force, kind) {
   if (!force && document.hidden) return false;
   const chatPage = document.getElementById('pageChat');
   if (!force && (!chatPage || !chatPage.classList.contains('active'))) return false;
@@ -396,7 +457,7 @@ function maybeSendMemoryBox(force) {
   try { nextAt = Number(localStorage.getItem(MEMORY_BOX_NEXT_KEY)) || 0; } catch (e) {}
   if (!force && last && Date.now() - last.time < 36 * 3600000) return false;
   if (!force && nextAt && Date.now() < nextAt) return false;
-  const item = memoryBoxPickItem(force);
+  const item = memoryBoxPickItem(force, kind);
   if (!item) return false;
   memoryBoxRemember(item.key);
   const cooldown = (36 + Math.random() * 16) * 3600000;

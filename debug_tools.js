@@ -62,7 +62,11 @@
       ['echoDebug.anniversaryQuote("open")', '发送纪念日开场引用并展示贺卡；传 "late" 发送 23 点后的收尾引用'],
       ['echoDebug.multiSelect(5)', '从最近消息进入多选，默认选最近 5 条'],
       ['echoDebug.memoryBook()', '打开回忆录测试收藏效果'],
-      ['echoDebug.memoryBox()', '立刻让他发一张未拆的回忆盲盒'],
+      ['echoDebug.memoryPages()', '列出回忆录每一页的日期、标题、图片和文字数量'],
+      ['echoDebug.memoryBox()', '立刻让他发一张未拆的回忆盲盒（随机类型）'],
+      ['echoDebug.memoryBox("chat")', '只抽聊天记录类型的回忆盲盒'],
+      ['echoDebug.memoryBox("favorite")', '只抽收藏夹类型的回忆盲盒'],
+      ['echoDebug.memoryBox("memory")', '只抽回忆录类型的回忆盲盒'],
       ['echoDebug.memoryBoxReset()', '清除回忆盲盒冷却和已抽记录'],
       ['echoDebug.moodDaily()', '查看今天各情绪出现次数'],
       ['echoDebug.clearHisMoodToday()', '清空今天他的心情，方便测试“提醒他记录”按钮'],
@@ -362,6 +366,25 @@
   E.memoryBook = function () {
     if (typeof openMemoryBook === 'function') { openMemoryBook(); return '已打开回忆录'; }
     return 'calendar.js 没有加载';
+  };
+
+  E.memoryPages = function () {
+    if (typeof memoryBookEntries !== 'function') return 'calendar.js 没有加载';
+    const list = memoryBookEntries();
+    if (!list.length) return '回忆录是空的';
+    return list.map((entry, index) => {
+      let textChars = 0;
+      let photos = 0;
+      const rows = entry && entry.page && Array.isArray(entry.page.rows) ? entry.page.rows : [];
+      rows.forEach(row => {
+        (Array.isArray(row && row.cells) ? row.cells : []).forEach(cell => {
+          if (!cell || cell.hidden) return;
+          if (cell.type === 'text') textChars += String(cell.html || '').length;
+          if (cell.type === 'photo') photos += Array.isArray(cell.photos) ? cell.photos.length : 0;
+        });
+      });
+      return `${index + 1}. ${entry.date || '无日期'} ｜ ${entry.title || '无标题'} ｜ ${entry.kind || ''} ｜ 文字 ${textChars} ｜ 图片 ${photos} ｜ ${entry.id}`;
+    }).join('\n');
   };
 
   E.anniversaryShare = function () {
@@ -874,11 +897,16 @@
     return '已清空今天我的心情，并让他发来引用提醒';
   };
 
-  E.memoryBox = function () {
+  E.memoryBox = function (kind) {
     if (typeof maybeSendMemoryBox !== 'function') return '回忆盲盒模块不可用';
-    const ok = maybeSendMemoryBox(true);
-    return ok ? '已发送回忆盲盒' : '没有可抽取的旧内容';
+    const type = ['chat', 'favorite', 'memory'].includes(kind) ? kind : '';
+    const ok = maybeSendMemoryBox(true, type);
+    const label = { chat: '聊天记录', favorite: '收藏夹', memory: '回忆录' }[type] || '随机';
+    return ok ? `已发送回忆盲盒（${label}）` : `没有可抽取的${label}内容`;
   };
+  E.memoryBoxChat = function () { return E.memoryBox('chat'); };
+  E.memoryBoxFavorite = function () { return E.memoryBox('favorite'); };
+  E.memoryBoxMemory = function () { return E.memoryBox('memory'); };
 
   E.memoryBoxReset = function () {
     if (typeof memoryBoxReset !== 'function') return '回忆盲盒模块不可用';

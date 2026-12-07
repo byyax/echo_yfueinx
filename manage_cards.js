@@ -79,6 +79,13 @@ function renderTagManager() {
     main.innerHTML = `<span class="tag-manage-dot"></span><span class="tag-manage-copy"><b></b><small></small></span>`;
     main.querySelector('b').textContent = tag.name || '未命名标签';
     main.querySelector('small').textContent = tag.id === 'unclassified' ? `默认分类 · ${count} 张字卡` : `${count} 张字卡`;
+    main.title = '进入这个分类';
+    main.onclick = () => {
+      currentTagId = tag.id;
+      const modal = document.getElementById('tagManagerModal');
+      if (modal) modal.classList.remove('show');
+      refreshCardsUI();
+    };
     row.appendChild(main);
     const actions = document.createElement('div');
     actions.className = 'tag-manage-actions';
@@ -279,6 +286,10 @@ function refreshCardsUI() {
       });
       const cts = document.getElementById('contentTagSelect'); if(cts) cts.innerHTML = tags.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
       const mts = document.getElementById('moveTagSelect'); if(mts) mts.innerHTML = tags.map(t => `<option value="${t.id}">${t.name}</option>`).join('');
+      if (typeof enableHorizontalScroll === 'function') {
+        enableHorizontalScroll(tagBarEl);
+        enableHorizontalScroll(document.querySelector('#pageCards .lib-nav'));
+      }
     }
 
     const list = document.getElementById('cardList'); if(!list) return; list.innerHTML = '';
@@ -297,8 +308,12 @@ function refreshCardsUI() {
     else if (currentLib === 'pat') filtered = [...pokeLibrary];
     else if (currentLib === 'signature') filtered = [...signatureLibrary];
     else { 
-      filtered = contents.filter(item => item.type === currentLib); 
-      if (currentLib === 'text' && currentTagId !== 'all') filtered = filtered.filter(item => item.tagId === currentTagId); 
+      filtered = contents.filter(item => item.type === currentLib);
+      if (currentLib === 'text' && currentTagId !== 'all') {
+        filtered = filtered.filter(item => currentTagId === 'unclassified'
+          ? (!item.tagId || item.tagId === 'unclassified')
+          : item.tagId === currentTagId);
+      }
     }
     
     if (query) filtered = filtered.filter(item => item.type !== 'image' && item.val.toLowerCase().includes(query.toLowerCase()));
@@ -407,6 +422,12 @@ function openAddModalForCurrentLib() {
 
   const addTagRow = document.getElementById('addTagRow');
   if (addTagRow) addTagRow.style.display = (currentLib === 'text') ? 'flex' : 'none';
+  if (currentLib === 'text') {
+    const tagSelect = document.getElementById('contentTagSelect');
+    if (tagSelect) {
+      tagSelect.value = (currentTagId && currentTagId !== 'all') ? currentTagId : 'unclassified';
+    }
+  }
 
   if (currentLib === 'pat') textarea.placeholder = '格式：动作，用 [我] 和 [他] 代替。\n例如：捏了捏[我]的脸';
   else if (currentLib === 'signature') textarea.placeholder = '一行一条签名，后台会自动轮换';

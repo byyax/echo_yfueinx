@@ -266,6 +266,13 @@ debugLateNightMood()
 <tr><td><code>echoDebug.anniversaryReminderCheck()</code></td><td>检查 7 / 3 / 1 天纪念日提醒</td></tr>
 <tr><td><code>echoDebug.season('winter')</code></td><td>预览季节粒子：spring / summer / autumn / winter</td></tr>
 <tr><td><code>echoDebug.seasonDecor()</code></td><td>查看当前季节和粒子数量</td></tr>
+<tr><td><code>echoDebug.memoryPages()</code></td><td>列出回忆录每页的日期、标题、文字和图片数量</td></tr>
+<tr><td><code>echoDebug.memoryBook()</code></td><td>打开回忆录</td></tr>
+<tr><td><code>echoDebug.memoryBox()</code></td><td>立刻发一张随机类型的回忆盲盒</td></tr>
+<tr><td><code>echoDebug.memoryBox("chat")</code></td><td>只发聊天记录类型的回忆盲盒</td></tr>
+<tr><td><code>echoDebug.memoryBox("favorite")</code></td><td>只发收藏夹类型的回忆盲盒</td></tr>
+<tr><td><code>echoDebug.memoryBox("memory")</code></td><td>只发回忆录类型的回忆盲盒</td></tr>
+<tr><td><code>echoDebug.memoryBoxReset()</code></td><td>清除回忆盲盒冷却和已抽记录</td></tr>
 <tr><td><code>echoDebug.favorites()</code></td><td>查看收藏列表</td></tr>
 <tr><td><code>echoDebug.network('2G')</code></td><td>切换网络：WiFi / 5G / 2G</td></tr>
 <tr><td><code>echoDebug.status('offline', 'sleep')</code></td><td>直接切换对方主状态</td></tr>
@@ -381,6 +388,23 @@ echoDebug.myMoodReminder()</code></pre>
 <li>点「收进回忆录」后保持多选；收藏夹出现「聊天」分类，可展开 / 收起，双方头像都在；</li>
 <li>回忆录里的聊天保留头像、气泡、配色和礼物/红包卡片。</li>
 </ul>
+<h4>回忆录与回忆盲盒</h4>
+<pre><code class="language-js">echoDebug.memoryPages()
+echoDebug.memoryBook()
+echoDebug.memoryBox()
+echoDebug.memoryBox("chat")
+echoDebug.memoryBox("favorite")
+echoDebug.memoryBox("memory")
+echoDebug.memoryBoxReset()
+</code></pre>
+<ul>
+<li><code>memoryBox()</code> 立刻发一张随机类型的未拆盲盒；<code>memoryBox("chat")</code> / <code>"favorite"</code> / <code>"memory"</code> 分别只抽聊天记录、收藏夹、回忆录；</li>
+<li><code>memoryBoxReset()</code> 清除冷却和已抽记录；<code>memoryPages()</code> 在控制台列出每页日期、标题、文字数量和图片数量；</li>
+<li>聊天类型点「去看看」会先加载旧消息再滚过去；收藏类型会定位并展开对应收藏；回忆录类型会进入对应那一页；</li>
+<li>同一个纪念日有自动摘要页和完整编辑页时，应优先打开内容更多的那一页；</li>
+<li>回忆盲盒只读取回忆录，不应改写已有页面的封面、文字或排版；测试消息会写进聊天记录，测前建议先导出备份。</li>
+</ul>
+
 <h4>回忆录文字图层与素材库</h4>
 <p>进入回忆录 → 编辑任意一页 →「更多」→「导入文字」。</p>
 <ul>
@@ -399,7 +423,8 @@ echoDebug.myMoodReminder()</code></pre>
 <li>「回复延迟」是最长允许时间，实际回复可以在 0～上限之间任意时刻发生；</li>
 <li>阅读下限按我上一条内容计算：普通文字按字数，选择题按「问题 + 所有选项」总字数，每字约 24ms，最高约 12 秒，不超过设置上限；</li>
 <li>开始等待时先定库；抽到文字字卡库时，等待期间持续重抽，时间到停止并发送最后一张；</li>
-<li>2G 额外加 10 秒；等待期间「正在输入」/「思考中」交替。</li>
+<li>2G 额外加 10 秒；普通回复、拍一拍和主动选择卡等待时显示「正在输入」；</li>
+<li>只有你发选择卡、他正在选择时才显示「思考中」，思考时间按问题 + 选项总字数增加，最长约 15 秒。</li>
 </ul>
 <h3>版本显示</h3>
 <pre><code class="language-js">echoDebug.version()
