@@ -2989,6 +2989,111 @@ html.anim-off .season-decor { display: none; }
   color: var(--primary-dark);
   cursor: default;
 }
+
+/* 特殊主动选择：沿用原配色，加一点彩色星屑和漂浮感 */
+.bubble.special-card.choice-card.incoming-choice.special-choice {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 110% at 12% 0%, rgba(255, 255, 255, .92), transparent 55%),
+    radial-gradient(100% 120% at 100% 100%, rgba(217, 166, 184, .20), transparent 60%),
+    linear-gradient(145deg, #fffaf0, #f7eadc 55%, #fdf7e8);
+  border-color: rgba(196, 154, 73, .40);
+  box-shadow: 0 14px 34px rgba(96, 68, 42, .15), inset 0 1px 0 rgba(255, 255, 255, .92);
+}
+.special-choice::before {
+  content: "";
+  position: absolute;
+  inset: -70%;
+  z-index: 0;
+  background: conic-gradient(from 0deg, transparent 0 18%, rgba(255, 219, 145, .34) 28%, transparent 38%, rgba(236, 166, 190, .28) 52%, transparent 62%, rgba(159, 206, 180, .24) 76%, transparent 88%);
+  animation: specialChoiceAura 12s linear infinite;
+  pointer-events: none;
+}
+.special-choice::after {
+  content: "✦";
+  position: absolute;
+  top: 9px;
+  right: 14px;
+  z-index: 0;
+  color: rgba(217, 166, 184, .72);
+  font-size: 10px;
+  text-shadow:
+    -96px 22px 0 rgba(255, 255, 255, .9),
+    -62px 84px 0 rgba(231, 198, 207, .6),
+    -12px 146px 0 rgba(159, 206, 180, .5),
+    40px 98px 0 rgba(255, 233, 172, .72),
+    92px 48px 0 rgba(217, 166, 184, .6),
+    122px 132px 0 rgba(255, 255, 255, .7);
+  animation: specialChoiceTwinkle 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+.special-choice .card-info h4::after {
+  content: " ✦";
+  display: inline-block;
+  color: #d7a9b8;
+  font-size: .72em;
+  animation: specialChoiceTitleStar 2.2s ease-in-out infinite;
+}
+@keyframes specialChoiceTitleStar {
+  0%, 100% { transform: translateY(0) scale(.9) rotate(0deg); opacity: .45; }
+  50% { transform: translateY(-2px) scale(1.15) rotate(16deg); opacity: 1; }
+}
+.special-choice > * { position: relative; z-index: 1; }
+@keyframes specialChoiceAura { to { transform: rotate(360deg); } }
+@keyframes specialChoiceTwinkle {
+  0%, 100% { opacity: .35; transform: scale(.9) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.15) rotate(18deg); }
+}
+.bubble.special-card.choice-card.incoming-choice.special-choice .card-info h4 { color: #5e4739; }
+.bubble.special-card.choice-card.incoming-choice.special-choice .card-info p { color: #9b7f62; }
+.bubble.special-card.choice-card.incoming-choice.special-choice .card-icon.special {
+  background: rgba(255, 255, 255, .62);
+  color: #6b513d;
+  border: 1px solid rgba(196, 154, 73, .26);
+  box-shadow: 0 6px 15px rgba(140, 96, 32, .14), inset 0 0 0 2px rgba(255, 255, 255, .4);
+  font-size: 24px;
+  animation: specialChoiceIcon 3.6s ease-in-out infinite;
+}
+.bubble.special-card.choice-card.incoming-choice.special-choice .card-icon.special svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+@keyframes specialChoiceIcon {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+.special-choice .choice-opt {
+  background: rgba(255, 255, 255, .62);
+  border-color: rgba(196, 154, 73, .20);
+  color: #5e4739;
+}
+.special-choice .choice-opt .num { color: #b07f8d; }
+.special-choice .choice-opt:hover {
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(217, 166, 184, .42);
+}
+.special-choice .choice-opt.picked {
+  background: rgba(242, 222, 229, .65);
+  border-color: rgba(217, 166, 184, .55);
+}
+.special-choice .card-bottom {
+  border-top-color: rgba(196, 154, 73, .16);
+  background: rgba(255, 255, 255, .25);
+  color: #9b7f62;
+}
+[data-theme="dark"] .bubble.special-card.choice-card.incoming-choice.special-choice {
+  background:
+    radial-gradient(120% 110% at 12% 0%, rgba(255, 255, 255, .09), transparent 55%),
+    linear-gradient(145deg, #2e2a25, #26221e);
+  border-color: rgba(196, 154, 73, .34);
+}
+[data-theme="dark"] .bubble.special-card.choice-card.incoming-choice.special-choice .card-info h4 { color: #f0e5d6; }
+[data-theme="dark"] .bubble.special-card.choice-card.incoming-choice.special-choice .card-info p { color: #c9b49d; }
+[data-theme="dark"] .special-choice .choice-opt { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .10); color: #eee4d7; }
+[data-theme="dark"] .special-choice .choice-opt.picked { background: rgba(217, 166, 184, .15); }
+[data-theme="dark"] .special-choice .card-bottom { background: rgba(255, 255, 255, .04); color: #d8c5b1; }
 [data-theme="dark"] .bubble.special-card.choice-card.incoming-choice {
   background:
     radial-gradient(circle at 100% 0%, rgba(var(--primary-rgb), .13), transparent 46%),

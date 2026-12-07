@@ -46,6 +46,9 @@
       ['echoDebug.proactiveChoice("food_dinner")', '让他立即发一张主动选择卡；不填 id 就随机'],
       ['echoDebug.proactiveChoiceList()', '查看主动选择题库'],
       ['echoDebug.proactiveChoiceReset()', '清除主动选择的当天和 18 小时间隔限制'],
+      ['echoDebug.specialChoice("special_letter")', '发一张特殊选择卡；不填 id 随机'],
+      ['echoDebug.specialChoiceList()', '查看特殊选择题库'],
+      ['echoDebug.specialLetterNow()', '立即检查主动选择带来的信'],
       ['echoDebug.sharedInvite()', '立即发一张共同行程邀请卡'],
       ['echoDebug.sharedDraft()', '打开明天的共同行程预填，方便看跳转效果'],
       ['echoDebug.sharedComplete()', '检查已结束的共同行程并提升正向情绪权重'],
@@ -296,6 +299,34 @@
       localStorage.removeItem('echo_proactive_choice_last_at');
     } catch (e) {}
     return '已清除主动选择的日期和间隔限制，下次打开或等待自动触发时会重新判断';
+  };
+
+  E.specialChoice = function (id) {
+    if (typeof SPECIAL_CHOICE_POOL === 'undefined') return 'choice_pool.js 没有加载';
+    const target = id || SPECIAL_CHOICE_POOL[Math.floor(Math.random() * SPECIAL_CHOICE_POOL.length)];
+    const item = typeof sendProactiveChoice === 'function'
+      ? sendProactiveChoice(true, typeof target === 'string' ? target : target.id)
+      : null;
+    if (!item) return '没有找到这个特殊选择';
+    if (typeof switchPage === 'function') switchPage('pageChat');
+    return `已发来特殊选择卡：${item.title}`;
+  };
+
+  E.specialChoiceList = function () {
+    if (typeof SPECIAL_CHOICE_POOL === 'undefined') return 'choice_pool.js 没有加载';
+    const rows = SPECIAL_CHOICE_POOL.map(item => ({
+      id: item.id,
+      title: item.title,
+      options: (item.options || []).map(opt => opt.text).join(' / ')
+    }));
+    console.table(rows);
+    return rows;
+  };
+
+  E.specialLetterNow = function () {
+    if (typeof checkSpecialLetters !== 'function') return 'letters.js 没有加载';
+    const ok = checkSpecialLetters(Date.now() + 365 * 24 * 60 * 60 * 1000);
+    return ok ? '特殊信件已生成' : '没有到期的特殊信';
   };
   E.sharedInvite = function () {
     if (typeof sendSharedScheduleInvite !== 'function') return 'shared_schedule.js 没有加载';

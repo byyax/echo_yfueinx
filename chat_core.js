@@ -1285,10 +1285,31 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       if (type === 'choice') {
         const opts = content.options || [];
         const pickN = Math.min(Math.max(1, content.pickCount || 1), opts.length || 1);
-        icon = content.scheduleInvite ? '🗓️' : '☑️';
+        const bouquetSvg = `<svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path d="M9 19c.5 8 4 12 11 15 7-3 10.5-7 11-15Z" fill="#ead6b0" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M12.5 21c2 5 4 8 7.5 10M27.5 21c-2 5-4 8-7.5 10" stroke="currentColor" stroke-width=".8" opacity=".45"/>
+          <ellipse cx="8.5" cy="16" rx="4.4" ry="2.4" transform="rotate(-35 8.5 16)" fill="#7fb887" stroke="currentColor" stroke-width=".9"/>
+          <ellipse cx="31.5" cy="16" rx="4.4" ry="2.4" transform="rotate(35 31.5 16)" fill="#7fb887" stroke="currentColor" stroke-width=".9"/>
+          <ellipse cx="20" cy="17" rx="3.2" ry="4.5" transform="rotate(18 20 17)" fill="#92c59a" stroke="currentColor" stroke-width=".8"/>
+          <g fill="#f2a28f" stroke="currentColor" stroke-width=".8">
+            <circle cx="13" cy="7.8" r="2.6"/><circle cx="16" cy="10" r="2.6"/><circle cx="14.8" cy="13.4" r="2.6"/><circle cx="11.2" cy="13.4" r="2.6"/><circle cx="10" cy="10" r="2.6"/>
+          </g>
+          <circle cx="13" cy="11" r="1.5" fill="#f4c95d" stroke="currentColor" stroke-width=".7"/>
+          <g fill="#ef8fa3" stroke="currentColor" stroke-width=".8">
+            <circle cx="20" cy="4.6" r="2.7"/><circle cx="23" cy="6.8" r="2.7"/><circle cx="21.8" cy="10.2" r="2.7"/><circle cx="18.2" cy="10.2" r="2.7"/><circle cx="17" cy="6.8" r="2.7"/>
+          </g>
+          <circle cx="20" cy="7.8" r="1.5" fill="#f4c95d" stroke="currentColor" stroke-width=".7"/>
+          <g fill="#b9a7e8" stroke="currentColor" stroke-width=".8">
+            <circle cx="27" cy="7.8" r="2.6"/><circle cx="30" cy="10" r="2.6"/><circle cx="28.8" cy="13.4" r="2.6"/><circle cx="25.2" cy="13.4" r="2.6"/><circle cx="24" cy="10" r="2.6"/>
+          </g>
+          <circle cx="27" cy="11" r="1.5" fill="#f4c95d" stroke="currentColor" stroke-width=".7"/>
+          <path d="M20 31c-4-3-7-1-5 2 1.2 1.4 3 .6 5-1.4M20 31c4-3 7-1 5 2-1.2 1.4-3 .6-5-1.4" fill="#f0a8b8" stroke="currentColor" stroke-width="1"/>
+          <circle cx="20" cy="31.5" r="1.1" fill="#f7c5ce" stroke="currentColor" stroke-width=".7"/>
+        </svg>`;
+        icon = content.special ? '💐' : (content.scheduleInvite ? '🗓️' : '☑️');
         title = content.title || '帮我选一下';
-        colorClass = 'choice';
-        subTitle = content.scheduleInvite ? '共同行程邀请' : `${opts.length}选${pickN}`;
+        colorClass = content.special ? 'special' : 'choice';
+        subTitle = content.special ? '他留给你的选择' : (content.scheduleInvite ? '共同行程邀请' : `${opts.length}选${pickN}`);
       }
       if (type === 'gameinvite') {
         icon = '🎲';
@@ -1351,10 +1372,13 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       // 选择卡：我发出的默认收起；他发来的直接展开，点选项就是回答。
       if (type === 'choice') {
         bubble.classList.add('choice-card');
+        if (content.special) bubble.classList.add('special-choice');
         if (!isMe) bubble.classList.add('incoming-choice', 'expanded');
         const optsBox = document.createElement('div');
         optsBox.className = 'choice-options';
         const chosen = Array.isArray(content.chosen) ? content.chosen : [];
+        const pickN = Math.min(Math.max(1, content.pickCount || 1), (content.options || []).length || 1);
+        const multi = !isMe && pickN > 1;
         (content.options || []).forEach((opt, i) => {
           const rowEl = document.createElement('div');
           rowEl.className = 'choice-opt' + (chosen.indexOf(opt.text) >= 0 ? ' picked' : '');
@@ -1368,6 +1392,21 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
             rowEl.onclick = (e) => {
               e.stopPropagation();
               e.preventDefault();
+              if (content.__choiceAnswered || content.picked) return;
+              if (multi) {
+                const list = Array.isArray(content.chosen) ? content.chosen.slice() : [];
+                const hit = list.indexOf(opt.text);
+                if (hit >= 0) list.splice(hit, 1);
+                else if (list.length < pickN) list.push(opt.text);
+                content.chosen = list;
+                if (typeof saveAllData === 'function') saveAllData();
+                optsBox.querySelectorAll('.choice-opt').forEach(item => {
+                  const text = item.querySelector('span:last-child');
+                  item.classList.toggle('picked', !!(text && list.includes(text.textContent)));
+                });
+                refreshChoiceBottom();
+                return;
+              }
               if (Array.isArray(content.chosen) && content.chosen.length) return;
               content.chosen = [opt.text];
               if (typeof saveAllData === 'function') saveAllData();
@@ -1395,8 +1434,15 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
         }
         const refreshChoiceBottom = () => {
           if (!bottomEl) return;
-          const hasChoice = Array.isArray(content.chosen) && content.chosen.length > 0;
+          const list = Array.isArray(content.chosen) ? content.chosen : [];
+          const hasChoice = list.length > 0;
           if (!isMe) {
+            if (multi) {
+              bottomEl.textContent = list.length >= pickN
+                ? '选好了'
+                : `再选 ${pickN - list.length} 个`;
+              return;
+            }
             bottomEl.textContent = hasChoice ? '已选择' : '选一个';
             return;
           }
@@ -1404,6 +1450,19 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
           const base = hasChoice ? '已选择' : '等待对方选择';
           bottomEl.textContent = (base ? base + ' · ' : '') + (expanded ? '点击收起' : '点击展开');
         };
+        if (multi && bottomEl) {
+          bottomEl.style.cursor = 'pointer';
+          bottomEl.onclick = (e) => {
+            e.stopPropagation();
+            if (content.__choiceAnswered || content.picked) return;
+            const list = Array.isArray(content.chosen) ? content.chosen.slice() : [];
+            if (list.length !== pickN) return;
+            const picked = (content.options || []).filter(item => list.includes(item.text));
+            if (typeof handleIncomingChoicePick === 'function') {
+              handleIncomingChoicePick(content, picked, time);
+            }
+          };
+        }
         if (isMe) {
           bodyDiv.onclick = () => {
             bubble.classList.toggle('expanded');

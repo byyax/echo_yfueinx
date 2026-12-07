@@ -28,9 +28,11 @@ function proactiveChoiceRemember(id) {
 }
 
 function proactiveChoiceHasPending() {
+  const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
   for (let i = chatHistory.length - 1; i >= 0; i--) {
     const msg = chatHistory[i];
     if (!msg || msg.role !== 'other' || msg.type !== 'choice') continue;
+    if (msg.time && msg.time < cutoff) continue;
     if (msg.content && Array.isArray(msg.content.chosen) && msg.content.chosen.length) continue;
     return true;
   }
@@ -74,6 +76,10 @@ function proactiveChoiceScore(item) {
 
 function proactiveChoicePick() {
   if (!Array.isArray(PROACTIVE_CHOICE_POOL) || !PROACTIVE_CHOICE_POOL.length) return null;
+  const specialPool = typeof SPECIAL_CHOICE_POOL !== 'undefined' && Array.isArray(SPECIAL_CHOICE_POOL) ? SPECIAL_CHOICE_POOL : [];
+  if (specialPool.length && Math.random() < 0.12) {
+    return specialPool[Math.floor(Math.random() * specialPool.length)];
+  }
   const total = PROACTIVE_CHOICE_POOL.reduce((sum, item) => sum + proactiveChoiceScore(item), 0);
   let roll = Math.random() * total;
   for (const item of PROACTIVE_CHOICE_POOL) {
@@ -100,7 +106,13 @@ function buildProactiveOptions(item) {
     const text = String((opt && opt.text) || '').trim();
     if (!text || seen.has(text)) return;
     seen.add(text);
-    unique.push({ text, reply: opt.reply || '好，听你的。' });
+    unique.push({
+      text,
+      reply: opt.reply || '好，听你的。',
+      action: opt.action || '',
+      myText: opt.myText || '',
+      scheduleAction: opt.scheduleAction || ''
+    });
   });
   for (let i = unique.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -112,8 +124,9 @@ function buildProactiveOptions(item) {
 function sendProactiveChoice(force, choiceId) {
   if (typeof sendMessage !== 'function' || !Array.isArray(PROACTIVE_CHOICE_POOL)) return null;
   if (!force && !proactiveChoiceCanSend()) return null;
+  const specialPool = typeof SPECIAL_CHOICE_POOL !== 'undefined' && Array.isArray(SPECIAL_CHOICE_POOL) ? SPECIAL_CHOICE_POOL : [];
   const item = choiceId
-    ? PROACTIVE_CHOICE_POOL.find(x => x.id === choiceId)
+    ? (PROACTIVE_CHOICE_POOL.concat(specialPool)).find(x => x.id === choiceId)
     : proactiveChoicePick();
   if (!item) return null;
   if (item.scheduleInvite) {
@@ -135,10 +148,11 @@ function sendProactiveChoice(force, choiceId) {
   const content = {
     title: item.title,
     options,
-    pickCount: 1,
+    pickCount: Math.max(1, Number(item.pickCount) || 1),
     chosen: [],
     val: item.title,
     proactive: true,
+    special: !!item.special,
     choiceId: item.id
   };
   sendMessage(content, 'choice', false);
@@ -156,19 +170,32 @@ function maybeSendProactiveChoice(force, chance) {
 function handleIncomingChoicePick(content, opt, msgTime) {
   if (!content || !opt) return;
   if (content.__choiceAnswered) return;
+  const opts = (Array.isArray(opt) ? opt : [opt]).filter(Boolean);
+  if (!opts.length) return;
   content.__choiceAnswered = true;
-  const chosen = [{ text: opt.text }];
-  const myText = opt.myText || (typeof choiceReplyText === 'function' ? choiceReplyText(chosen) : ('我选' + opt.text));
+  content.picked = true;
+  if (typeof saveAllData === 'function') saveAllData();
+  const chosen = opts.map(item => ({ text: item.text }));
+  const myText = opts.length === 1 && opts[0].myText
+    ? opts[0].myText
+    : (typeof choiceReplyText === 'function' ? choiceReplyText(chosen) : ('我选' + chosen.map(item => item.text).join('，')));
   sendMessage({ val: myText }, 'text', true);
-  const reply = opt.reply || '好，听你的。';
+  const reply = opts.map(item => item.reply).filter(Boolean).join('\n') || '好，听你的。';
   const think = () => {
     if (typeof showTypingIndicator === 'function') showTypingIndicator('回应中…');
     setTimeout(() => {
       if (typeof hideTypingIndicator === 'function') hideTypingIndicator();
       sendMessage({ val: reply }, 'text', false);
       if (content.scheduleInvite && typeof handleSharedScheduleInviteChoice === 'function') {
-        handleSharedScheduleInviteChoice(content.scheduleInvite, opt);
+        handleSharedScheduleInviteChoice(content.scheduleInvite, opts[0]);
       }
+      opts.forEach(item => {
+        if (item.action === 'letter' && typeof scheduleSpecialLetter === 'function') {
+          scheduleSpecialLetter(60, 150);
+        } else if (item.action === 'schedule' && typeof sendSharedScheduleInvite === 'function') {
+          setTimeout(() => sendSharedScheduleInvite(), 900 + Math.random() * 700);
+        }
+      });
     }, 700 + Math.random() * 700);
   };
   if (typeof whenOtherOnline === 'function') whenOtherOnline(think);

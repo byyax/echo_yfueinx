@@ -8,14 +8,18 @@ const LETTER_REPLY_MAX_H = 17;
 const LETTER_AUTO_MIN_DAYS = 3;
 const LETTER_AUTO_MAX_DAYS = 7;
 const LETTER_AUTO_MAX_CATCHUP = 3;
+const SPECIAL_LETTER_KEY = 'echo_special_letters';
 
 let letters = [];
+let specialLetterQueue = [];
 let letterMeta = { nextAutoAt: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem(LETTERS_KEY));
   if (Array.isArray(saved)) letters = saved;
   const meta = JSON.parse(localStorage.getItem(LETTER_META_KEY));
   if (meta && typeof meta === 'object') letterMeta = Object.assign(letterMeta, meta);
+  const specials = JSON.parse(localStorage.getItem(SPECIAL_LETTER_KEY));
+  if (Array.isArray(specials)) specialLetterQueue = specials;
 } catch (e) {}
 
 let currentLetterTab = 'inbox';
@@ -135,6 +139,40 @@ function nextAutoLetterAt() {
   return nextAutoLetterAtFrom(Date.now());
 }
 
+function saveSpecialLetters() {
+  try { localStorage.setItem(SPECIAL_LETTER_KEY, JSON.stringify(specialLetterQueue)); } catch (e) {}
+}
+
+// 主动选择带来的信：独立排期，不占“我寄出的信”的回信位，也不改自动来信的 nextAutoAt。
+function scheduleSpecialLetter(minMinutes, maxMinutes) {
+  const min = (Number(minMinutes) || 60) * 60 * 1000;
+  const max = (Number(maxMinutes) || 150) * 60 * 1000;
+  specialLetterQueue.push({
+    id: 'special_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    dueAt: Date.now() + min + Math.random() * Math.max(0, max - min)
+  });
+  saveSpecialLetters();
+  return true;
+}
+
+function checkSpecialLetters(now) {
+  if (!specialLetterQueue.length) return false;
+  const time = Number(now) || Date.now();
+  const due = specialLetterQueue.filter(item => item && item.dueAt <= time);
+  if (!due.length) return false;
+  specialLetterQueue = specialLetterQueue.filter(item => !item || item.dueAt > time);
+  saveSpecialLetters();
+  let changed = false;
+  due.forEach(() => {
+    const incoming = createIncomingLetter({ special: true });
+    if (incoming) {
+      changed = true;
+      showLetterNotice(incoming.id);
+    }
+  });
+  return changed;
+}
+
 function createIncomingLetter(opts = {}) {
   const body = opts.body || letterBodyFromCards();
   if (!body) return null;
@@ -151,6 +189,7 @@ function createIncomingLetter(opts = {}) {
     createdAt,
     read: false,
     auto: !!opts.auto,
+    special: !!opts.special,
     replyTo: opts.replyTo || null
   };
   letters.unshift(letter);
@@ -204,6 +243,7 @@ function updateLetterBadge() {
 function checkLetters() {
   const now = Date.now();
   let changed = false;
+  if (checkSpecialLetters(now)) changed = true;
 
   // 我寄出的信，到时间后生成他的回信。
   letters.forEach(l => {
@@ -652,6 +692,8 @@ function listLetters() {
   }));
 }
 
+window.scheduleSpecialLetter = scheduleSpecialLetter;
+window.checkSpecialLetters = checkSpecialLetters;
 window.exportLetters = exportLetters;
 window.importLetters = importLetters;
 window.clearLetters = clearLetters;

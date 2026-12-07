@@ -377,5 +377,178 @@ const PROACTIVE_CHOICE_POOL = [
       { text: '出去走走', reply: '好，那我们出去。' },
       { text: '你安排', reply: '行，我来安排。' }
     ]
+  },
+  {
+    id: 'mood_color',
+    category: '情绪',
+    weight: 2,
+    title: '今天心情是什么颜色？',
+    options: [
+      { text: '红', reply: '红。今天有点烫，是吧。' },
+      { text: '橙', reply: '橙。暖一点，但不一定轻松。' },
+      { text: '黄', reply: '黄。亮亮的，挺好。' },
+      { text: '绿', reply: '绿。那就慢慢缓一缓。' },
+      { text: '青', reply: '青。清清冷冷的，也适合安静。' },
+      { text: '蓝', reply: '蓝。今天可以低一点，不用一直撑着。' },
+      { text: '紫', reply: '紫。那就留一点自己的空间。' },
+      { text: '黑', reply: '黑。今天不想亮也没关系。' },
+      { text: '白', reply: '白。空一点，也不是坏事。' },
+      { text: '灰', reply: '灰。灰也可以，不用急着有颜色。' }
+    ]
+  },
+  {
+    id: 'how_accompany',
+    category: '情绪',
+    weight: 2,
+    title: '今天想被怎么陪？',
+    options: [
+      { text: '说说话', reply: '好，我听着。你想从哪说都行。' },
+      { text: '安静待着', reply: '那就安静待着。我不吵你。' },
+      { text: '抱一会儿', reply: '好。过来。' },
+      { text: '先别管我', reply: '行，我就在旁边。你想找我再找我。' }
+    ]
+  },
+  {
+    id: 'sleep_time',
+    category: '作息',
+    time: 'evening',
+    weight: 2,
+    title: '今晚几点睡？',
+    options: [
+      { text: '现在就睡', reply: '好，那现在就去。别又摸手机。' },
+      { text: '再半小时', reply: '行，半小时。我到时候叫你。' },
+      { text: '你陪我', reply: '好，我陪你。你睡了我再走。' },
+      { text: '不想睡', reply: '那就不睡。不过别硬撑，困了要说。' }
+    ]
+  },
+  {
+    id: 'teleport',
+    category: '无意义',
+    weight: 1,
+    title: '如果现在能瞬移，去哪？',
+    options: [
+      { text: '海边', reply: '海边。现在去的话，应该能赶上风。' },
+      { text: '山上', reply: '山上。安静，离天近一点。' },
+      { text: '你那里', reply: '那就过来。我等你。' },
+      { text: '哪儿都不去', reply: '也行。那就在原地待着。' }
+    ]
+  },
+  {
+    id: 'call_me',
+    category: '称呼',
+    weight: 1,
+    title: '今天想听我叫你什么？',
+    options: [
+      { text: '阿桃', reply: '阿桃。好，今天就这么叫。' },
+      { text: '桃子', reply: '桃子。听起来甜一点。' },
+      { text: '小猫', reply: '小猫。那今天你说了算。' },
+      { text: '名字', reply: '好。那我不加别的，就叫你名字。' }
+    ]
+  },
+  {
+    id: 'silly_cat',
+    category: '无意义',
+    weight: 1,
+    title: '今天想当猫还是当人？',
+    options: [
+      { text: '当猫', reply: '当猫好。那今天你只需要晒太阳。' },
+      { text: '当人', reply: '当人也不亏。至少还能跟我说话。' },
+      { text: '当你的猫', reply: '……那我不问了。' },
+      { text: '都不当', reply: '行，那今天当一团空气。' }
+    ]
+  },
+  {
+    id: 'silly_rain',
+    category: '无意义',
+    weight: 1,
+    title: '如果现在下一场雨，你想干嘛？',
+    options: [
+      { text: '不出门', reply: '那就别出门。听雨就行。' },
+      { text: '听雨', reply: '好，安静听一会儿。' },
+      { text: '出去淋一下', reply: '可以。但回来要擦干。' },
+      { text: '你来接我', reply: '好，我带伞。' }
+    ]
+  }
+];
+
+const SPECIAL_CHOICE_POOL = [
+  {
+    id: 'special_letter',
+    category: '特殊',
+    weight: 1,
+    special: true,
+    title: '今天你可以点一件事。',
+    options: [
+      { text: '给我写一封信', reply: '好。可能得写一会儿，晚点寄给你。', action: 'letter' },
+      { text: '给我写一张小纸条', reply: '好，短一点。写好了给你。' },
+      { text: '给我留一句晚安', reply: '好，我记着。今晚说给你听。' },
+      { text: '今天先不点', reply: '行，那先欠着。' }
+    ]
+  },
+  {
+    id: 'special_schedule',
+    category: '特殊',
+    weight: 1,
+    special: true,
+    title: '这周你想让我空出哪天？',
+    options: [
+      { text: '周末留给我', reply: '好。我去看看哪天合适。', action: 'schedule' },
+      { text: '下周留一天', reply: '好。下周我空一天出来。', action: 'schedule' },
+      { text: '你定', reply: '那我定。定好了告诉你。', action: 'schedule' },
+      { text: '先不约', reply: '好，那先不约。' }
+    ]
+  },
+  {
+    id: 'special_story',
+    category: '特殊',
+    weight: 1,
+    special: true,
+    title: '想听我讲一件以前的事吗？',
+    options: [
+      { text: '小时候的事', reply: '好。我想想从哪件开始讲。' },
+      { text: '最近的事', reply: '最近啊..有一件，等我整理一下。' },
+      { text: '随便', reply: '那就随便讲一件。你别嫌我啰嗦。' }
+    ]
+  },
+  {
+    id: 'special_praise',
+    category: '特殊',
+    weight: 1,
+    special: true,
+    title: '今天想听我说点好听的？',
+    options: [
+      { text: '夸我', reply: '你今天已经很好了。真的。' },
+      { text: '说你喜欢我什么', reply: '喜欢你认真做事的样子，也喜欢你在我旁边不做事的样子。' },
+      { text: '算了', reply: '行。那我不说，等你想听的时候再讲。' }
+    ]
+  },
+  {
+    id: 'special_decide',
+    category: '特殊',
+    weight: 1,
+    special: true,
+    title: '今天想让我替你做决定吗？',
+    options: [
+      { text: '决定吃什么', reply: '那就吃点热的。具体我来选。' },
+      { text: '决定晚上做什么', reply: '那今晚就什么都不安排，先歇着。' },
+      { text: '决定周末去哪', reply: '那我看看近一点的地方，别太折腾。' },
+      { text: '算了', reply: '好。那今天你自己来。' }
+    ]
+  },
+  {
+    id: 'special_combo',
+    category: '特殊',
+    weight: 1,
+    special: true,
+    pickCount: 2,
+    title: '今天想让我做哪两件事？',
+    options: [
+      { text: '给我写一封信', reply: '好，我写。', action: 'letter' },
+      { text: '安排一次见面', reply: '好，我去看看时间。', action: 'schedule' },
+      { text: '讲一件以前的事', reply: '好，我想想讲哪件。' },
+      { text: '说点好听的', reply: '你今天已经很好了。真的。' },
+      { text: '安静陪着我', reply: '好，我不吵你。' },
+      { text: '给我看一张照片', reply: '好，我找一张。' }
+    ]
   }
 ];
