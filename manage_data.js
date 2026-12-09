@@ -386,6 +386,9 @@ function performExport(type) {
   } else if (type === 'status') {
     data = { locLibrary, pokeLibrary, signatureLibrary, interactLibrary, lifeLibrary: (typeof lifeLibrary !== 'undefined') ? lifeLibrary : [] };
     filename = '状态库.json';
+  } else if (type === 'life') {
+    data = { lifeLibrary: (typeof lifeLibrary !== 'undefined') ? lifeLibrary : [] };
+    filename = '生活片段.json';
   } else if (type === 'main_cards') {
     data = { tags, contents: contentsForExport.filter(c => c && c.type === 'text') };
     filename = '主字卡.json';
@@ -610,6 +613,9 @@ function processImportedData(data) {
     if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
     if (data.lifeLibrary && typeof lifeLibNormalize === 'function') { lifeLibrary = lifeLibNormalize(data.lifeLibrary); lifeLibSave(); }
+  } else if (currentImportType === 'life') {
+    const list = data.lifeLibrary || (Array.isArray(data) ? data : null);
+    if (list && typeof lifeLibNormalize === 'function') { lifeLibrary = lifeLibNormalize(list); lifeLibSave(); }
   } else if (currentImportType === 'main_cards') {
     mergeTextCardsFromData(data);
   } else if (currentImportType === 'emoji_cards') {

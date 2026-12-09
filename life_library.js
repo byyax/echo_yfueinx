@@ -20,15 +20,27 @@ function lifeLibNormalize(list) {
     const text = String(item.text || item.val || '').trim();
     if (!text) return;
     const kind = LIFE_KINDS[item.kind] ? item.kind : 'whole';
+    const weight = Math.min(9, Math.max(1, parseInt(item.weight, 10) || 3));
+    let windows = [];
+    (Array.isArray(item.windows) ? item.windows : []).forEach(w => {
+      const from = lifeLibTimeText(w && w.from);
+      const to = lifeLibTimeText(w && w.to);
+      if (!from || !to) return;
+      windows.push({ from: from, to: to, weight: Math.min(9, Math.max(1, parseInt(w.weight, 10) || weight)) });
+    });
+    const from = lifeLibTimeText(item.from);
+    const to = lifeLibTimeText(item.to);
+    if (!windows.length && from && to) windows.push({ from: from, to: to, weight: weight });
     out.push({
       id: item.id || lifeLibId(kind.charAt(0)),
       kind: kind,
       text: text,
       val: text,
       icon: String(item.icon || LIFE_KIND_ICONS[kind] || '·').slice(0, 4),
-      from: lifeLibTimeText(item.from),
-      to: lifeLibTimeText(item.to),
-      weight: Math.min(9, Math.max(1, parseInt(item.weight, 10) || 3)),
+      from: from,
+      to: to,
+      weight: weight,
+      windows: windows,
       places: Array.isArray(item.places) ? item.places.filter(Boolean) : []
     });
   });
@@ -76,7 +88,12 @@ function lifeLibSeed() {
     ['🌙', '在阳台待了一会儿', '20:00', '03:00', 2],
     ['😴', '很早就睡了', '21:00', '23:00', 5],
     ['🐱', '起来给大运换了水', '05:00', '09:00', 1],
-    ['💤', '半夜醒了一次，起来喝了口水', '02:00', '05:00', 2]
+    ['💤', '半夜醒了一次，起来喝了口水', '02:00', '05:00', 2],
+    ['😴', '早上赖了会儿床', '07:00', '10:00', 2],
+    ['🍚', '中午随便吃了点', '11:00', '14:00', 3],
+    ['🛋️', '午后在沙发上眯了一会儿', '13:00', '16:00', 2],
+    ['🚶', '傍晚出去走了走', '17:00', '20:00', 3],
+    ['📺', '晚上在客厅看了会儿电视', '19:00', '23:00', 2]
   ].map(x => ({ id: lifeLibId('w'), kind: 'whole', icon: x[0], text: x[1], from: x[2], to: x[3], weight: x[4] }));
 
   const place = [
@@ -112,7 +129,10 @@ function lifeLibSeed() {
     ['🛒', '买了点东西', '09:00', '21:00', 3, ['去超市', '去便利店']],
     ['🐱', '喂了大运', '07:00', '23:00', 3, ['在家']],
     ['🖼️', '看了个展', '10:00', '18:00', 2, ['去美术馆']],
-    ['🧾', '处理了会儿文件', '07:00', '11:00', 3, ['在家', '在书房']]
+    ['🧾', '处理了会儿文件', '07:00', '11:00', 3, ['在家', '在书房']],
+    ['🚶', '走了走', '17:00', '21:00', 3, ['去附近公园', '去楼下']],
+    ['😴', '眯了一会儿', '13:00', '16:00', 2, ['在家']],
+    ['📺', '看了会儿电视', '19:00', '23:00', 2, ['在家']]
   ].map(x => ({
     id: lifeLibId('a'), kind: 'action', icon: x[0], text: x[1], from: x[2], to: x[3], weight: x[4],
     places: (x[5] || []).map(t => P[t]).filter(Boolean)
@@ -124,10 +144,56 @@ function lifeLibSeed() {
     ['✧', '回来的路上买了点吃的', '10:00', '22:00', 2],
     ['✧', '路上堵了一会儿', '07:00', '21:00', 1],
     ['✧', '顺便给大运带了罐头', '10:00', '22:00', 1],
-    ['✧', '到家已经有点晚了', '17:00', '03:00', 2]
+    ['✧', '到家已经有点晚了', '17:00', '03:00', 2],
+    ['✧', '顺便买了瓶水', '10:00', '22:00', 1]
   ].map(x => ({ id: lifeLibId('d'), kind: 'detail', icon: x[0], text: x[1], from: x[2], to: x[3], weight: x[4] }));
 
+  // 同一件事在不同时段的权重：中午和晚上各算一次，不用拆成两张卡。
+  const TIME_WEIGHTS = {
+    '吃了顿饭': [['11:00', '14:00', 2], ['17:00', '22:00', 4]],
+    '回来时顺路买了杯咖啡': [['15:00', '18:00', 2], ['18:00', '23:00', 4]],
+    '待了一会儿': [['10:00', '16:00', 3], ['20:00', '03:00', 2]],
+    '在书房改方案': [['09:00', '12:00', 3], ['14:00', '18:00', 4], ['20:00', '03:00', 2]],
+    '还在书房改方案': [['20:00', '24:00', 2], ['00:00', '03:00', 3]],
+    '去健身房练了一会儿': [['17:00', '19:00', 2], ['19:00', '22:00', 4]],
+    '喂了大运': [['07:00', '11:00', 3], ['17:00', '23:00', 4]]
+  };
+  whole.concat(place, action, detail).forEach(e => {
+    const tw = TIME_WEIGHTS[e.text];
+    if (!tw) return;
+    e.windows = tw.map(w => ({ from: w[0], to: w[1], weight: w[2] }));
+    e.weight = Math.max.apply(null, tw.map(w => w[2]));
+  });
   return whole.concat(place, action, detail);
+}
+
+const LIFE_LIB_VERSION_KEY = 'echo_life_library_version';
+
+// v2：补一批按时段变权重的内置条目。只补新条目，不动你改过的内容。
+function lifeLibUpgradeV2(list) {
+  let ver = '';
+  try { ver = localStorage.getItem(LIFE_LIB_VERSION_KEY) || ''; } catch (e) {}
+  if (ver === '2') return list;
+  const additions = ['早上赖了会儿床', '中午随便吃了点', '午后在沙发上眯了一会儿', '傍晚出去走了走', '晚上在客厅看了会儿电视', '走了走', '眯了一会儿', '看了会儿电视', '顺便买了瓶水'];
+  const seed = lifeLibSeed();
+  const seedWin = {};
+  seed.forEach(s => { if (s.windows && s.windows.length) seedWin[s.text] = s.windows; });
+  const have = new Set(list.map(x => x.kind + '|' + x.text));
+  seed.forEach(s => {
+    if (additions.indexOf(s.text) >= 0 && !have.has(s.kind + '|' + s.text)) {
+      list.push(Object.assign({}, s));
+      have.add(s.kind + '|' + s.text);
+    }
+  });
+  list.forEach(e => {
+    if ((!e.windows || !e.windows.length) && seedWin[e.text]) {
+      e.windows = seedWin[e.text].map(w => Object.assign({}, w));
+      e.weight = Math.max.apply(null, e.windows.map(w => w.weight));
+    }
+  });
+  try { localStorage.setItem(LIFE_LIB_VERSION_KEY, '2'); } catch (e) {}
+  lifeLibSave(list);
+  return list;
 }
 
 function lifeLibLoad() {
@@ -136,10 +202,11 @@ function lifeLibLoad() {
   if (raw === null) {
     const seed = lifeLibSeed();
     lifeLibSave(seed);
+    try { localStorage.setItem(LIFE_LIB_VERSION_KEY, '2'); } catch (e) {}
     return lifeLibNormalize(seed);
   }
   try {
-    return lifeLibNormalize(JSON.parse(raw));
+    return lifeLibUpgradeV2(lifeLibNormalize(JSON.parse(raw)));
   } catch (e) { return []; }
 }
 
@@ -170,21 +237,38 @@ function lifeLibByKind(kind) {
   return lifeLibrary.filter(x => x.kind === kind);
 }
 
-function lifeLibHours(item, hour) {
-  if (!item || !item.from || !item.to) return true;
-  const f = parseInt(item.from, 10);
-  const t = parseInt(item.to, 10);
-  if (isNaN(f) || isNaN(t)) return true;
+function lifeLibWindowHit(w, hour) {
+  const f = parseInt(w.from, 10);
+  const t = parseInt(w.to, 10);
+  if (isNaN(f) || isNaN(t)) return false;
   if (f <= t) return hour >= f && hour < t;
   return hour >= f || hour < t;
 }
 
-function lifeLibPick(list) {
+function lifeLibHours(item, hour) {
+  if (!item) return true;
+  if (item.windows && item.windows.length) return item.windows.some(w => lifeLibWindowHit(w, hour));
+  if (!item.from || !item.to) return true;
+  return lifeLibWindowHit(item, hour);
+}
+
+function lifeLibWeightAt(item, hour) {
+  if (!item) return 1;
+  if (item.windows && item.windows.length) {
+    let best = 0;
+    item.windows.forEach(w => { if (lifeLibWindowHit({ from: w.from, to: w.to }, hour)) best = Math.max(best, w.weight || 1); });
+    if (best) return best;
+  }
+  return item.weight || 1;
+}
+
+function lifeLibPick(list, hour) {
   if (!list || !list.length) return null;
-  const total = list.reduce((sum, item) => sum + (item.weight || 1), 0);
+  const h = (typeof hour === 'number') ? hour : new Date().getHours();
+  const total = list.reduce((sum, item) => sum + lifeLibWeightAt(item, h), 0);
   let roll = Math.random() * total;
   for (const item of list) {
-    roll -= (item.weight || 1);
+    roll -= lifeLibWeightAt(item, h);
     if (roll <= 0) return item;
   }
   return list[list.length - 1];
@@ -203,16 +287,16 @@ function lifeLibComposeAt(hour) {
   const wholes = lifeLibByKind('whole').filter(w => lifeLibHours(w, hour));
 
   if (wholes.length && (Math.random() < 0.55 || !places.length || !actions.length)) {
-    const w = lifeLibPick(wholes);
+    const w = lifeLibPick(wholes, hour);
     return w ? { text: w.text, icon: w.icon || '·' } : null;
   }
   if (!places.length || !actions.length) {
-    const w = lifeLibPick(wholes);
+    const w = lifeLibPick(wholes, hour);
     return w ? { text: w.text, icon: w.icon || '·' } : null;
   }
   // 地点和动作必须互相认，不能先挑地点再硬塞一个不搭的动作。
   const bag = [];
-  places.forEach(p => { for (let i = 0; i < Math.max(1, p.weight || 1); i++) bag.push(p); });
+  places.forEach(p => { for (let i = 0; i < Math.max(1, lifeLibWeightAt(p, hour)); i++) bag.push(p); });
   for (let i = bag.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     const t = bag[i]; bag[i] = bag[j]; bag[j] = t;
@@ -225,10 +309,10 @@ function lifeLibComposeAt(hour) {
       if (!raw.length) return true;
       return lifeLibCleanPlaces(a).indexOf(p.id) >= 0;
     });
-    if (compatible.length) { place = p; action = lifeLibPick(compatible); break; }
+    if (compatible.length) { place = p; action = lifeLibPick(compatible, hour); break; }
   }
   if (!place || !action) {
-    const w = lifeLibPick(wholes);
+    const w = lifeLibPick(wholes, hour);
     return w ? { text: w.text, icon: w.icon || '·' } : null;
   }
   let text = place.text + action.text;
@@ -243,7 +327,7 @@ function lifeLibComposeAt(hour) {
       if (d.text.indexOf('吃了') >= 0 && action.text.indexOf('吃了') >= 0) return false;
       return true;
     });
-    const detail = fit.length ? lifeLibPick(fit) : null;
+    const detail = fit.length ? lifeLibPick(fit, hour) : null;
     if (detail) text += '，' + detail.text;
   }
   return { text: text, icon: icon };
@@ -257,6 +341,40 @@ function lifePickAt(time) {
 // ===== 生活片段编辑弹窗 =====
 let lifeEditingId = null;
 let lifePickingKind = 'whole';
+let lifeEditorWindows = [];
+
+function lifeRenderWindows() {
+  const box = document.getElementById('lifeWindows');
+  if (!box) return;
+  box.innerHTML = '';
+  lifeEditorWindows.forEach((w, i) => {
+    const row = document.createElement('div');
+    row.className = 'life-window-row';
+    row.innerHTML = `<input type="time" data-from value="${w.from || ''}">
+      <span>→</span>
+      <input type="time" data-to value="${w.to || ''}">
+      <input type="number" min="1" max="9" data-weight value="${w.weight || 3}" title="这个时段的权重">
+      <button type="button" data-del title="删掉这个时段">×</button>`;
+    row.querySelector('[data-del]').onclick = () => {
+      lifeEditorWindows.splice(i, 1);
+      lifeRenderWindows();
+    };
+    box.appendChild(row);
+  });
+}
+
+function lifeReadWindows() {
+  const box = document.getElementById('lifeWindows');
+  if (!box) return [];
+  const out = [];
+  box.querySelectorAll('.life-window-row').forEach(row => {
+    const from = lifeLibTimeText(row.querySelector('[data-from]').value);
+    const to = lifeLibTimeText(row.querySelector('[data-to]').value);
+    if (!from || !to) return;
+    out.push({ from: from, to: to, weight: Math.min(9, Math.max(1, parseInt(row.querySelector('[data-weight]').value, 10) || 3)) });
+  });
+  return out;
+}
 
 function lifeLibTimeValue(v) {
   return lifeLibTimeText(v) || '';
@@ -282,11 +400,9 @@ function lifeEditorEl() {
         <label class="life-field life-field-weight"><span>权重</span><input id="lifeWeightInput" type="number" min="1" max="9" value="3"></label>
       </div>
       <p class="life-editor-hint">权重：1 很少出现 · 3 一般 · 5 经常出现，数字越大越容易被抽到。</p>
-      <div class="life-field-row">
-        <label class="life-field"><span>从</span><input id="lifeFromInput" type="time" value=""></label>
-        <label class="life-field"><span>到</span><input id="lifeToInput" type="time" value=""></label>
-      </div>
-      <p class="life-editor-hint">不填时段＝任何时间都可能出现；跨零点可以写 22:00 到 02:00。</p>
+      <div class="life-windows-head"><span>时段与权重</span><button type="button" class="life-add-window" id="lifeAddWindow">＋ 添加时段</button></div>
+      <div class="life-windows" id="lifeWindows"></div>
+      <p class="life-editor-hint">不填时段＝任何时间都可能出现；同一件事可以在早/中/晚填不同权重。</p>
       <div class="life-editor-places" id="lifeEditorPlaces"></div>
       <div class="life-editor-preview" id="lifeEditorPreview"></div>
       <button type="button" class="life-try" id="lifePreviewBtn">试拼一句看看</button>
@@ -308,10 +424,25 @@ function lifeEditorEl() {
     lifeRenderPlaceOptions();
   };
   modal.querySelector('#lifeCancelBtn').onclick = () => modal.classList.remove('show');
+  modal.querySelector('#lifeAddWindow').onclick = () => {
+    lifeEditorWindows.push({ from: '09:00', to: '17:00', weight: 3 });
+    lifeRenderWindows();
+    const rows = modal.querySelectorAll('.life-window-row');
+    const last = rows[rows.length - 1];
+    if (last) last.querySelector('[data-from]').focus();
+  };
   modal.querySelector('#lifePreviewBtn').onclick = () => {
     const preview = modal.querySelector('#lifeEditorPreview');
-    const sample = lifeLibComposeAt(new Date().getHours());
-    preview.textContent = sample ? '现在可能拼成：' + sample.text : '这个时间没有可用素材，检查一下时段。';
+    const hours = [new Date().getHours()];
+    for (let i = 0; i < 8; i++) hours.push(Math.floor(Math.random() * 24));
+    let sample = null, at = -1;
+    for (const h of hours) {
+      sample = lifeLibComposeAt(h);
+      if (sample) { at = h; break; }
+    }
+    preview.textContent = sample
+      ? `可能拼成（${String(at).padStart(2, '0')}:00 前后）：` + sample.text
+      : '库里还没有可用素材，先加几条整句或地点+动作。';
     preview.classList.add('show');
   };
   modal.querySelector('#lifeSaveBtn').onclick = lifeEditorSave;
@@ -351,8 +482,11 @@ function openLifeEditor(item) {
   modal.querySelector('#lifeTextInput').value = item ? item.text : '';
   modal.querySelector('#lifeIconInput').value = item ? item.icon : '';
   modal.querySelector('#lifeWeightInput').value = item ? item.weight : 3;
-  modal.querySelector('#lifeFromInput').value = item ? lifeLibTimeValue(item.from) : '';
-  modal.querySelector('#lifeToInput').value = item ? lifeLibTimeValue(item.to) : '';
+  const wins = item && Array.isArray(item.windows) && item.windows.length
+    ? item.windows
+    : (item && item.from && item.to ? [{ from: item.from, to: item.to, weight: item.weight || 3 }] : []);
+  lifeEditorWindows = wins.map(w => ({ from: lifeLibTimeValue(w.from), to: lifeLibTimeValue(w.to), weight: w.weight || 3 }));
+  lifeRenderWindows();
   modal.querySelector('#lifeEditorPreview').classList.remove('show');
   modal.querySelector('#lifeEditorPreview').textContent = '';
   modal.querySelector('#lifeDeleteBtn').style.display = item ? 'inline-block' : 'none';
@@ -368,14 +502,19 @@ function lifeEditorSave() {
   const text = modal.querySelector('#lifeTextInput').value.trim();
   if (!text) return showToast('内容不能为空');
   const kind = modal.querySelector('#lifeKindSel').value;
+  const windows = lifeReadWindows();
+  const first = windows[0] || null;
   const data = {
     kind: kind,
     text: text,
     val: text,
     icon: modal.querySelector('#lifeIconInput').value.trim() || LIFE_KIND_ICONS[kind] || '·',
-    from: lifeLibTimeText(modal.querySelector('#lifeFromInput').value),
-    to: lifeLibTimeText(modal.querySelector('#lifeToInput').value),
-    weight: Math.min(9, Math.max(1, parseInt(modal.querySelector('#lifeWeightInput').value, 10) || 3)),
+    from: first ? first.from : '',
+    to: first ? first.to : '',
+    windows: windows,
+    weight: windows.length
+      ? Math.max.apply(null, windows.map(w => w.weight))
+      : Math.min(9, Math.max(1, parseInt(modal.querySelector('#lifeWeightInput').value, 10) || 3)),
     places: kind === 'action'
       ? Array.from(modal.querySelectorAll('#lifeEditorPlaces input:checked')).map(el => el.value)
       : []

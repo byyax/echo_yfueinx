@@ -16,6 +16,7 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128j', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
   { kind: 'song', title: '明知故犯', artist: 'Max李玄', src: 'music/stream/track06_max.mp3?v=20261128j', fallbackSrc: 'music/Max李玄 - 明知故犯.mp3', lrc: 'music/Max李玄 - 明知故犯.lrc' },
   { kind: 'song', title: 'My Lady (Chinese Ver.)', artist: 'EXO', src: 'music/stream/track07_exo.mp3?v=20261128j', fallbackSrc: 'music/EXO - My Lady (Chinese Ver.).mp3', lrc: 'music/EXO - My Lady (Chinese Ver.).lrc' },
+  { kind: 'song', title: 'Too Late', artist: 'After 7', src: 'music/stream/track07b_after7_too_late.mp3?v=20261210g', fallbackSrc: 'music/After 7 - Too Late.mp3', lrc: 'music/After 7 - Too Late.lrc' },
   { kind: 'song', title: '茉莉', artist: 'JBcob林泽贤 / 张泳浩', src: 'music/stream/track08_jasmine.mp3?v=20261128j', fallbackSrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.mp3', lrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.lrc' },
   { kind: 'song', title: '雪化作泪滴 (Old Tape)', artist: 'Cheeze / Trazzy / 雾明', src: 'music/stream/track09_snow.mp3?v=20261128j', fallbackSrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).mp3', lrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).lrc' },
   { kind: 'song', title: 'My Love', artist: 'Dok2 / 朴宰范', src: 'music/stream/track10_my_love.mp3?v=20261128j', fallbackSrc: 'music/Dok2,朴宰范 - My Love.mp3', lrc: 'music/Dok2,朴宰范 - My Love.lrc' },
@@ -107,13 +108,16 @@ function applyMusicOrder() {
   const key = 'b:两个视线, 一个视线|EXO';
   const prev = order.indexOf("b:글쎄 (I Don't Know)|SEVENTEEN");
   const next = order.indexOf('b:달빛 (月光)|GOT7');
-  if (prev < 0 && next < 0) return;
-  const anchor = prev >= 0 ? prev : next - 1;
+  if (prev < 0 && next < 0) {
+    // 排序表里一首锚点都没有：直接放第二首，别让它被排到末尾。
+    if (order.indexOf(key) < 0) { order.splice(1, 0, key); writeMusicKeyList(MUSIC_ORDER_KEY, order); }
+    return;
+  }
+  const anchor = prev >= 0 ? prev : Math.max(0, next - 1);
   const current = order.indexOf(key);
   if (current === anchor + 1) return;
   if (current >= 0) order.splice(current, 1);
-  const at = order.indexOf(prev >= 0 ? "b:글쎄 (I Don't Know)|SEVENTEEN" : 'b:달빛 (月光)|GOT7');
-  order.splice(at + 1, 0, key);
+  order.splice(anchor + 1, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 
@@ -948,6 +952,16 @@ function inviteTogether(i) {
       if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(accept); else accept();
     });
   }, wait);
+  // 兜底：在线却一直没接受，就强制接受，别让邀请卡悬着。
+  setTimeout(() => {
+    if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') return;
+    const overdue = chatHistory.slice(-60).filter(m => m.role === 'me' && m.type === 'musicinvite' && m.content && !m.content.isOpened);
+    const still = overdue[overdue.length - 1];
+    if (!still) return;
+    const line = MUSIC_INVITE_ACCEPTS[Math.floor(Math.random() * MUSIC_INVITE_ACCEPTS.length)];
+    sendMessage(line, 'text', false);
+    acceptMyMusicInvite(still.content && still.content.name);
+  }, 26000);
 }
 
 // ===== 本地 mp3：IndexedDB 持久化 =====

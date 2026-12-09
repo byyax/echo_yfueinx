@@ -145,15 +145,22 @@ function scheduleChoiceReply(time, delay, force) {
     const extra = Math.min(12000, Math.floor(choiceChars * 30));
     const thinkWait = 1350 + Math.min(extra, Math.max(0, 15000 - wait - 1350));
     let started = false;
+    window.__choiceInFlight = window.__choiceInFlight || new Set();
     const think = () => {
-      if (started || (msg.content && msg.content.__choiceReplying)) return;
+      if (started) return;
+      if (window.__choiceInFlight.has(time)) return;
+      window.__choiceInFlight.add(time);
+      // 这个标记会被存进聊天记录；如果上次处理到一半关掉了页面，它会把卡片永久锁死。
+      if (msg.content && msg.content.__choiceReplying && !force) {
+        msg.content.__choiceReplying = false;
+      }
       started = true;
       if (msg.content) msg.content.__choiceReplying = true;
       showTypingIndicator('思考中…');
       setTimeout(() => {
         if (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) hideTypingIndicator();
         const opts = (msg.content.options || []).slice();
-        if (!opts.length) return;
+        if (!opts.length) { window.__choiceInFlight.delete(time); return; }
         const want = Math.min(Math.max(1, msg.content.pickCount || 1), opts.length);
         // 洗牌后取前 want 个，再按原顺序排好
         const idx = opts.map((_, i) => i);
@@ -164,6 +171,9 @@ function scheduleChoiceReply(time, delay, force) {
         const chosen = idx.slice(0, want).sort((a, b) => a - b).map(i => opts[i]);
         applyChoiceChosen(msg, chosen);
         sendMessage(choiceReplyText(chosen), 'text', false);
+        window.__choiceInFlight.delete(time);
+        if (msg.content) msg.content.__choiceReplying = false;
+        saveAllData();
       }, thinkWait);
     };
     if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') {
@@ -186,7 +196,7 @@ function scheduleChoiceReply(time, delay, force) {
 // 页面重开后，如果上一条选择卡还没被选，补上回复，别让它一直悬着。
 // 不设 30 秒门槛：刚发完就刷新也必须在本次打开时继续处理。
 function recoverPendingChoiceReply() {
-  let target = null;
+  const targets = [];
   let scanned = 0;
   for (let i = chatHistory.length - 1; i >= 0 && scanned < 200; i--) {
     const m = chatHistory[i];
@@ -194,38 +204,46 @@ function recoverPendingChoiceReply() {
     scanned++;
     if (m.role !== 'me' || m.type !== 'choice') continue;
     if (!m.content || !Array.isArray(m.content.chosen) || m.content.chosen.length === 0) {
-      target = m;
-      break;
+      // 清掉上次中断留下的锁；否则这条选择卡永远等不到回复。
+      if (m.content) m.content.__choiceReplying = false;
+      targets.push(m);
+      if (targets.length >= 5) break;
     }
   }
-  if (!target) return;
-  const age = Date.now() - (target.time || 0);
-  const delay = age > 30000 ? 1500 : Math.max(1200, 3000 - Math.max(0, age));
-  scheduleChoiceReply(target.time, delay, true);
+  targets.forEach((target, i) => {
+    const age = Date.now() - (target.time || 0);
+    const delay = (age > 30000 ? 1500 : Math.max(1200, 3000 - Math.max(0, age))) + i * 3500;
+    scheduleChoiceReply(target.time, delay, true);
+  });
+  if (targets.length) saveAllData();
 }
 
 // 互动卡/一起听如果因为刷新或队列卡住没有回应，本次打开时补一次，避免永远悬着。
 function recoverPendingInteractReply() {
   if (typeof finishMyInteraction !== 'function') return;
-  let target = null;
+  const targets = [];
   let scanned = 0;
-  for (let i = chatHistory.length - 1; i >= 0 && scanned < 40; i--) {
+  for (let i = chatHistory.length - 1; i >= 0 && scanned < 200; i--) {
     const m = chatHistory[i];
     if (!m || !m.role) continue;
     scanned++;
-    if (m.role !== 'me' || m.type !== 'interact') continue;
-    if (m.content && !m.content.isOpened) { target = m; break; }
+    if (m.role !== 'me' || m.type !== 'interact' || !m.content) continue;
+    // 没被接受，或者显示了“已接受”却没有后续回复，都算没处理完。
+    const stale = !m.content.isOpened || (!m.content.__interactReplied && Date.now() - (m.time || 0) < 3 * 86400000);
+    if (stale) targets.push(m);
+    if (targets.length >= 4) break;
   }
-  if (!target || !target.content) return;
-  const it = (typeof interactLibrary !== 'undefined' ? interactLibrary : [])
-    .find(x => x && x.name === target.content.name);
-  if (!it) return;
-  setTimeout(() => {
-    if (target.content.isOpened) return;
-    const run = () => finishMyInteraction(target, it);
-    if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run);
-    else run();
-  }, 1600 + Math.random() * 900);
+  targets.reverse().forEach((target, i) => {
+    const it = (typeof interactLibrary !== 'undefined' ? interactLibrary : [])
+      .find(x => x && x.name === target.content.name)
+      || { name: target.content.name || '互动', icon: '💬', replies: [] };
+    setTimeout(() => {
+      if (target.content.__interactReplied) return;
+      const run = () => finishMyInteraction(target, it, true);
+      if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run);
+      else run();
+    }, 1600 + i * 3000 + Math.random() * 900);
+  });
 }
 
 function recoverPendingMusicInvite() {

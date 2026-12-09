@@ -972,5 +972,33 @@
     return '已清除回忆盲盒冷却和已抽记录';
   };
 
+  // 生活片段：查看库里有多少、某一小时可能拼出什么
+  E.life = function () {
+    if (typeof lifeLibrary === 'undefined') return '生活片段库不可用';
+    const count = k => lifeLibrary.filter(x => x.kind === k).length;
+    return `整句 ${count('whole')} · 动作 ${count('action')} · 地点 ${count('place')} · 细节 ${count('detail')}`;
+  };
+  E.lifeAt = function (hour) {
+    if (typeof lifeLibComposeAt !== 'function') return '生活片段库不可用';
+    const h = Math.max(0, Math.min(23, Number(hour) || 0));
+    const out = [];
+    for (let i = 0; i < 6; i++) {
+      const s = lifeLibComposeAt(h);
+      if (!s) { out.push('（这个小时没有素材）'); continue; }
+      out.push(`${String(h).padStart(2, '0')}:00  ${s.icon} ${s.text}`);
+    }
+    return out.join('\n');
+  };
+  E.lifeWindows = function () {
+    if (typeof lifeLibrary === 'undefined') return '生活片段库不可用';
+    return lifeLibrary.filter(x => x.windows && x.windows.length)
+      .map(x => `${x.text}: ` + x.windows.map(w => `${w.from}-${w.to} 权重${w.weight}`).join(' / '))
+      .join('\n') || '没有分时段条目';
+  };
+  E.musicList = function () {
+    if (typeof MUSIC_PLAYLIST === 'undefined') return '歌单不可用';
+    return MUSIC_PLAYLIST.map((s, i) => `${i + 1}. ${s.title} - ${s.artist || ''}`).join('\n');
+  };
+
   window.echoDebug = E;
 })();

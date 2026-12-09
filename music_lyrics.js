@@ -628,6 +628,58 @@ const BUILTIN_LYRICS = {
 [03:10.980]lady! 只对你 着了迷
 [03:16.000]she is my baby在纯白 如雪 指尖
 `,
+  "Too Late": `[00:25.62]There was a time when
+[00:28.68]You would’ve died, yeah
+[00:31.49]I told you the truth but I couldn’t find the words to say
+[00:37.32]I tried to lessen your hurt
+[00:40.08]And that’s the lesson I’ve learned
+[00:43.08]And I’m so afraid that it’s too late, too late
+[00:47.19]And now I think it’s too late to rewind
+[00:51.13]Too late to worry
+[00:53.12]Now I think it’s too late to rewind
+[00:57.15]Too late for “I’m sorry”
+[00:59.27]And now I think it’s too late to rewind
+[01:03.14]Too late to worry
+[01:05.22]Now I think it’s too late to rewind
+[01:09.01]Too late for “I’m sorry”
+[01:11.37]So if you do happen to love me still
+[01:16.52]I promise I’ll keep it real
+[01:19.65]With you from this point on, and on and on
+[01:24.22]I know I’ve wasted too much time
+[01:26.96]Trying to find if the sun shines
+[01:30.00]Brighter, on the other side
+[01:32.93]So tired, but I can’t hide no more, no more
+[01:40.25]And that’s the lesson I’ve learned
+[01:43.27]And I’m so afraid that it’s too late, too late, baby
+[01:47.74]And now I think it’s too late to rewind
+[01:51.10]Too late to worry
+[01:53.11]Now I think it’s too late to rewind
+[01:56.92]Too late for “I’m sorry”
+[01:59.12]And now I think it’s too late to rewind
+[02:03.01]Too late to worry
+[02:05.15]Now I think it’s too late to rewind
+[02:09.01]Too late for “I’m sorry”
+[02:11.22]Sometimes I wanted to cry, and I wanted to die
+[02:17.75]In the end I could see that you only wanted me to tell the truth
+[02:23.76]But I failed, and I know, I can’t tell if you’ll go
+[02:29.52]Or if you’ll stay with me…
+[02:33.96]And now I think it’s too late to rewind
+[02:39.04]Too late to worry
+[02:41.18]Now I think it’s too late to rewind
+[02:44.82]Too late for “I’m sorry”
+[02:47.27]And now I think it’s too late to rewind
+[02:50.84]Too late to worry
+[02:53.18]Now I think it’s too late to rewind
+[02:56.96]Too late for “I’m sorry”
+[02:59.38]And now I think it’s too late to rewind
+[03:03.11]Too late to worry
+[03:05.36]Now I think it’s too late to rewind
+[03:08.47]Too late for “I’m sorry”
+[03:11.36]And now I think it’s too late to rewind
+[03:15.07]Too late to worry
+[03:17.29]Now I think it’s too late to rewind
+[03:20.96]Too late for “I’m sorry”
+`,
   "茉莉": `{"t":0,"c":[{"tx":"作词: "},{"tx":"张泳浩","li":"http://p1.music.126.net/Rsjh0luBHRw-C9UPVChULA==/109951173136643189.jpg","or":"orpheus://nm/artist/home?id=57186856&type=artist"},{"tx":"/"},{"tx":"JBcob林泽贤","li":"http://p1.music.126.net/Yqlhu2Vyz4m6TAWG-quwoA==/109951165529993384.jpg","or":"orpheus://nm/artist/home?id=28868033&type=artist"}]}
 {"t":1000,"c":[{"tx":"作曲: "},{"tx":"张泳浩","li":"http://p1.music.126.net/Rsjh0luBHRw-C9UPVChULA==/109951173136643189.jpg","or":"orpheus://nm/artist/home?id=57186856&type=artist"},{"tx":"/"},{"tx":"JBcob林泽贤","li":"http://p1.music.126.net/Yqlhu2Vyz4m6TAWG-quwoA==/109951165529993384.jpg","or":"orpheus://nm/artist/home?id=28868033&type=artist"}]}
 [00:08.940]编曲：WEI / miaomiao

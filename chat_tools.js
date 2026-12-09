@@ -158,6 +158,7 @@ function finishMyInteraction(msg, it, force) {
     ? pool[Math.floor(Math.random() * pool.length)]
     : `（接受了你的${it.name}）`;
   sendMessage(text, 'text', false);
+  if (msg && msg.content) { msg.content.__interactReplied = true; saveAllData(); }
 }
 
 function sendInteract(it) {
@@ -175,6 +176,12 @@ function sendInteract(it) {
       if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run); else run();
     });
   }, 1500 + Math.random() * 1500);
+  // 兜底：在线却一直没人接，就强制接一次，别让卡显示已读后悬着。
+  setTimeout(() => {
+    if (!sent || !sent.content || sent.content.isOpened) return;
+    if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') return;
+    finishMyInteraction(sent, it, true);
+  }, 24000);
 }
 
 const MOOD_REMIND_REPLIES = [

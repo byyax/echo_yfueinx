@@ -493,6 +493,76 @@ function openAddModalForCurrentLib() {
   document.getElementById('addModal').classList.add('show');
 }
 
+// 非字卡库的导入：生活片段走 lifeLibImport，其余按 val 去重追加。
+function openLibraryImport() {
+  if (currentLib === 'image') {
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'image/*';
+    picker.multiple = true;
+    picker.onchange = async () => {
+      const files = Array.from(picker.files || []);
+      if (!files.length) return;
+      let added = 0;
+      for (let i = 0; i < files.length; i++) {
+        const base64 = await compressImage(files[i]);
+        if (!base64) continue;
+        contents.push({ id: 'c_img_' + Date.now() + '_' + i, type: 'image', val: base64, tagId: 'unclassified' });
+        added++;
+      }
+      saveAllData();
+      refreshCardsUI();
+      showToast(added ? `已导入 ${added} 张表情` : '没有可用的图片');
+    };
+    picker.click();
+    return;
+  }
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,.txt,application/json,text/plain';
+  input.onchange = () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = null;
+      const raw = String(reader.result || '').trim();
+      try { data = JSON.parse(raw); } catch (e) { data = null; }
+      if (!data) {
+        data = raw.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      }
+      const list = Array.isArray(data) ? data
+        : (data && Array.isArray(data.lifeLibrary)) ? data.lifeLibrary
+        : (data && Array.isArray(data[Object.keys(data)[0]])) ? data[Object.keys(data)[0]]
+        : [];
+      if (!list.length) return showToast('没有识别到可导入的内容');
+      if (currentLib === 'life') {
+        const added = typeof lifeLibImport === 'function' ? lifeLibImport(list) : 0;
+        refreshCardsUI();
+        return showToast(added ? `已导入 ${added} 条生活片段` : '没有新增，内容都已存在');
+      }
+      let lib = currentLib === 'location' ? locLibrary
+        : currentLib === 'signature' ? signatureLibrary
+        : currentLib === 'pat' ? pokeLibrary : null;
+      if (!lib) return;
+      const seen = new Set(lib.map(x => String(x.val || '')));
+      let added = 0;
+      list.forEach(item => {
+        const val = typeof item === 'string' ? item : String((item && (item.val || item.text || item.content)) || '').trim();
+        if (!val || seen.has(val)) return;
+        seen.add(val);
+        lib.push({ id: currentLib.charAt(0) + '_' + Date.now() + '_' + added, val: val });
+        added++;
+      });
+      saveAllData();
+      refreshCardsUI();
+      showToast(added ? `已导入 ${added} 条` : '没有新增，内容都已存在');
+    };
+    reader.readAsText(file, 'utf-8');
+  };
+  input.click();
+}
+
 function updateCardFab() {
   const menu = document.getElementById('cardFabMenu');
   if (!menu) return;
@@ -503,7 +573,11 @@ function updateCardFab() {
   const icons = { text: '＋', emoji: '😊', image: '🖼️', pat: '👆', signature: '🖊️', location: '📍', life: '🌙' };
   if (newBtn) newBtn.innerHTML = `<span>${icons[currentLib] || '＋'}</span>${labels[currentLib] || '新建'}`;
   // 用 display 控制：菜单按钮自带 display:flex，会盖掉 hidden 属性。
-  if (importBtn) importBtn.style.display = currentLib === 'text' ? '' : 'none';
+  if (importBtn) {
+    importBtn.style.display = '';
+    const importLabels = { life: '导入片段', pat: '导入拍一拍', signature: '导入签名', location: '导入位置', emoji: '导入 Emoji', image: '导入表情' };
+    importBtn.innerHTML = `<span>📥</span>${importLabels[currentLib] || '导入字卡'}`;
+  }
   if (tagsBtn) tagsBtn.style.display = currentLib === 'text' ? '' : 'none';
 }
 
@@ -550,8 +624,12 @@ if (cardFabMenu) {
     setCardFabOpen(false);
     if (action === 'new') openAddModalForCurrentLib();
     else if (action === 'import') {
-      const input = document.getElementById('importCardsInput');
-      if (input) input.click();
+      if (currentLib === 'text') {
+        const input = document.getElementById('importCardsInput');
+        if (input) input.click();
+      } else {
+        openLibraryImport();
+      }
     } else if (action === 'tags') {
       renderTagManager();
       const list = document.getElementById('tagManageList');
