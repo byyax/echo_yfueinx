@@ -1233,6 +1233,7 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       if (typeof memoryBoxRenderInto === 'function') memoryBoxRenderInto(bodyDiv, content);
     } else if (type === 'location' || type === 'redpacket' || type === 'transfer' || type === 'gift' || type === 'interact' || type === 'musicshare' || type === 'musicinvite' || type === 'choice' || type === 'gameinvite') {
       bubble.classList.add('special-card');
+      if (type === 'location') bubble.classList.add('location-card');
       if (content.isOpened) bubble.classList.add('opened');
       
       let icon = '', title = '', colorClass = '', subTitle = '';
@@ -1506,7 +1507,9 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       const emojiOnly = /^[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}‍️\s]+$/u.test(textVal)
         && /[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(textVal);
       if (textVal.length <= 12 && emojiOnly) {
-        bubble.style.fontSize = '30px'; bubble.style.background = 'transparent'; bubble.style.padding = '0'; bubble.style.boxShadow = 'none'; 
+        bubble.style.fontSize = '30px'; bubble.style.background = 'transparent'; bubble.style.padding = '0'; bubble.style.boxShadow = 'none';
+        // 引用长消息时气泡会被引用框撑宽，表情单独回复也要靠自己这一侧。
+        bodyDiv.style.textAlign = isMe ? 'right' : 'left';
       }
     }
     
@@ -1636,8 +1639,8 @@ window.addEventListener('focus', () => {
   if (chatSettings.readReceipts === true) markHisMessagesRead();
 });
 
-function sendMessage(val, type = 'text', isMe = true, customQuote = null) {
-  const time = Date.now();
+function sendMessage(val, type = 'text', isMe = true, customQuote = null, forcedTime = null) {
+  const time = forcedTime ? Number(forcedTime) : Date.now();
   // 他发来消息时收起“正在输入”；但如果还有普通回复在抽字卡，先留着，
   // 让特殊消息插队出现，而不是把那条还没发出来的回复视觉上砍掉。
   if (!isMe && (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) &&

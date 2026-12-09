@@ -695,6 +695,12 @@ function listLetters() {
 window.scheduleSpecialLetter = scheduleSpecialLetter;
 window.checkSpecialLetters = checkSpecialLetters;
 window.exportLetters = exportLetters;
+window.exportSpecialLetterQueue = () => specialLetterQueue.slice();
+window.importSpecialLetterQueue = list => {
+  if (!Array.isArray(list)) return;
+  specialLetterQueue = list.filter(item => item && Number(item.dueAt) > 0);
+  saveSpecialLetters();
+};
 window.importLetters = importLetters;
 window.clearLetters = clearLetters;
 window.checkLetters = checkLetters;

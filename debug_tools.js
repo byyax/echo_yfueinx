@@ -14,6 +14,7 @@
       ['echoDebug.interactReply("accept", "抱抱")', '直接发一条接受后续内置文案'],
       ['echoDebug.interactReply("reject", "抱抱")', '直接发一条拒绝后续内置文案'],
       ['echoDebug.location("在你身边(CR)")', '对方发位置'],
+      ['echoDebug.locationDefaults()', '把位置库重置为 7 条内置位置'],
       ['echoDebug.musicShare("歌名")', '对方分享歌曲'],
       ['echoDebug.sharePlayable("歌名")', '对方发一张可播放音乐卡'],
       ['echoDebug.shareLyric("歌名")', '对方发一张只分享歌词的音乐卡'],
@@ -654,6 +655,21 @@
   E.location = function (text) {
     sendMessage(String(text || '在你身边(CR)'), 'location', false);
     return '已发送位置';
+  };
+
+  E.locationDefaults = function () {
+    locLibrary = [
+      { id: 'l1', val: '我在DR世界' },
+      { id: 'l2', val: '我在CR世界' },
+      { id: 'l3', val: '在你身边(CR)' },
+      { id: 'l4', val: '在忙(DR)' },
+      { id: 'l5', val: '我在外出(DR)' },
+      { id: 'l6', val: '正在来找你(DR-CR)' },
+      { id: 'l7', val: '在工作(DR)' }
+    ];
+    try { localStorage.setItem('loc_library', JSON.stringify(locLibrary)); } catch (e) {}
+    if (typeof refreshCardsUI === 'function') refreshCardsUI();
+    return '位置库已重置为 7 条内置位置';
   };
 
   E.musicShare = function (title) {

@@ -360,6 +360,7 @@ function performExport(type) {
   const settingsForExport = strip(chatSettings);
   const favoritesForExport = strip((typeof exportFavorites === 'function') ? exportFavorites() : []);
   const lettersForExport = strip((typeof exportLetters === 'function') ? exportLetters() : []);
+  const specialLettersForExport = strip((typeof exportSpecialLetterQueue === 'function') ? exportSpecialLetterQueue() : []);
   const calendarForExport = strip((typeof exportCalendar === 'function') ? exportCalendar() : {});
   const calendarStateForExport = (typeof collectCalendarLocalState === 'function') ? collectCalendarLocalState() : {};
   const customDecorForExport = (typeof exportCustomDecorAssets === 'function') ? strip(exportCustomDecorAssets()) : [];
@@ -367,7 +368,7 @@ function performExport(type) {
     data = {
       tags, contents: contentsForExport, myEmojis: myEmojisForExport, chatSettings: settingsForExport, chatHistory: historyForExport,
       locLibrary, pokeLibrary, signatureLibrary, interactLibrary,
-      favorites: favoritesForExport, letters: lettersForExport, calendar: calendarForExport,
+      favorites: favoritesForExport, letters: lettersForExport, specialLetters: specialLettersForExport, calendar: calendarForExport,
       calendarState: calendarStateForExport,
       customDecor: customDecorForExport,
       wallet: (typeof walletExportData === 'function') ? walletExportData() : [],
@@ -412,7 +413,7 @@ function performExport(type) {
     data = { favorites: favoritesForExport };
     filename = '收藏与歌词.json';
   } else if (type === 'letters') {
-    data = { letters: lettersForExport };
+    data = { letters: lettersForExport, specialLetters: specialLettersForExport };
     filename = '信件.json';
   } else if (type === 'calendar') {
     data = {
@@ -554,6 +555,7 @@ function processImportedData(data) {
   if (data.chatHistory) parsedItems.push('聊天记录');
   if (data.favorites) parsedItems.push('收藏');
   if (data.letters) parsedItems.push('信件');
+  if (data.specialLetters) parsedItems.push('特殊信队列');
   if (data.calendar) parsedItems.push('日历');
   if (data.calendarState) parsedItems.push('日历状态');
   if (data.memoryBook) parsedItems.push('回忆录');
@@ -575,6 +577,7 @@ function processImportedData(data) {
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
     if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
+    if (data.specialLetters && typeof importSpecialLetterQueue === 'function') importSpecialLetterQueue(data.specialLetters);
     if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
     if (data.calendarState && typeof importCalendarLocalState === 'function') importCalendarLocalState(data.calendarState);
     if (data.memoryBook && typeof importMemoryBook === 'function') importMemoryBook(data.memoryBook);
@@ -623,6 +626,7 @@ function processImportedData(data) {
     if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
   } else if (currentImportType === 'letters') {
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
+    if (data.specialLetters && typeof importSpecialLetterQueue === 'function') importSpecialLetterQueue(data.specialLetters);
   } else if (currentImportType === 'calendar') {
     if (data.calendar && typeof importCalendar === 'function') importCalendar(data.calendar);
     if (data.calendarState && typeof importCalendarLocalState === 'function') importCalendarLocalState(data.calendarState);

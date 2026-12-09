@@ -405,6 +405,20 @@ echoDebug.memoryBoxReset()
 <li>回忆盲盒只读取回忆录，不应改写已有页面的封面、文字或排版；测试消息会写进聊天记录，测前建议先导出备份。</li>
 </ul>
 
+<h4>特殊主动选择</h4>
+<pre><code class="language-js">echoDebug.specialChoice()
+echoDebug.specialChoice("special_letter")
+echoDebug.specialChoice("special_schedule")
+echoDebug.specialChoice("special_combo")
+echoDebug.specialChoiceList()
+echoDebug.specialLetterNow()
+</code></pre>
+<ul>
+<li>选「写一封信」后会排队，60～150 分钟后到信；<code>specialLetterNow()</code> 可立即检查，不占普通回信位；</li>
+<li><code>special_combo</code> 是多选卡，选两件后点底部「选好了」；</li>
+<li>特殊卡应显示花束图标、彩色星屑和浅色信笺。</li>
+</ul>
+
 <h4>回忆录文字图层与素材库</h4>
 <p>进入回忆录 → 编辑任意一页 →「更多」→「导入文字」。</p>
 <ul>

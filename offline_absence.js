@@ -13,23 +13,29 @@ function absenceMessageCount(gapMs) {
   const level = (typeof chatSettings !== 'undefined' && chatSettings.absenceMsg) || 'low';
   if (level === 'off' || typeof contents === 'undefined') return 0;
   const hours = gapMs / 3600000;
+  if (hours < 1) return 0;
   if (level === 'low') return hours >= 6 && Math.random() < 0.6 ? 1 : 0;
   if (level === 'high') {
-    if (hours >= 6) return 4 + Math.floor(Math.random() * 2);
-    if (hours >= 2) return 2 + Math.floor(Math.random() * 3);
-    return 1 + Math.floor(Math.random() * 2);
+    // 按离开时长连续增长，不再 6 小时以后一直只有 4～5 条。
+    return Math.min(14, Math.max(2, Math.round(hours * 1.1) + Math.floor(Math.random() * 3)));
   }
-  if (hours >= 6) return 2 + Math.floor(Math.random() * 2);
-  if (hours >= 2) return 1 + Math.floor(Math.random() * 2);
-  return hours >= 1 ? 1 : 0;
+  return Math.min(9, Math.max(1, Math.round(hours * 0.55) + Math.floor(Math.random() * 2)));
 }
 
-function absenceSendMessages(count) {
+function absenceSendMessages(count, lastAt, now) {
   if (!count || typeof sendMessage !== 'function') return;
   const pool = contents.filter(c => c && c.type === 'text' && String(c.val || '').trim());
   if (!pool.length) return;
-  const used = new Set();
+  const end = Number(now) || Date.now();
+  const start = Number(lastAt) || (end - 6 * 3600000);
+  const span = Math.max(10 * 60000, end - start - 5 * 60000);
+  const times = [];
   for (let i = 0; i < count; i++) {
+    times.push(start + span * ((i + 0.5) / count) + (Math.random() - 0.5) * 6 * 60000);
+  }
+  times.sort((a, b) => a - b);
+  const used = new Set();
+  times.forEach(time => {
     let card = null;
     for (let tries = 0; tries < 8 && !card; tries++) {
       const candidate = pool[Math.floor(Math.random() * pool.length)];
@@ -37,8 +43,8 @@ function absenceSendMessages(count) {
     }
     if (!card) card = pool[Math.floor(Math.random() * pool.length)];
     used.add(card.id);
-    setTimeout(() => sendMessage({ val: card.val, cardId: card.id }, 'text', false), 900 + i * 1100);
-  }
+    sendMessage({ val: card.val, cardId: card.id }, 'text', false, null, Math.max(start, Math.min(end, time)));
+  });
   if (typeof showToast === 'function') showToast(`你不在的时候，他给你发了 ${count} 条消息`);
 }
 
@@ -72,7 +78,7 @@ function absenceRunOnReturn() {
   if (gap < 60 * 60 * 1000) return;
   absenceFillCalendar(lastAt, now);
   const count = absenceMessageCount(gap);
-  if (count) absenceSendMessages(count);
+  if (count) absenceSendMessages(count, lastAt, now);
 }
 
 window.addEventListener('app-revealed', () => setTimeout(absenceRunOnReturn, 4200), { once: true });

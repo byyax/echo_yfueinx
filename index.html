@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261206cs">
+    <link rel="stylesheet" href="style.css?v=20261206cz">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -592,7 +592,7 @@
                 <li><b>回复条数：</b>控制一次回复发送几条消息。</li>
                 <li><b>签名刷新：</b>控制个性签名自动轮换的间隔，最短 15 分钟。</li>
                 <li><b>自动回复：</b>开启后，在设定的无互动时间后主动发来消息；设置为 0 表示关闭。</li>
-                <li><b>我不在时他的消息：</b>可选关闭 / 少 / 正常 / 多。少＝离开 6 小时以上偶尔 1 条；正常＝1～2 小时 1 条、2～6 小时 1～2 条、6 小时以上 2～3 条；多＝1～2 小时 1～2 条、2～6 小时 2～4 条、6 小时以上 4～5 条。不足 1 小时不补，且纯静态网页关闭后不能真的在后台运行。</li>
+                <li><b>我不在时他的消息：</b>可选关闭 / 少 / 正常 / 多。少＝离开 6 小时以上偶尔 1 条；正常≈每小时 0.55 条（6 小时约 3～4 条）；多≈每小时 1.1 条（6 小时约 7～9 条，最多 14 条）。不足 1 小时不补；消息会按离开期间的时间分布补进聊天，纯静态网页关闭后不能真的在后台运行。</li>
               </ul>
 
               <h3>3. 显示与外观</h3>
@@ -709,7 +709,7 @@
                 <li>「日程」显示今天起 7 天，按「他 / 我 / ♥ 共同」分组；添加时可以选择「我 / 他 / 共同」，共同行程会单独显示在「♥ 共同」一组，并用跟主题融合的玫瑰色标记，底层仍同时写进两边；删除任意一边都会一起删除。他的系统安排只读，你自己加给他或共同的安排可以删除。</li>
                 <li>他会偶尔主动发来选择卡，选项直接展开；点一个就会发送「我选X」，他再回一句。选项会从食物、颜色、礼物等池子里随机抽，不一定固定三个。</li>
                 <li>他偶尔会发共同行程邀请，例如「这周末要不要一起出去走走？」。点「好呀」跳到日历并预填日期、时间和事项，时间仍可修改；点「改个时间」会打开同一张卡但时间留空。快到共同行程时，他会引用「共同行程」说一句期待的话。</li>
-                <li>离开网站超过 1 小时后，下次打开会补上他这段时间的心情、日程和几条消息；补写最多覆盖最近 7 天，不会覆盖已有记录。聊天设置里的「我不在时他的消息」控制频率：少（6 小时以上偶尔 1 条）、正常（1～3 条）、多（2～5 条，离开越久越多）。</li>
+                <li>离开网站超过 1 小时后，下次打开会补上他这段时间的心情、日程和几条消息；补写最多覆盖最近 7 天，不会覆盖已有记录。聊天设置里的「我不在时他的消息」控制频率：少（6 小时以上偶尔 1 条）、正常（约每小时 0.55 条）、多（约每小时 1.1 条，最多 14 条）。</li>
                 <li>日历下半部分新增「心情趋势」：可以在 7 天 / 30 天 / 本月、我 / 他之间切换。他的线默认是即时情绪；可以再打开「当日心情」，叠一条更淡的手账线对照波动。我的线只显示手账心情。</li>
                 <li>单击圆点会切换下面的「当日情绪池」，双击圆点会打开详情：他的详情有情绪池前三名和当天手账；我的详情只显示手账心情。点「查看大图」会展开完整纵轴和 emoji。</li>
                 <li>心情手账里他的心情只读；我的心情只能修改今天及之前 6 天，未来和更早的日期只读。</li>
@@ -1150,7 +1150,7 @@
           <div class="nav-actions memory-nav-actions">
             <button class="text-btn" id="memoryDateJump" title="按日期查找" aria-label="按日期查找">▦</button>
             <button class="text-btn" id="memoryPageLatest" title="回到最近记录" aria-label="回到最近记录">⟲</button>
-            <button class="text-btn" id="memoryPageAdd" title="回收站" aria-label="回收站">🗑</button>
+            <button class="text-btn" id="memoryPageAdd" title="回收站" aria-label="回收站" onclick="if(typeof memoryBookOpenTrash==='function')memoryBookOpenTrash()">🗑</button>
           </div>
         </div>
         <div class="memory-page-stage">
@@ -1509,11 +1509,11 @@
               <select id="setAbsenceMsg" class="custom-select" style="width:130px;">
                 <option value="off">关闭</option>
                 <option value="low">少</option>
-                <option value="normal">正常</option>
+                <option value="normal">中</option>
                 <option value="high">多</option>
               </select>
             </div>
-            <p class="setting-help">少：离开 6 小时以上偶尔 1 条；正常：1～2 小时 1 条，2～6 小时 1～2 条，6 小时以上 2～3 条；多：1～2 小时 1～2 条，2～6 小时 2～4 条，6 小时以上 4～5 条。不足 1 小时不补。</p>
+            <p class="setting-help"><b>少量：</b>6 小时以上偶尔 1 条。<br><b>中量：</b>约每小时 0.55 条。<br><b>多量：</b>约每小时 1.1 条，最多 14 条。<br>不足 1 小时不补，补写会按离开时间分布。</p>
           </div>
         </div>
       </div>
@@ -2436,50 +2436,50 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261206cs"></script>
-    <script src="decor_assets.js?v=20261206cs"></script>
-    <script src="data.js?v=20261206cs"></script>
-    <script src="version.js?v=20261206cs"></script>
-    <script src="favorites.js?v=20261206cs"></script>
-    <script src="memory_box.js?v=20261206cs"></script>
-    <script src="letters.js?v=20261206cs"></script>
-    <script src="interact_result_replies.js?v=20261206cs"></script>
+    <script src="solar_time.js?v=20261206cz"></script>
+    <script src="decor_assets.js?v=20261206cz"></script>
+    <script src="data.js?v=20261206cz"></script>
+    <script src="version.js?v=20261206cz"></script>
+    <script src="favorites.js?v=20261206cz"></script>
+    <script src="memory_box.js?v=20261206cz"></script>
+    <script src="letters.js?v=20261206cz"></script>
+    <script src="interact_result_replies.js?v=20261206cz"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261206cs"></script>
-    <script src="chat_core.js?v=20261206cs"></script>
-    <script src="game_result_replies.js?v=20261206cs"></script>
-    <script src="chat_games.js?v=20261206cs"></script>
+    <script src="chat_images.js?v=20261206cz"></script>
+    <script src="chat_core.js?v=20261206cz"></script>
+    <script src="game_result_replies.js?v=20261206cz"></script>
+    <script src="chat_games.js?v=20261206cz"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261206cs"></script>
-    <script src="choice_pool.js?v=20261206cs"></script>
-    <script src="chat_choice_proactive.js?v=20261206cs"></script>
-    <script src="chat_call.js?v=20261206cs"></script>
+    <script src="chat_choice.js?v=20261206cz"></script>
+    <script src="choice_pool.js?v=20261206cz"></script>
+    <script src="chat_choice_proactive.js?v=20261206cz"></script>
+    <script src="chat_call.js?v=20261206cz"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261206cs"></script>
-    <script src="manage_settings.js?v=20261206cs"></script>
-    <script src="manage_history.js?v=20261206cs"></script>
-    <script src="manage_data.js?v=20261206cs"></script>
-    <script src="music_lyrics.js?v=20261206cs"></script>
-    <script src="share_songs.js?v=20261206cs"></script>
-    <script src="chat_music.js?v=20261206cs"></script>
+    <script src="manage_cards.js?v=20261206cz"></script>
+    <script src="manage_settings.js?v=20261206cz"></script>
+    <script src="manage_history.js?v=20261206cz"></script>
+    <script src="manage_data.js?v=20261206cz"></script>
+    <script src="music_lyrics.js?v=20261206cz"></script>
+    <script src="share_songs.js?v=20261206cz"></script>
+    <script src="chat_music.js?v=20261206cz"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261206cs"></script>
-    <script src="chat_mood.js?v=20261206cs"></script>
-    <script src="calendar.js?v=20261206cs"></script>
-    <script src="memory_store.js?v=20261206cs"></script>
-    <script src="memory_editor.js?v=20261206cs"></script>
-    <script src="photo_editor.js?v=20261206cs"></script>
-    <script src="signal_check.js?v=20261206cs"></script>
-    <script src="his_schedule.js?v=20261206cs"></script>
-    <script src="schedule_lines.js?v=20261206cs"></script>
-    <script src="shared_schedule.js?v=20261206cs"></script>
-    <script src="schedule_reminders.js?v=20261206cs"></script>
-    <script src="offline_absence.js?v=20261206cs"></script>
-    <script src="wallet.js?v=20261206cs"></script>
-    <script src="router.js?v=20261206cs"></script>
-    <script src="debug_tools.js?v=20261206cs"></script>
+    <script src="mood_pools.js?v=20261206cz"></script>
+    <script src="chat_mood.js?v=20261206cz"></script>
+    <script src="calendar.js?v=20261206cz"></script>
+    <script src="memory_store.js?v=20261206cz"></script>
+    <script src="memory_editor.js?v=20261206cz"></script>
+    <script src="photo_editor.js?v=20261206cz"></script>
+    <script src="signal_check.js?v=20261206cz"></script>
+    <script src="his_schedule.js?v=20261206cz"></script>
+    <script src="schedule_lines.js?v=20261206cz"></script>
+    <script src="shared_schedule.js?v=20261206cz"></script>
+    <script src="schedule_reminders.js?v=20261206cz"></script>
+    <script src="offline_absence.js?v=20261206cz"></script>
+    <script src="wallet.js?v=20261206cz"></script>
+    <script src="router.js?v=20261206cz"></script>
+    <script src="debug_tools.js?v=20261206cz"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

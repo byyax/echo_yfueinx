@@ -2925,24 +2925,81 @@ function memoryBookOpenDateMenu() {
   });
 }
 
+function memoryTrashModal() {
+  let modal = document.getElementById('memoryTrashModal');
+  if (modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'memoryTrashModal';
+  modal.className = 'modal';
+  modal.innerHTML = `<div class="modal-card memory-trash-card">
+    <div class="memory-trash-card-head">
+      <div><small>MEMORY TRASH</small><h3>回收站</h3></div>
+      <button type="button" class="memory-trash-close" aria-label="关闭">×</button>
+    </div>
+    <div class="memory-trash-card-body">
+      <div class="memory-trash-list" id="memoryTrashList"></div>
+      <div class="memory-trash-preview" id="memoryTrashPreview"></div>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+  modal.onclick = e => { if (e.target === modal) modal.classList.remove('show'); };
+  modal.querySelector('.memory-trash-close').onclick = () => modal.classList.remove('show');
+  return modal;
+}
+
+function memoryTrashPreviewHtml(entry) {
+  if (!entry) return '<div class="memory-trash-empty">选择左边的条目查看预览</div>';
+  if (entry.page && typeof memoryPageViewerHtml === 'function') {
+    const holder = document.createElement('div');
+    holder.innerHTML = memoryPageViewerHtml(entry);
+    holder.querySelectorAll('button, [data-mem-page-edit], [data-mem-del]').forEach(el => el.remove());
+    return holder.innerHTML;
+  }
+  const text = String(entry.text || '').trim();
+  const image = String(entry.image || entry.cover || '');
+  return `<div class="memory-trash-simple">
+    <h4>${calEscape(entry.title || '一页回忆')}</h4>
+    <small>${calEscape(memoryBookDateLabel(entry.date))}</small>
+    ${text ? `<p>${calEscape(text)}</p>` : ''}
+    ${image ? `<img src="${calEscape(image)}" alt="">` : ''}
+  </div>`;
+}
+
 function memoryBookOpenTrash() {
-  const menu = document.getElementById('memoryDateMenu');
-  if (!menu) return;
   if (typeof memoryInlineCommit === 'function') memoryInlineCommit();
   memoryTrashPurge();
+  const modal = memoryTrashModal();
+  const list = document.getElementById('memoryTrashList');
+  const preview = document.getElementById('memoryTrashPreview');
   const trash = memoryTrashList();
-  menu.innerHTML = `<div class="memory-trash-head">回收站 · 30 天内</div>` +
-    (trash.length ? trash.map(item => `
-      <button type="button" class="memory-trash-item" data-mem-restore="${calEscape(item.entry.id)}">
-        <span>${calEscape(item.entry.title || '手账页')}</span><small>${memoryBookDateLabel(item.entry.date)} · 恢复</small>
-      </button>`).join('') : '<div class="memory-notes-empty">回收站是空的。</div>');
-  menu.classList.add('show');
-  menu.querySelectorAll('[data-mem-restore]').forEach(btn => {
-    btn.onclick = () => {
-      menu.classList.remove('show');
-      memoryTrashRestore(btn.dataset.memRestore);
+  if (!list || !preview) return;
+  list.innerHTML = trash.length ? trash.map(item => `
+    <button type="button" class="memory-trash-row" data-trash-id="${calEscape(item.entry.id)}">
+      <b>${calEscape(item.entry.title || '手账页')}</b>
+      <small>${calEscape(memoryBookDateLabel(item.entry.date))} · ${calEscape(memoryBookDateLabel(calDateKey(new Date(item.deletedAt))))} 删除</small>
+      <span data-trash-restore="${calEscape(item.entry.id)}">恢复</span>
+    </button>`).join('') : '<div class="memory-trash-empty">回收站是空的。</div>';
+  const show = id => {
+    const item = trash.find(x => x && x.entry && x.entry.id === id);
+    if (item) preview.innerHTML = memoryTrashPreviewHtml(item.entry);
+  };
+  list.querySelectorAll('[data-trash-id]').forEach(row => {
+    row.onclick = e => {
+      const restore = e.target.closest('[data-trash-restore]');
+      if (restore) {
+        e.stopPropagation();
+        memoryTrashRestore(restore.dataset.trashRestore);
+        memoryBookOpenTrash();
+        return;
+      }
+      list.querySelectorAll('.memory-trash-row').forEach(x => x.classList.toggle('active', x === row));
+      show(row.dataset.trashId);
     };
   });
+  const first = list.querySelector('[data-trash-id]');
+  if (first) { first.classList.add('active'); show(first.dataset.trashId); }
+  else preview.innerHTML = '<div class="memory-trash-empty">回收站是空的。</div>';
+  modal.classList.add('show');
 }
 
 function memoryBookAnimateTo(next, direction) {
@@ -4589,7 +4646,9 @@ function bindCalendarUI() {
   document.addEventListener('click', e => {
     const menu = document.getElementById('memoryDateMenu');
     if (!menu || !menu.classList.contains('show')) return;
-    if (menu.contains(e.target) || (memoryDateJump && memoryDateJump.contains(e.target))) return;
+    if (menu.contains(e.target) ||
+        (memoryDateJump && memoryDateJump.contains(e.target)) ||
+        (e.target.closest && e.target.closest('#memoryPageAdd'))) return;
     menu.classList.remove('show');
   });
   const memoryPagePrev = document.getElementById('memoryPagePrev');
