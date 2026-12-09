@@ -164,8 +164,10 @@ document.querySelectorAll('#pageCards .main-lib-btn[data-mainlib]').forEach(btn 
       subLibNav.innerHTML = `<button class="lib-btn active" data-lib="text">字卡</button><button class="lib-btn" data-lib="emoji">Emoji</button><button class="lib-btn" data-lib="image">表情包</button>`;
       currentLib = 'text';
     } else {
-      subLibNav.innerHTML = `<button class="lib-btn active" data-lib="pat">拍一拍</button><button class="lib-btn" data-lib="signature">个性签名</button><button class="lib-btn" data-lib="location">对方位置</button>`;
+      subLibNav.innerHTML = `<button class="lib-btn active" data-lib="pat">拍一拍</button><button class="lib-btn" data-lib="signature">个性签名</button><button class="lib-btn" data-lib="location">对方位置</button><button class="lib-btn" data-lib="life">生活片段</button>`;
       currentLib = 'pat';
+      currentLifeKind = 'all';
+      subLibNav.scrollLeft = 0;
     }
     bindSubLibEvents();
     currentTagId = 'all'; selected.clear(); query = ''; 
@@ -181,7 +183,9 @@ function bindSubLibEvents() {
       document.querySelectorAll('.lib-btn').forEach(b => b.classList.remove('active'));
       btn.classList.add('active'); currentLib = btn.dataset.lib;
       const isText = currentLib === 'text';
-      if(tagBarEl) tagBarEl.style.display = isText ? 'flex' : 'none';
+      const isLife = currentLib === 'life';
+      if(tagBarEl) tagBarEl.style.display = (isText || isLife) ? 'flex' : 'none';
+      if (isLife) currentLifeKind = 'all';
       const otm = document.getElementById('openTagManagerBtn'); if(otm) otm.style.display = isText ? 'inline-block' : 'none';
       currentTagId = 'all'; selected.clear(); query = ''; 
       const si = document.getElementById('searchInput'); if(si) si.value = '';
@@ -191,6 +195,21 @@ function bindSubLibEvents() {
   });
 }
 bindSubLibEvents();
+
+// 状态库四个页签：PC 滚轮直接横向滑，不必拖滚动条
+document.addEventListener('wheel', (e) => {
+  const nav = e.target && e.target.closest ? e.target.closest('#pageCards .lib-nav') : null;
+  if (!nav) return;
+  const max = nav.scrollWidth - nav.clientWidth;
+  if (max <= 0) return;
+  const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  if (!delta) return;
+  const next = Math.max(0, Math.min(max, nav.scrollLeft + delta));
+  if (next !== nav.scrollLeft) {
+    e.preventDefault();
+    nav.scrollLeft = next;
+  }
+}, { passive: false });
 
 // 标签栏 / 子分类在 PC 上也支持滚轮横滑和鼠标拖动
 function enableHorizontalScroll(el) {
@@ -273,10 +292,22 @@ document.getElementById('checkDuplicateBtn').onclick = () => {
 
 function refreshCardsUI() {
   try {
-    if (tagBarEl) tagBarEl.style.display = currentLib === 'text' ? 'flex' : 'none';
+    if (tagBarEl) tagBarEl.style.display = (currentLib === 'text' || currentLib === 'life') ? 'flex' : 'none';
     const tagManagerBtn = document.getElementById('openTagManagerBtn');
     if (tagManagerBtn) tagManagerBtn.style.display = currentLib === 'text' ? 'inline-block' : 'none';
     if (typeof updateCardFab === 'function') updateCardFab();
+    if (currentLib === 'life' && tagBarEl && typeof LIFE_KINDS !== 'undefined') {
+      const chips = [['all', '全部']].concat(Object.keys(LIFE_KINDS).map(k => [k, LIFE_KINDS[k]]));
+      tagBarEl.innerHTML = '';
+      chips.forEach(pair => {
+        const el = document.createElement('div');
+        el.className = 'tag-item' + (currentLifeKind === pair[0] ? ' active' : '');
+        el.textContent = pair[1];
+        el.onclick = () => { currentLifeKind = pair[0]; refreshCardsUI(); };
+        tagBarEl.appendChild(el);
+      });
+      if (typeof enableHorizontalScroll === 'function') enableHorizontalScroll(tagBarEl);
+    }
     if (currentLib === 'text' && tagBarEl) {
       tagBarEl.innerHTML = `<div class="tag-item ${currentTagId === 'all' ? 'active' : ''}" onclick="currentTagId='all'; refreshCardsUI();">全部</div>`;
       tags.forEach(tag => {
@@ -307,7 +338,10 @@ function refreshCardsUI() {
     if (currentLib === 'location') filtered = [...locLibrary];
     else if (currentLib === 'pat') filtered = [...pokeLibrary];
     else if (currentLib === 'signature') filtered = [...signatureLibrary];
-    else { 
+    else if (currentLib === 'life') {
+      filtered = currentLifeKind === 'all' ? [...lifeLibrary] : lifeLibrary.filter(x => x.kind === currentLifeKind);
+    }
+    else {
       filtered = contents.filter(item => item.type === currentLib);
       if (currentLib === 'text' && currentTagId !== 'all') {
         filtered = filtered.filter(item => currentTagId === 'unclassified'
@@ -319,14 +353,19 @@ function refreshCardsUI() {
     if (query) filtered = filtered.filter(item => item.type !== 'image' && item.val.toLowerCase().includes(query.toLowerCase()));
 
     if(countLabel) {
-      let libNames = { text: '文字字卡', emoji: 'Emoji', image: '表情包', location: '位置', pat: '拍一拍', signature: '个性签名' };
+      let libNames = { text: '文字字卡', emoji: 'Emoji', image: '表情包', location: '位置', pat: '拍一拍', signature: '个性签名', life: '生活片段' };
       let currentName = libNames[currentLib] || '内容';
       if (currentLib === 'text' && currentTagId !== 'all') currentName = '该标签字卡';
+      if (currentLib === 'life' && currentLifeKind !== 'all') currentName = '该分类片段';
       countLabel.textContent = query ? `找到 ${filtered.length} 项` : `${currentName} 共 ${filtered.length} 项`;
     }
     
     if (filtered.length === 0) {
-      list.innerHTML = '<div class="card-list-empty"><span>📭</span><b>这里空空如也</b><small>点右下角的「新建」添加一些内容吧。</small></div>';
+      if (currentLib === 'life') {
+        list.innerHTML = '<div class="card-list-empty life-lib-empty"><span>🌙</span><b>生活片段是给「归来记录」用的</b><small>你不在的时候，他从这里挑事情写进归来记录。<br>整句直接出现；动作 + 地点会拼成一句话，细节接在句尾。<br>点右下角「新建」加一条。</small></div>';
+      } else {
+        list.innerHTML = '<div class="card-list-empty"><span>📭</span><b>这里空空如也</b><small>点右下角的「新建」添加一些内容吧。</small></div>';
+      }
       return;
     }
 
@@ -373,15 +412,30 @@ function refreshCardsUI() {
         if (currentLib !== 'text') {
           const badge = document.createElement('span');
           badge.className = 'card-kind-badge';
-          badge.textContent = { emoji: 'Emoji', pat: '拍一拍', signature: '签名', location: '位置' }[currentLib] || '';
+          badge.textContent = currentLib === 'life'
+            ? ((typeof LIFE_KINDS !== 'undefined' && LIFE_KINDS[item.kind]) || '生活')
+            : ({ emoji: 'Emoji', pat: '拍一拍', signature: '签名', location: '位置' }[currentLib] || '');
           row.appendChild(badge);
         }
-        const text = document.createElement('div'); text.className = 'text'; text.textContent = item.val; row.appendChild(text);
+        const text = document.createElement('div'); text.className = 'text';
+        if (currentLib === 'life') {
+          const line = document.createElement('span');
+          line.textContent = (item.icon ? item.icon + ' ' : '') + item.val;
+          text.appendChild(line);
+          const meta = document.createElement('small');
+          meta.className = 'life-lib-meta';
+          meta.textContent = (item.from && item.to ? `${item.from}–${item.to}` : '不限时段') + ' · 权重 ' + (item.weight || 3);
+          text.appendChild(meta);
+          row.title = item.text;
+        } else {
+          text.textContent = item.val;
+        }
+        row.appendChild(text);
         const editBtn = document.createElement('button');
         editBtn.className = 'card-edit-btn';
         editBtn.innerHTML = '✎';
         editBtn.title = '编辑';
-        editBtn.onclick = () => openEditModal(item);
+        editBtn.onclick = () => currentLib === 'life' ? openLifeEditor(item) : openEditModal(item);
         row.appendChild(editBtn);
       }
       list.appendChild(row);
@@ -412,6 +466,7 @@ function updateAddModalHint() {
 }
 
 function openAddModalForCurrentLib() {
+  if (currentLib === 'life' && typeof openLifeEditor === 'function') { openLifeEditor(null); return; }
   editingItemId = null; document.getElementById('editItemId').value = '';
   const titles = { text: '字卡', emoji: 'Emoji', image: '表情包', pat: '拍一拍', signature: '个性签名', location: '对方位置' };
   const amt = document.getElementById('addModalTitle');
@@ -444,11 +499,12 @@ function updateCardFab() {
   const newBtn = menu.querySelector('[data-fab-action="new"]');
   const importBtn = menu.querySelector('[data-fab-action="import"]');
   const tagsBtn = menu.querySelector('[data-fab-action="tags"]');
-  const labels = { text: '新建字卡', emoji: '新建 Emoji', image: '新建表情', pat: '新建拍一拍', signature: '新建签名', location: '新建位置' };
-  const icons = { text: '＋', emoji: '😊', image: '🖼️', pat: '👆', signature: '🖊️', location: '📍' };
+  const labels = { text: '新建字卡', emoji: '新建 Emoji', image: '新建表情', pat: '新建拍一拍', signature: '新建签名', location: '新建位置', life: '新建片段' };
+  const icons = { text: '＋', emoji: '😊', image: '🖼️', pat: '👆', signature: '🖊️', location: '📍', life: '🌙' };
   if (newBtn) newBtn.innerHTML = `<span>${icons[currentLib] || '＋'}</span>${labels[currentLib] || '新建'}`;
-  if (importBtn) importBtn.hidden = currentLib !== 'text';
-  if (tagsBtn) tagsBtn.hidden = currentLib !== 'text';
+  // 用 display 控制：菜单按钮自带 display:flex，会盖掉 hidden 属性。
+  if (importBtn) importBtn.style.display = currentLib === 'text' ? '' : 'none';
+  if (tagsBtn) tagsBtn.style.display = currentLib === 'text' ? '' : 'none';
 }
 
 let cardFabCloseTimer = null;
@@ -833,6 +889,7 @@ if(selectAllBtn) selectAllBtn.onclick = () => {
   if (currentLib === 'location') filtered = [...locLibrary];
   else if (currentLib === 'pat') filtered = [...pokeLibrary];
   else if (currentLib === 'signature') filtered = [...signatureLibrary];
+  else if (currentLib === 'life') filtered = currentLifeKind === 'all' ? [...lifeLibrary] : lifeLibrary.filter(x => x.kind === currentLifeKind);
   else { filtered = contents.filter(item => item.type === currentLib); if (currentLib === 'text' && currentTagId !== 'all') filtered = filtered.filter(item => item.tagId === currentTagId); }
   if(query) filtered = filtered.filter(item => item.type !== 'image' && item.val.toLowerCase().includes(query.toLowerCase()));
   const allSelected = filtered.length > 0 && filtered.every(item => selected.has(item.id));
@@ -844,9 +901,10 @@ const batchDeleteBtn = document.getElementById('batchDeleteBtn');
 if(batchDeleteBtn) batchDeleteBtn.onclick = () => {
   if(selected.size === 0) return showToast('请先勾选要删除的内容');
   showConfirm('确认删除', `确定删除选中的 ${selected.size} 项吗？此操作不可逆。`, () => {
-    if (currentLib === 'location') locLibrary = locLibrary.filter(c => !selected.has(c.id)); 
-    else if (currentLib === 'pat') pokeLibrary = pokeLibrary.filter(c => !selected.has(c.id)); 
-    else if (currentLib === 'signature') signatureLibrary = signatureLibrary.filter(c => !selected.has(c.id)); 
+    if (currentLib === 'location') locLibrary = locLibrary.filter(c => !selected.has(c.id));
+    else if (currentLib === 'pat') pokeLibrary = pokeLibrary.filter(c => !selected.has(c.id));
+    else if (currentLib === 'signature') signatureLibrary = signatureLibrary.filter(c => !selected.has(c.id));
+    else if (currentLib === 'life') { lifeLibrary = lifeLibrary.filter(c => !selected.has(c.id)); lifeLibSave(); }
     else contents = contents.filter(c => !selected.has(c.id));
     saveAllData(); selected.clear(); refreshCardsUI(); showToast('删除成功');
   });

@@ -1082,6 +1082,17 @@ function addMessageDOM(content, isMe, type = 'text', time = Date.now()) {
       }
       return;
     }
+    if (type === 'returnlog') {
+      const box = document.createElement('div');
+      box.className = 'returnlog-wrap';
+      if (typeof returnLogRender === 'function') returnLogRender(box, content);
+      chatEl.appendChild(box);
+      if (!window.__deferChatScroll) {
+        if (wasNearBottom) chatEl.scrollTop = chatEl.scrollHeight;
+        else setChatJumpVisible(true);
+      }
+      return;
+    }
     const row = document.createElement('div'); row.className = 'row' + (isMe ? ' me' : '');
     // 多选时整行都是选择区：点气泡、头像、时间或空白处都能切换选中。
     row.addEventListener('click', e => {

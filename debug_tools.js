@@ -54,6 +54,8 @@
       ['echoDebug.sharedDraft()', '打开明天的共同行程预填，方便看跳转效果'],
       ['echoDebug.sharedComplete()', '检查已结束的共同行程并提升正向情绪权重'],
       ['echoDebug.absencePreview(2)', '补 2 天他的心情/日程，并补 2 条离线消息'],
+      ['echoDebug.lifePreview(6)', '模拟从现在起离线 6 小时：查看行程、生活片段和归来记录'],
+      ['echoDebug.lifePreview(15, 6)', '模拟从 15:00 起离线 6 小时'],
       ['echoDebug.anniversaryPreview("birthday")', '预览纪念日贺卡（birthday / together / custom / countdown）'],
       ['echoDebug.anniversarySpecial("together")', '预览特殊开场贺卡（可传 birthday / together / custom）'],
       ['echoDebug.anniversarySpecialFlip()', '把当前特殊贺卡翻到背面/正面'],
@@ -358,6 +360,15 @@
     if (c && typeof absenceSendMessages === 'function') absenceSendMessages(c);
     if (typeof switchPage === 'function') switchPage('pageChat');
     return `已补 ${n} 天他的心情/日程，并补 ${c} 条离线消息`;
+  };
+  E.lifePreview = function (startHour, hours) {
+    if (typeof absencePreviewOpen !== 'function') return 'offline_absence.js 没有加载';
+    if (hours == null) {
+      absencePreviewOpen(Number(startHour) || 6);
+      return `已打开离线模拟：${Number(startHour) || 6} 小时`;
+    }
+    absencePreviewOpen(Number(hours) || 6, false, Number(startHour) || 0);
+    return `已打开离线模拟：${Number(startHour) || 0}:00 起，${Number(hours) || 6} 小时`;
   };
   E.anniversaryPreview = function (kind) {
     if (typeof calendarAnniversaryPreview === 'function') return calendarAnniversaryPreview(kind);

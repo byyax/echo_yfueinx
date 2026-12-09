@@ -480,6 +480,8 @@ const menuSettings = document.getElementById('menuSettings'); if(menuSettings) m
   document.getElementById('setAutoReplyCount').value = chatSettings.autoReplyCount; document.getElementById('autoReplyCountText').textContent = chatSettings.autoReplyCount + ' 条';
   const absenceEl = document.getElementById('setAbsenceMsg');
   if (absenceEl) absenceEl.value = chatSettings.absenceMsg || 'low';
+  const returnLogEl = document.getElementById('setReturnLog');
+  if (returnLogEl) returnLogEl.checked = chatSettings.returnLog !== false;
 };
 
 const backFromSettings = document.getElementById('backFromSettings'); if(backFromSettings) backFromSettings.onclick = () => { if (typeof settingsExitGuard === 'function') settingsExitGuard(() => switchPage('pageManager')); else switchPage('pageManager'); };

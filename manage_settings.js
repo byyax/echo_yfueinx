@@ -416,6 +416,8 @@ if (saveSettingsBtn) {
     chatSettings.autoReplyCount = parseInt(document.getElementById('setAutoReplyCount').value) || 1;
     const absenceEl = document.getElementById('setAbsenceMsg');
     if (absenceEl) chatSettings.absenceMsg = absenceEl.value || 'low';
+    const returnLogEl = document.getElementById('setReturnLog');
+    if (returnLogEl) chatSettings.returnLog = returnLogEl.checked;
     
     const timeRadio = document.querySelector('input[name="timeFormat"]:checked');
     if(timeRadio) chatSettings.timeFormat = timeRadio.value;
@@ -521,6 +523,8 @@ if (backFromSettingsBtn) backFromSettingsBtn.onclick = () => settingsExitGuard((
 });
 const absenceMsgEl = document.getElementById('setAbsenceMsg');
 if (absenceMsgEl) absenceMsgEl.addEventListener('change', markSettingsDirty);
+const returnLogEl = document.getElementById('setReturnLog');
+if (returnLogEl) returnLogEl.addEventListener('change', markSettingsDirty);
 document.querySelectorAll('input[name="timeFormat"]').forEach(r => r.addEventListener('change', () => { markSettingsDirty(); updateTimeChipLabels(); }));
 document.querySelectorAll('input[name="hourFormat"]').forEach(r => r.addEventListener('change', () => { markSettingsDirty(); updateTimeChipLabels(); }));
 

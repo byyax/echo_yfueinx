@@ -224,6 +224,7 @@ if (chatSettings.sigTimer === undefined || chatSettings.sigTimer < 15) chatSetti
 if (chatSettings.autoReplyTime === undefined) chatSettings.autoReplyTime = 0;
 if (chatSettings.autoReplyCount === undefined) chatSettings.autoReplyCount = 1;
 if (chatSettings.absenceMsg === undefined) chatSettings.absenceMsg = 'low';
+if (chatSettings.returnLog === undefined) chatSettings.returnLog = true;
 if (chatSettings.moodEnabled === undefined) chatSettings.moodEnabled = true;
 if (chatSettings.decorations === undefined) chatSettings.decorations = true;
 if (chatSettings.animations === undefined) chatSettings.animations = true;

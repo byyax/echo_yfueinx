@@ -68,6 +68,271 @@ function absenceFillCalendar(lastAt, now) {
   if (typeof calendarSave === 'function') calendarSave();
 }
 
+// 生活片段现在存放在状态库「生活片段」页（life_library.js），
+// 这里只负责按时间向它要一条，并在归来记录里排布。
+
+function absenceTimeLabel(time) {
+  const d = new Date(time);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function absenceEscape(text) {
+  return String(text == null ? '' : text)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function absenceBuildEvents(lastAt, now) {
+  const start = Number(lastAt) || (now - 6 * 3600000);
+  const end = Number(now) || Date.now();
+  const schedule = [];
+  const first = new Date(start);
+  first.setHours(0, 0, 0, 0);
+  const last = new Date(end);
+  last.setHours(0, 0, 0, 0);
+  for (let d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
+    const key = absenceDateKey(d);
+    try {
+      if (typeof calendarEnsureDay === 'function') calendarEnsureDay(key);
+      const list = typeof ensureHisSchedule === 'function' ? ensureHisSchedule(key) : [];
+      (Array.isArray(list) ? list : []).forEach(ev => {
+        if (!ev || !ev.time) return;
+        const match = String(ev.time).match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) return;
+        const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(match[1]), Number(match[2]), 0, 0).getTime();
+        if (at < start || at > end) return;
+        schedule.push({
+          time: at,
+          title: ev.title || '有事出门',
+          icon: ev.icon || '🗓️',
+          source: 'schedule'
+        });
+      });
+    } catch (e) {}
+  }
+
+  const life = [];
+  const hours = Math.max(1, (end - start) / 3600000);
+  const want = Math.min(4, Math.max(1, Math.round(hours / 2)));
+  const used = new Set();
+  for (let i = 0; i < want; i++) {
+    const at = start + 10 * 60000 + Math.random() * Math.max(1, end - start - 15 * 60000);
+    let picked = null;
+    for (let tries = 0; tries < 4 && !picked; tries++) {
+      const sample = typeof lifePickAt === 'function' ? lifePickAt(at) : null;
+      if (sample && !used.has(sample.text)) picked = sample;
+    }
+    if (!picked) continue;
+    used.add(picked.text);
+    life.push({ time: at, title: picked.text, icon: picked.icon, source: 'life' });
+  }
+
+  schedule.sort((a, b) => a.time - b.time);
+  life.sort((a, b) => a.time - b.time);
+  // 已经睡了就别在同一天凌晨又起床换水：睡下之后、早上六点前不再排生活片段。
+  let sleptAt = 0;
+  const plausibleLife = life.filter(ev => {
+    const hour = new Date(ev.time).getHours();
+    const isSleep = /睡了/.test(ev.title);
+    const nightish = hour >= 21 || hour < 6;
+    if (sleptAt && ev.time > sleptAt && nightish && !isSleep) return false;
+    if (isSleep) sleptAt = ev.time;
+    return true;
+  });
+  const seen = new Set();
+  const unique = list => list.filter(ev => {
+    const key = String(ev.title || '').trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const uniqueSchedule = unique(schedule);
+  const uniqueLife = unique(plausibleLife);
+  return {
+    startAt: start,
+    endAt: end,
+    hours,
+    schedule: uniqueSchedule,
+    life: uniqueLife,
+    events: uniqueSchedule.concat(uniqueLife).sort((a, b) => a.time - b.time)
+  };
+}
+
+function returnLogRender(host, content, expanded) {
+  if (!host) return;
+  const sourceEvents = Array.isArray(content && content.events) ? content.events : [];
+  const seenTitles = new Set();
+  const events = sourceEvents.filter(ev => {
+    const key = String(ev && ev.title || '').trim();
+    if (!key || seenTitles.has(key)) return false;
+    seenTitles.add(key);
+    return true;
+  });
+  // 跨天时加日期小标题；只有一天就只显示时刻，免得啰嗦。
+  const multiDay = events.length > 1 && absenceDateKey(new Date(events[0].time)) !== absenceDateKey(new Date(events[events.length - 1].time));
+  const limit = 5;
+  const showAll = expanded || events.length <= limit;
+  const visible = showAll ? events : events.slice(0, limit);
+  host.innerHTML = '';
+  const back = document.createElement('div');
+  back.className = 'returnlog-back';
+  host.appendChild(back);
+  const card = document.createElement('div');
+  card.className = 'returnlog-card';
+  const deco = document.createElement('span');
+  deco.className = 'returnlog-deco';
+  deco.textContent = '✧';
+  card.appendChild(deco);
+  const motes = document.createElement('span');
+  motes.className = 'returnlog-motes';
+  motes.innerHTML = '<i></i><i></i><i></i><i></i>';
+  card.appendChild(motes);
+  const binding = document.createElement('div');
+  binding.className = 'returnlog-binding';
+  for (let i = 0; i < 4; i++) binding.appendChild(document.createElement('i'));
+  card.appendChild(binding);
+  const holes = document.createElement('div');
+  holes.className = 'returnlog-holes';
+  for (let i = 0; i < 4; i++) holes.appendChild(document.createElement('i'));
+  card.appendChild(holes);
+  const head = document.createElement('div');
+  head.className = 'returnlog-head';
+  const title = document.createElement('b');
+  title.textContent = '归来记录';
+  const sub = document.createElement('small');
+  sub.textContent = `你不在的 ${Math.max(1, Math.round(Number(content && content.hours) || 1))} 小时`;
+  head.appendChild(title); head.appendChild(sub);
+  card.appendChild(head);
+  const list = document.createElement('div');
+  list.className = 'returnlog-list';
+  let lastDay = '';
+  visible.forEach(ev => {
+    const day = absenceDateKey(new Date(ev.time));
+    if (multiDay && day !== lastDay) {
+      lastDay = day;
+      const dayEl = document.createElement('div');
+      dayEl.className = 'returnlog-day';
+      const d = new Date(ev.time);
+      dayEl.textContent = `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+      list.appendChild(dayEl);
+    }
+    const row = document.createElement('div');
+    row.className = 'returnlog-row';
+    const time = document.createElement('span');
+    time.textContent = absenceTimeLabel(ev.time);
+    const icon = document.createElement('em');
+    icon.textContent = ev.icon || '·';
+    const text = document.createElement('span');
+    text.textContent = ev.title;
+    row.appendChild(time); row.appendChild(icon); row.appendChild(text);
+    list.appendChild(row);
+  });
+  if (!events.length) {
+    const empty = document.createElement('div');
+    empty.className = 'returnlog-empty';
+    empty.textContent = '这次没有留下什么特别的记录。';
+    list.appendChild(empty);
+  }
+  card.appendChild(list);
+  if (events.length > limit) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'returnlog-more';
+    more.textContent = showAll ? '收起' : `还有 ${events.length - limit} 件 · 展开`;
+    more.onclick = () => returnLogRender(host, content, !showAll);
+    card.appendChild(more);
+  }
+  host.appendChild(card);
+}
+
+function absenceSendReturnRecord(lastAt, now, events) {
+  if (typeof sendMessage !== 'function') return;
+  const data = events || absenceBuildEvents(lastAt, now);
+  if (!data.events.length) return;
+  sendMessage({
+    events: data.events,
+    startAt: data.startAt,
+    endAt: data.endAt,
+    hours: data.hours
+  }, 'returnlog', false);
+}
+
+function absenceResetSchedules(lastAt, now) {
+  const from = new Date(lastAt);
+  from.setDate(from.getDate() - 10);
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(now);
+  to.setDate(to.getDate() + 1);
+  to.setHours(0, 0, 0, 0);
+  for (let d = new Date(from); d < to; d.setDate(d.getDate() + 1)) {
+    const key = absenceDateKey(d);
+    try {
+      const day = typeof calendarEnsureDay === 'function' ? calendarEnsureDay(key) : null;
+      if (!day) continue;
+      day.hisSchedule = [];
+      day.hisScheduleGenerated = false;
+      delete day.hisScheduleAt;
+      delete day.tripItineraryDone;
+    } catch (e) {}
+  }
+  if (typeof calendarSave === 'function') calendarSave();
+}
+
+function absencePreviewOpen(hours, resetSchedules, startHour) {
+  const h = Math.max(1, Math.min(48, Number(hours) || 6));
+  let now = Date.now();
+  if (startHour != null && startHour !== '') {
+    const base = new Date();
+    base.setHours(Math.max(0, Math.min(23, Number(startHour) || 0)), 0, 0, 0);
+    now = base.getTime() + h * 3600000;
+  }
+  const lastAt = now - h * 3600000;
+  if (resetSchedules) absenceResetSchedules(lastAt, now);
+  absenceFillCalendar(lastAt, now);
+  const data = absenceBuildEvents(lastAt, now);
+  let modal = document.getElementById('lifePreviewModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'lifePreviewModal';
+    modal.className = 'modal';
+    modal.innerHTML = `<div class="modal-card life-preview-card">
+      <div class="life-preview-head"><div><small>LIFE PREVIEW</small><h3>离线模拟</h3></div><button type="button" class="life-preview-close">×</button></div>
+      <div class="life-preview-body">
+        <section><h4>他的行程</h4><div id="lifePreviewSchedule"></div></section>
+        <section><h4>生活片段</h4><div id="lifePreviewLife"></div></section>
+        <section><h4>归来记录</h4><div id="lifePreviewCard"></div></section>
+      </div>
+      <div class="life-preview-foot"><button type="button" data-life-reroll title="会清空这段时间内他的旧行程并重新生成">重置行程并重抽</button><button type="button" data-life-write>写入聊天</button><span id="lifePreviewMeta"></span></div>
+    </div>`;
+    document.body.appendChild(modal);
+    modal.onclick = e => { if (e.target === modal) modal.classList.remove('show'); };
+    modal.querySelector('.life-preview-close').onclick = () => modal.classList.remove('show');
+  }
+  const schedule = document.getElementById('lifePreviewSchedule');
+  const life = document.getElementById('lifePreviewLife');
+  const preview = document.getElementById('lifePreviewCard');
+  const meta = document.getElementById('lifePreviewMeta');
+  const rows = list => list.length ? list.map(ev => `<div class="life-preview-row"><span>${absenceTimeLabel(ev.time)}</span><em>${absenceEscape(ev.icon || '·')}</em><b>${absenceEscape(ev.title)}</b></div>`).join('') : '<div class="life-preview-empty">这次没有记录。</div>';
+  if (schedule) schedule.innerHTML = rows(data.schedule);
+  if (life) life.innerHTML = rows(data.life);
+  if (preview) {
+    // 必须带上 returnlog-wrap：背面斜纸是绝对定位，裸 div 会让它按整个弹窗铺开。
+    preview.className = 'returnlog-wrap';
+    returnLogRender(preview, { hours: data.hours, events: data.events });
+  }
+  if (meta) meta.textContent = `${new Date(data.startAt).toLocaleString()} → ${new Date(data.endAt).toLocaleTimeString()}`;
+  const reroll = modal.querySelector('[data-life-reroll]');
+  const write = modal.querySelector('[data-life-write]');
+  if (reroll) reroll.onclick = () => absencePreviewOpen(h, true, startHour);
+  if (write) write.onclick = () => {
+    absenceSendReturnRecord(lastAt, now, data);
+    if (typeof switchPage === 'function') switchPage('pageChat');
+    modal.classList.remove('show');
+  };
+  modal.classList.add('show');
+  return data;
+}
+
 function absenceRunOnReturn() {
   let lastAt = 0;
   try { lastAt = parseInt(localStorage.getItem(ABSENCE_LAST_KEY) || '0', 10) || 0; } catch (e) {}
@@ -79,6 +344,12 @@ function absenceRunOnReturn() {
   absenceFillCalendar(lastAt, now);
   const count = absenceMessageCount(gap);
   if (count) absenceSendMessages(count, lastAt, now);
+  if (typeof chatSettings === 'undefined' || chatSettings.returnLog !== false) {
+    const data = absenceBuildEvents(lastAt, now);
+    if (data.events.length) {
+      setTimeout(() => absenceSendReturnRecord(lastAt, now, data), 900);
+    }
+  }
 }
 
 window.addEventListener('app-revealed', () => setTimeout(absenceRunOnReturn, 4200), { once: true });

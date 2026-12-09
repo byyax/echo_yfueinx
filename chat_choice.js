@@ -131,8 +131,8 @@ function applyChoiceChosen(msg, chosen) {
   });
 }
 
-function scheduleChoiceReply(time, delay) {
-  if (scheduledChoiceReplies.has(time)) return;
+function scheduleChoiceReply(time, delay, force) {
+  if (scheduledChoiceReplies.has(time) && !force) return;
   scheduledChoiceReplies.add(time);
   const wait = Math.max(700, delay || 1500);
   setTimeout(() => {
@@ -144,7 +144,11 @@ function scheduleChoiceReply(time, delay) {
     const choiceChars = Array.from(choiceText.replace(/\s+/g, '')).length;
     const extra = Math.min(12000, Math.floor(choiceChars * 30));
     const thinkWait = 1350 + Math.min(extra, Math.max(0, 15000 - wait - 1350));
+    let started = false;
     const think = () => {
+      if (started || (msg.content && msg.content.__choiceReplying)) return;
+      started = true;
+      if (msg.content) msg.content.__choiceReplying = true;
       showTypingIndicator('思考中…');
       setTimeout(() => {
         if (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) hideTypingIndicator();
@@ -170,6 +174,12 @@ function scheduleChoiceReply(time, delay) {
     waitOnline(() => {
       if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(think); else think();
     });
+    // 队列/在线判断卡住时，在线状态直接兜底，不让选择卡永远悬着。
+    setTimeout(() => {
+      if (started) return;
+      if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') return;
+      think();
+    }, wait + thinkWait + 20000);
   }, wait);
 }
 
@@ -178,7 +188,7 @@ function scheduleChoiceReply(time, delay) {
 function recoverPendingChoiceReply() {
   let target = null;
   let scanned = 0;
-  for (let i = chatHistory.length - 1; i >= 0 && scanned < 40; i--) {
+  for (let i = chatHistory.length - 1; i >= 0 && scanned < 200; i--) {
     const m = chatHistory[i];
     if (!m || !m.role) continue;
     scanned++;
@@ -191,7 +201,7 @@ function recoverPendingChoiceReply() {
   if (!target) return;
   const age = Date.now() - (target.time || 0);
   const delay = age > 30000 ? 1500 : Math.max(1200, 3000 - Math.max(0, age));
-  scheduleChoiceReply(target.time, delay);
+  scheduleChoiceReply(target.time, delay, true);
 }
 
 // 互动卡/一起听如果因为刷新或队列卡住没有回应，本次打开时补一次，避免永远悬着。

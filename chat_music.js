@@ -7,6 +7,7 @@ const MUSIC_LIBRARY = [
   // 实际播放 music/stream 里的 128kbps 压缩版，减少手机流量和缓冲卡顿。
   // fallbackSrc 指向原始文件，压缩版缺失时仍能播放。
   { kind: 'song', title: "글쎄 (I Don't Know)", artist: 'SEVENTEEN', src: 'music/stream/track01_seventeen.mp3?v=20261128j', fallbackSrc: 'music/SEVENTEEN - 글쎄.mp3', lrc: 'music/SEVENTEEN - 글쎄.lrc' },
+  { kind: 'song', title: '两个视线, 一个视线', artist: 'EXO', src: 'music/stream/track01b_exo_two_views.mp3?v=20261210a', fallbackSrc: 'music/EXO - 两个视线, 一个视线.mp3', lrc: 'music/EXO - 两个视线, 一个视线.lrc' },
   { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
   { kind: 'song', title: '月光 (Moonlight)', artist: 'EXO-M', src: 'music/stream/track02b_exo_moonlight.mp3?v=20261204h', fallbackSrc: 'music/EXO-M - 月光 (Moonlight).mp3', lrc: 'music/EXO-M - 月光 (Moonlight).lrc' },
   { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
@@ -96,6 +97,23 @@ function applyMusicOrder() {
   if (current >= 0) order.splice(current, 1);
   const anchor = order.indexOf('b:달빛 (月光)|GOT7');
   order.splice(anchor + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把新加的两个视线插到 SEVENTEEN 和 GOT7 月光之间。
+(function ensureTwoViewsOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:两个视线, 一个视线|EXO';
+  const prev = order.indexOf("b:글쎄 (I Don't Know)|SEVENTEEN");
+  const next = order.indexOf('b:달빛 (月光)|GOT7');
+  if (prev < 0 && next < 0) return;
+  const anchor = prev >= 0 ? prev : next - 1;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf(prev >= 0 ? "b:글쎄 (I Don't Know)|SEVENTEEN" : 'b:달빛 (月光)|GOT7');
+  order.splice(at + 1, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 

@@ -142,7 +142,7 @@ if(menuData) menuData.onclick = () => {
   const modeEl = document.getElementById('dataStorageMode');
   if (modeEl) modeEl.textContent = window.__historyStoreMode === 'localstorage' ? '浏览器本地存储' : 'IndexedDB';
   document.getElementById('dataMsgCount').textContent = chatHistory.length + ' 条';
-  document.getElementById('dataCardCount').textContent = (contents.length + locLibrary.length + pokeLibrary.length + signatureLibrary.length + interactLibrary.length) + ' 项';
+  document.getElementById('dataCardCount').textContent = (contents.length + locLibrary.length + pokeLibrary.length + signatureLibrary.length + interactLibrary.length + ((typeof lifeLibrary !== 'undefined') ? lifeLibrary.length : 0)) + ' 项';
   const mediaEl = document.getElementById('dataMediaSize');
   if (mediaEl) mediaEl.textContent = formatSize(mediaBytesOf(chatHistory));
   const exportSw = document.getElementById('setExportMedia');
@@ -368,6 +368,7 @@ function performExport(type) {
     data = {
       tags, contents: contentsForExport, myEmojis: myEmojisForExport, chatSettings: settingsForExport, chatHistory: historyForExport,
       locLibrary, pokeLibrary, signatureLibrary, interactLibrary,
+      lifeLibrary: (typeof lifeLibrary !== 'undefined') ? lifeLibrary : [],
       favorites: favoritesForExport, letters: lettersForExport, specialLetters: specialLettersForExport, calendar: calendarForExport,
       calendarState: calendarStateForExport,
       customDecor: customDecorForExport,
@@ -377,13 +378,13 @@ function performExport(type) {
     };
     filename = includeMedia ? '全部数据.json' : '全部数据(无图).json';
   } else if (type === 'custom_all') {
-    data = { tags, contents: contentsForExport, locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
+    data = { tags, contents: contentsForExport, locLibrary, pokeLibrary, signatureLibrary, interactLibrary, lifeLibrary };
     filename = '自定义回复.json';
   } else if (type === 'cards') {
     data = { tags, contents: contentsForExport };
     filename = '字卡库.json';
   } else if (type === 'status') {
-    data = { locLibrary, pokeLibrary, signatureLibrary, interactLibrary };
+    data = { locLibrary, pokeLibrary, signatureLibrary, interactLibrary, lifeLibrary: (typeof lifeLibrary !== 'undefined') ? lifeLibrary : [] };
     filename = '状态库.json';
   } else if (type === 'main_cards') {
     data = { tags, contents: contentsForExport.filter(c => c && c.type === 'text') };
@@ -550,6 +551,7 @@ function processImportedData(data) {
   if (data.locLibrary) parsedItems.push('位置');
   if (data.pokeLibrary) parsedItems.push('拍一拍');
   if (data.signatureLibrary) parsedItems.push('个性签名');
+  if (data.lifeLibrary) parsedItems.push('生活片段');
   if (data.interactLibrary) parsedItems.push('互动回复');
   if (data.chatSettings) parsedItems.push('设置');
   if (data.chatHistory) parsedItems.push('聊天记录');
@@ -575,6 +577,7 @@ function processImportedData(data) {
     if (data.chatHistory) chatHistory = normalizeChatHistoryList(data.chatHistory); if (data.locLibrary) locLibrary = data.locLibrary;
     if (data.pokeLibrary) pokeLibrary = data.pokeLibrary; if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
+    if (data.lifeLibrary && typeof lifeLibNormalize === 'function') { lifeLibrary = lifeLibNormalize(data.lifeLibrary); lifeLibSave(); }
     if (data.favorites && typeof importFavorites === 'function') importFavorites(data.favorites);
     if (data.letters && typeof importLetters === 'function') importLetters(data.letters);
     if (data.specialLetters && typeof importSpecialLetterQueue === 'function') importSpecialLetterQueue(data.specialLetters);
@@ -597,6 +600,7 @@ function processImportedData(data) {
     if (data.pokeLibrary) pokeLibrary = data.pokeLibrary;
     if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
+    if (data.lifeLibrary && typeof lifeLibNormalize === 'function') { lifeLibrary = lifeLibNormalize(data.lifeLibrary); lifeLibSave(); }
   } else if (currentImportType === 'cards') {
     if (data.tags) tags = data.tags;
     if (data.contents) contents = data.contents;
@@ -605,6 +609,7 @@ function processImportedData(data) {
     if (data.pokeLibrary) pokeLibrary = data.pokeLibrary;
     if (data.signatureLibrary) signatureLibrary = data.signatureLibrary;
     if (data.interactLibrary) interactLibrary = data.interactLibrary;
+    if (data.lifeLibrary && typeof lifeLibNormalize === 'function') { lifeLibrary = lifeLibNormalize(data.lifeLibrary); lifeLibSave(); }
   } else if (currentImportType === 'main_cards') {
     mergeTextCardsFromData(data);
   } else if (currentImportType === 'emoji_cards') {
