@@ -17,11 +17,31 @@ if(countSlider) countSlider.oninput = function() {
 const sigSlider = document.getElementById('setSigTimer');
 if(sigSlider) sigSlider.oninput = function() { document.getElementById('sigTimeText').textContent = this.value + ' 分钟'; };
 
+function syncAutoReplyLimits() {
+  const timeEl = document.getElementById('setAutoReplyTime');
+  const countEl = document.getElementById('setAutoReplyCount');
+  const timeText = document.getElementById('autoReplyTimeText');
+  const countText = document.getElementById('autoReplyCountText');
+  if (!timeEl || !countEl) return;
+  const interval = parseInt(timeEl.value, 10) || 0;
+  const max = (typeof autoReplyMaxFor === 'function' ? autoReplyMaxFor(interval) : 5) || 1;
+  countEl.max = String(max);
+  let count = parseInt(countEl.value, 10) || 1;
+  if (count > max) count = max;
+  if (count < 1) count = 1;
+  countEl.value = String(count);
+  chatSettings.autoReplyCount = count;
+  if (timeText) timeText.textContent = interval + ' 分钟';
+  if (countText) countText.textContent = interval > 0 ? `${count} 条（该间隔最多 ${max} 条）` : `${count} 条`;
+}
+
 const arTimeSlider = document.getElementById('setAutoReplyTime');
-if(arTimeSlider) arTimeSlider.oninput = function() { document.getElementById('autoReplyTimeText').textContent = this.value + ' 分钟'; };
+if(arTimeSlider) arTimeSlider.oninput = function() { syncAutoReplyLimits(); };
 
 const arCountSlider = document.getElementById('setAutoReplyCount');
-if(arCountSlider) arCountSlider.oninput = function() { document.getElementById('autoReplyCountText').textContent = this.value + ' 条'; };
+if(arCountSlider) arCountSlider.oninput = function() { syncAutoReplyLimits(); };
+
+setTimeout(syncAutoReplyLimits, 0);
 
 function updatePatPreview() {
   const actionInput = document.getElementById('setMyPatAction');
@@ -475,6 +495,7 @@ if (saveSettingsBtn) {
     }
 
     saveAllData();
+    if (typeof scheduleAutoCycle === 'function') scheduleAutoCycle();
     if (typeof applyPalette === 'function') applyPalette(chatSettings.palette || 'olive');
     applyChatSettings();
     if (typeof refreshReadReceiptUI === 'function') refreshReadReceiptUI();

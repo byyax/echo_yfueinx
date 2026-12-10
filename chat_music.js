@@ -16,9 +16,9 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128j', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
   { kind: 'song', title: '明知故犯', artist: 'Max李玄', src: 'music/stream/track06_max.mp3?v=20261128j', fallbackSrc: 'music/Max李玄 - 明知故犯.mp3', lrc: 'music/Max李玄 - 明知故犯.lrc' },
   { kind: 'song', title: 'My Lady (Chinese Ver.)', artist: 'EXO', src: 'music/stream/track07_exo.mp3?v=20261128j', fallbackSrc: 'music/EXO - My Lady (Chinese Ver.).mp3', lrc: 'music/EXO - My Lady (Chinese Ver.).lrc' },
-  { kind: 'song', title: 'Too Late', artist: 'After 7', src: 'music/stream/track07b_after7_too_late.mp3?v=20261210g', fallbackSrc: 'music/After 7 - Too Late.mp3', lrc: 'music/After 7 - Too Late.lrc' },
   { kind: 'song', title: '茉莉', artist: 'JBcob林泽贤 / 张泳浩', src: 'music/stream/track08_jasmine.mp3?v=20261128j', fallbackSrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.mp3', lrc: 'music/JBcob林泽贤,张泳浩 - 茉莉.lrc' },
   { kind: 'song', title: '雪化作泪滴 (Old Tape)', artist: 'Cheeze / Trazzy / 雾明', src: 'music/stream/track09_snow.mp3?v=20261128j', fallbackSrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).mp3', lrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).lrc' },
+  { kind: 'song', title: 'Too Late', artist: 'After 7', src: 'music/stream/track07b_after7_too_late.mp3?v=20261210g', fallbackSrc: 'music/After 7 - Too Late.mp3', lrc: 'music/After 7 - Too Late.lrc' },
   { kind: 'song', title: 'My Love', artist: 'Dok2 / 朴宰范', src: 'music/stream/track10_my_love.mp3?v=20261128j', fallbackSrc: 'music/Dok2,朴宰范 - My Love.mp3', lrc: 'music/Dok2,朴宰范 - My Love.lrc' },
   { kind: 'song', title: 'Boy In Luv', artist: 'BTS (防弹少年团)', src: 'music/stream/track11_bts_boy_in_luv.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - Boy In Luv.mp3', lrc: 'music/BTS (防弹少年团) - Boy In Luv.lrc' },
   { kind: 'song', title: "Don't Go Back Tonight", artist: 'TizzyT', src: 'music/stream/track12_tizzyt.mp3?v=20261128j', fallbackSrc: "music/TizzyT - Don't Go Back Tonight.mp3", lrc: "music/TizzyT - Don't Go Back Tonight.lrc" },
@@ -98,6 +98,21 @@ function applyMusicOrder() {
   if (current >= 0) order.splice(current, 1);
   const anchor = order.indexOf('b:달빛 (月光)|GOT7');
   order.splice(anchor + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把 Too Late 放到雪化作泪滴后面。
+(function ensureTooLateOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:Too Late|After 7';
+  const anchor = order.indexOf('b:雪化作泪滴 (Old Tape)|Cheeze / Trazzy / 雾明');
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf('b:雪化作泪滴 (Old Tape)|Cheeze / Trazzy / 雾明');
+  order.splice(at + 1, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 

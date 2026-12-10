@@ -336,6 +336,47 @@ function absencePreviewOpen(hours, resetSchedules, startHour) {
 
 // 同一次打开里息屏/切后台后回来：按隐藏时长结算。
 // 超过 1 小时按正式离线补消息和归来记录；不足 1 小时只补一轮自动回复。
+function absenceIsPc() {
+  try {
+    return window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  } catch (e) { return false; }
+}
+
+// 电脑挂机：按自动回复周期补这期间本来会发的消息。
+function absenceAutoBackfill(from, to, maxCount) {
+  const interval = (typeof chatSettings !== 'undefined' ? Number(chatSettings.autoReplyTime) : 0) || 0;
+  if (interval <= 0) return 0;
+  const per = typeof autoReplyEffectiveCount === 'function' ? autoReplyEffectiveCount() : 1;
+  const cycles = Math.floor((to - from) / (interval * 60000));
+  let total = cycles * per;
+  if (!total) return 0;
+  // 后台期间浏览器可能已经真的发过一些，扣掉，避免重复。
+  let already = 0;
+  (chatHistory || []).forEach(m => {
+    if (m && m.role === 'other' && m.time >= from && m.time <= to) already++;
+  });
+  total = Math.max(0, total - already);
+  if (!total) return 0;
+  if (maxCount) total = Math.min(maxCount, total);
+  const cards = (typeof contents !== 'undefined' ? contents : [])
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim());
+  const pool = cards.length ? cards : null;
+  const span = Math.max(60000, to - from);
+  window.__autoMsgSending = true;
+  for (let i = 0; i < total; i++) {
+    const at = from + span * ((i + 0.5) / total);
+    if (pool) {
+      const card = pool[Math.floor(Math.random() * pool.length)];
+      sendMessage({ val: card.val, cardId: card.id }, 'text', false, null, at);
+    } else {
+      sendMessage('在忙什么？', 'text', false, null, at);
+    }
+  }
+  window.__autoMsgSending = false;
+  return total;
+}
+
 function absenceSettleSession() {
   let hiddenAt = 0;
   try { hiddenAt = parseInt(localStorage.getItem(ABSENCE_HIDDEN_KEY) || '0', 10) || 0; } catch (e) {}
@@ -343,7 +384,26 @@ function absenceSettleSession() {
   if (!hiddenAt) return;
   const now = Date.now();
   const gap = now - hiddenAt;
-  if (gap < 60 * 1000) return;
+  if (gap < 10 * 60 * 1000) return;
+  // 电脑：页面开着就算挂机，自动回复优先；长时间再补归来记录。
+  if (absenceIsPc() && !window.__absenceSessionSettling) {
+    window.__absenceSessionSettling = true;
+    try {
+      const longAway = gap >= 60 * 60 * 1000;
+      absenceFillCalendar(hiddenAt, now);
+      absenceAutoBackfill(hiddenAt, now, longAway ? 14 : 0);
+      if (longAway && (typeof chatSettings === 'undefined' || chatSettings.returnLog !== false)) {
+        const data = absenceBuildEvents(hiddenAt, now);
+        if (data.events.length) setTimeout(() => absenceSendReturnRecord(hiddenAt, now, data), 900);
+      }
+      try { localStorage.setItem(ABSENCE_LAST_KEY, String(now)); } catch (e) {}
+      if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now;
+      if (typeof scheduleAutoCycle === 'function') scheduleAutoCycle();
+    } finally {
+      setTimeout(() => { window.__absenceSessionSettling = false; }, 1500);
+    }
+    return;
+  }
   if (gap >= 60 * 60 * 1000) {
     if (window.__absenceSessionSettling) return;
     window.__absenceSessionSettling = true;
@@ -364,10 +424,10 @@ function absenceSettleSession() {
     }
     return;
   }
-  // 10 分钟～1 小时：只补一轮自动回复，交给现有的自动回复计时器处理。
-  const interval = (typeof chatSettings !== 'undefined' ? Number(chatSettings.autoReplyTime) : 0) || 0;
-  if (interval > 0 && gap >= Math.max(10 * 60000, interval * 60000)) {
-    if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now - interval * 60000 - 1000;
+  // 手机：10 分钟～1 小时只补一轮自动回复。
+  if (typeof autoReplyCatchUpRound === 'function') {
+    autoReplyCatchUpRound();
+    if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now;
   }
 }
 

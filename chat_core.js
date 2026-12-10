@@ -1679,6 +1679,8 @@ function sendMessage(val, type = 'text', isMe = true, customQuote = null, forced
   if (!isMe) markMyMessagesRead();
   if (!isMe && typeof notifyIncomingMessage === 'function') notifyIncomingMessage(content, type);
   lastInteractionTime = Date.now();
+  // 任何一条真实消息都重置自动回复周期；自动消息自己不算。
+  if (!window.__autoMsgSending && typeof scheduleAutoCycle === 'function') scheduleAutoCycle();
 
   // 他还在输入时插话/插特殊消息：把输入提示留在最下面，避免被挤到消息上方。
   if (chatEl) {
@@ -2470,16 +2472,112 @@ function simulateReplyWithDelay() {
   }
 }
 
-setInterval(() => {
-  if (chatSettings.autoReplyTime > 0) {
-    const now = Date.now();
-    if (now - lastInteractionTime > chatSettings.autoReplyTime * 60 * 1000) {
-      lastInteractionTime = now;
-      let count = chatSettings.autoReplyCount || 1;
-      for(let i=0; i<count; i++) { setTimeout(simulateReplyWithDelay, i * 1500); }
-    }
+// ===== 在线自动回复：一个周期内随机分布 N 条 =====
+// 周期从最后一条人类消息开始；周期内任何一方发消息都会取消剩下的并重新计时。
+let autoCycleTimers = [];
+let autoCycleSeq = 0;
+
+function autoReplyMaxFor(minutes) {
+  const m = Number(minutes) || 0;
+  if (m <= 0) return 0;
+  if (m <= 5) return 3;
+  if (m <= 10) return 4;
+  if (m <= 20) return 6;
+  if (m <= 30) return 8;
+  return 10;
+}
+
+function autoReplyEffectiveCount() {
+  const max = autoReplyMaxFor(chatSettings.autoReplyTime);
+  if (!max) return 0;
+  return Math.max(1, Math.min(Number(chatSettings.autoReplyCount) || 1, max));
+}
+
+function autoCyclePlan(intervalMs, count) {
+  const first = Math.max(15000, Math.min(intervalMs * 0.4, intervalMs - 15000));
+  const rest = Math.max(0, intervalMs - first);
+  const gapMin = intervalMs <= 5 * 60000 ? 45000
+    : intervalMs <= 10 * 60000 ? 60000
+    : intervalMs <= 30 * 60000 ? 90000 : 150000;
+  const offsets = [];
+  for (let i = 0; i < count; i++) {
+    let off = first + (count > 1 ? rest * (i / (count - 1)) : 0);
+    if (i > 0) off = Math.max(off, offsets[i - 1] + gapMin);
+    const jitter = Math.min(45000, (rest / Math.max(1, count)) * 0.25);
+    off += (Math.random() - 0.5) * jitter;
+    offsets.push(Math.max(5000, off));
   }
-}, 5000); 
+  return offsets;
+}
+
+function clearAutoCycle() {
+  autoCycleTimers.forEach(t => clearTimeout(t));
+  autoCycleTimers = [];
+  autoCycleSeq++;
+}
+
+function scheduleAutoCycle() {
+  clearAutoCycle();
+  const intervalMin = Number(chatSettings.autoReplyTime) || 0;
+  const count = autoReplyEffectiveCount();
+  if (intervalMin <= 0 || count <= 0) return;
+  const seq = autoCycleSeq;
+  const offsets = autoCyclePlan(intervalMin * 60000, count);
+  offsets.forEach((off, i) => {
+    const timer = setTimeout(() => {
+      if (seq !== autoCycleSeq) return;
+      if (document.hidden) return;
+      sendAutoMessage(i === offsets.length - 1);
+    }, off);
+    autoCycleTimers.push(timer);
+  });
+}
+
+function sendAutoMessage(isLast) {
+  if (window.__autoMsgSending) return;
+  window.__autoMsgSending = true;
+  const canType = !document.hidden &&
+    (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) &&
+    !document.getElementById('typingIndicator');
+  const doSend = () => {
+    let ok = false;
+    if (typeof sendRandomTextCardReply === 'function') {
+      ok = sendRandomTextCardReply({ quoteChance: 0.05, autoReply: true });
+    }
+    if (!ok) {
+      const pool = (typeof offlineReplyLines !== 'undefined' && offlineReplyLines.length)
+        ? offlineReplyLines : ['在忙什么？'];
+      sendMessage(pool[Math.floor(Math.random() * pool.length)], 'text', false);
+    }
+    window.__autoMsgSending = false;
+    if (isLast) {
+      clearAutoCycle();
+      scheduleAutoCycle();
+    }
+  };
+  if (canType) {
+    showTypingIndicator(null, false);
+    setTimeout(() => {
+      hideTypingIndicator();
+      doSend();
+    }, 5000 + Math.random() * 7000);
+  } else {
+    doSend();
+  }
+}
+
+// 补一轮：手机短时间息屏回来用，条数按当前设置，消息之间隔几秒。
+function autoReplyCatchUpRound() {
+  const count = autoReplyEffectiveCount();
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      if (document.hidden) return;
+      sendAutoMessage(i === count - 1);
+    }, i * 9000);
+  }
+}
+
+setTimeout(() => { if (typeof scheduleAutoCycle === 'function') scheduleAutoCycle(); }, 3000);
 
 // ===== 个性签名：进站概率换一条，之后 15~30 分钟大概率换 =====
 let signatureTimer = null;
