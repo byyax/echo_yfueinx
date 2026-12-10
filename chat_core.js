@@ -2535,6 +2535,8 @@ function scheduleAutoCycle() {
 
 function sendAutoMessage(isLast) {
   if (window.__autoMsgSending) return;
+  // 他离线时绝不走在线自动消息；离线回复由原来的 sendOfflineAutoReply 负责。
+  if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线') return;
   // 离线归来的门槛期内不要插在线自动消息，避免打乱原来的补写顺序。
   if (window.__offlineReturnGate) return;
   window.__autoMsgSending = true;

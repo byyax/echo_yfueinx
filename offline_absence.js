@@ -130,16 +130,6 @@ function absenceBuildEvents(lastAt, now) {
 
   schedule.sort((a, b) => a.time - b.time);
   life.sort((a, b) => a.time - b.time);
-  // 已经睡了就别在同一天凌晨又起床换水：睡下之后、早上六点前不再排生活片段。
-  let sleptAt = 0;
-  const plausibleLife = life.filter(ev => {
-    const hour = new Date(ev.time).getHours();
-    const isSleep = /睡了/.test(ev.title);
-    const nightish = hour >= 21 || hour < 6;
-    if (sleptAt && ev.time > sleptAt && nightish && !isSleep) return false;
-    if (isSleep) sleptAt = ev.time;
-    return true;
-  });
   const seen = new Set();
   const unique = list => list.filter(ev => {
     const key = String(ev.title || '').trim();
@@ -148,7 +138,7 @@ function absenceBuildEvents(lastAt, now) {
     return true;
   });
   const uniqueSchedule = unique(schedule);
-  const uniqueLife = unique(plausibleLife);
+  const uniqueLife = unique(life);
   return {
     startAt: start,
     endAt: end,
