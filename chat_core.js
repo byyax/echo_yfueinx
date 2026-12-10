@@ -2535,24 +2535,29 @@ function scheduleAutoCycle() {
 
 function sendAutoMessage(isLast) {
   if (window.__autoMsgSending) return;
+  // 离线归来的门槛期内不要插在线自动消息，避免打乱原来的补写顺序。
+  if (window.__offlineReturnGate) return;
   window.__autoMsgSending = true;
   const canType = !document.hidden &&
     (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) &&
     !document.getElementById('typingIndicator');
   const doSend = () => {
-    let ok = false;
-    if (typeof sendRandomTextCardReply === 'function') {
-      ok = sendRandomTextCardReply({ quoteChance: 0.05, autoReply: true });
-    }
-    if (!ok) {
-      const pool = (typeof offlineReplyLines !== 'undefined' && offlineReplyLines.length)
-        ? offlineReplyLines : ['在忙什么？'];
-      sendMessage(pool[Math.floor(Math.random() * pool.length)], 'text', false);
-    }
-    window.__autoMsgSending = false;
-    if (isLast) {
-      clearAutoCycle();
-      scheduleAutoCycle();
+    try {
+      let ok = false;
+      if (typeof sendRandomTextCardReply === 'function') {
+        ok = sendRandomTextCardReply({ quoteChance: 0.05 });
+      }
+      if (!ok) {
+        const pool = (typeof offlineReplyLines !== 'undefined' && offlineReplyLines.length)
+          ? offlineReplyLines : ['在忙什么？'];
+        sendMessage(pool[Math.floor(Math.random() * pool.length)], 'text', false);
+      }
+    } finally {
+      window.__autoMsgSending = false;
+      if (isLast) {
+        clearAutoCycle();
+        scheduleAutoCycle();
+      }
     }
   };
   if (canType) {
