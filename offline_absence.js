@@ -451,6 +451,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     try { localStorage.setItem(ABSENCE_LAST_KEY, String(Date.now())); } catch (e) {}
     try { localStorage.setItem(ABSENCE_HIDDEN_KEY, String(Date.now())); } catch (e) {}
+    pcIdleAt = 0;
   } else {
     absenceSettleSession();
   }
@@ -460,3 +461,44 @@ setInterval(() => {
     try { localStorage.setItem(ABSENCE_LAST_KEY, String(Date.now())); } catch (e) {}
   }
 }, 5 * 60 * 1000);
+
+// ===== 电脑：页面一直开着但人不在，也算挂机 =====
+// 记录最后一次真实操作；超过 10 分钟没操作算挂机，回来时按挂机时长结算。
+let pcIdleAt = 0;
+let pcLastAction = Date.now();
+function pcMarkAction() {
+  const now = Date.now();
+  pcLastAction = now;
+  if (!pcIdleAt) return;
+  const idleFrom = pcIdleAt;
+  pcIdleAt = 0;
+  const gap = now - idleFrom;
+  if (!absenceIsPc() || gap < 60 * 60 * 1000) return;
+  if (window.__absenceSessionSettling) return;
+  window.__absenceSessionSettling = true;
+  try {
+    absenceFillCalendar(idleFrom, now);
+    absenceAutoBackfill(idleFrom, now, 14);
+    if (typeof chatSettings === 'undefined' || chatSettings.returnLog !== false) {
+      const data = absenceBuildEvents(idleFrom, now);
+      if (data.events.length) setTimeout(() => absenceSendReturnRecord(idleFrom, now, data), 900);
+    }
+    try { localStorage.setItem(ABSENCE_LAST_KEY, String(now)); } catch (e) {}
+    if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now;
+    if (typeof scheduleAutoCycle === 'function') scheduleAutoCycle();
+  } finally {
+    setTimeout(() => { window.__absenceSessionSettling = false; }, 1500);
+  }
+}
+if (absenceIsPc()) {
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(evt => {
+    document.addEventListener(evt, pcMarkAction, { passive: true });
+  });
+  setInterval(() => {
+    if (document.hidden || !absenceIsPc()) return;
+    pcLastAction = Math.max(pcLastAction, 0);
+    if (!pcIdleAt && Date.now() - pcLastAction > 10 * 60 * 1000) {
+      pcIdleAt = pcLastAction;
+    }
+  }, 30000);
+}

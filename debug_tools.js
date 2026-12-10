@@ -995,6 +995,27 @@
       .map(x => `${x.text}: ` + x.windows.map(w => `${w.from}-${w.to} 权重${w.weight}`).join(' / '))
       .join('\n') || '没有分时段条目';
   };
+  E.autoStatus = function () {
+    const info = {
+      autoReplyTime: (typeof chatSettings !== 'undefined') ? chatSettings.autoReplyTime : '?',
+      autoReplyCount: (typeof chatSettings !== 'undefined') ? chatSettings.autoReplyCount : '?',
+      maxCount: (typeof autoReplyMaxFor === 'function') ? autoReplyMaxFor(chatSettings.autoReplyTime) : '?',
+      documentHidden: document.hidden,
+      hisStatus: (typeof getOtherStatusMain === 'function') ? getOtherStatusMain() : '?',
+      lastVisit: null,
+      hiddenAt: null,
+      lastInteractionTime: null,
+      pendingReplies: (typeof pendingReplyCount !== 'undefined') ? pendingReplyCount : '?',
+      autoTimers: (typeof autoCycleTimers !== 'undefined') ? autoCycleTimers.length : '?',
+      isPc: (typeof absenceIsPc === 'function') ? absenceIsPc() : '?',
+      idleFrom: (typeof pcIdleAt !== 'undefined' && pcIdleAt) ? new Date(pcIdleAt).toLocaleString() : null
+    };
+    try { info.lastVisit = new Date(Number(localStorage.getItem('echo_last_visit_at')) || 0).toLocaleString(); } catch (e) {}
+    try { info.hiddenAt = new Date(Number(localStorage.getItem('echo_hidden_at')) || 0).toLocaleString(); } catch (e) {}
+    if (typeof lastInteractionTime !== 'undefined') info.lastInteractionTime = new Date(lastInteractionTime).toLocaleString();
+    return JSON.stringify(info, null, 2);
+  };
+
   E.musicList = function () {
     if (typeof MUSIC_PLAYLIST === 'undefined') return '歌单不可用';
     return MUSIC_PLAYLIST.map((s, i) => `${i + 1}. ${s.title} - ${s.artist || ''}`).join('\n');
