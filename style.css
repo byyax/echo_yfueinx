@@ -11752,4 +11752,7 @@ input[type="file"]::file-selector-button {
 [data-theme="dark"] .life-editor-places b { color: #d8c5b1; }
 [data-theme="dark"] .life-editor-preview { color: #f0e5d6; }
 
+/* 确认弹窗始终盖在其他弹窗（歌单、编辑器等）上面 */
+#confirmModal { z-index: 10099; }
+
 
