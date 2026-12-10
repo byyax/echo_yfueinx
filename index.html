@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261210i">
+    <link rel="stylesheet" href="style.css?v=20261210m">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -1492,27 +1492,29 @@
           </div>
           <div class="setting-group" data-settings-pane="chat">
             <div class="setting-row-col">
-              <label>回复延迟: <span id="delayText" class="highlight-text">0.5 分钟</span></label>
+              <label>签名切换间隔: <span id="sigTimeText" class="highlight-text">15 分钟</span></label>
+              <input type="range" id="setSigTimer" min="15" max="60" step="5">
+            </div>
+          </div>
+          <div class="setting-group" data-settings-pane="chat">
+            <div class="setting-row-col">
+              <label>每条回复的等待上限: <span id="delayText" class="highlight-text">0.5 分钟</span></label>
               <input type="range" id="setReplyDelay" min="0.1" max="5.0" step="0.1">
             </div>
             <div class="setting-row-col">
-              <label>主动回复条数: <span id="countText" class="highlight-text">1 条</span></label>
+              <label>对方主动回复条数: <span id="countText" class="highlight-text">1 条</span></label>
               <input type="range" id="setReplyCount" min="1" max="5" step="1">
             </div>
             <div class="setting-row-col">
-              <label>签名切换间隔(分钟): <span id="sigTimeText" class="highlight-text">15 分钟</span></label>
-              <input type="range" id="setSigTimer" min="15" max="60" step="5">
-            </div>
-            <div class="setting-row-col">
-              <label>自动回复间隔(分钟，0为关闭): <span id="autoReplyTimeText" class="highlight-text">0 分钟</span></label>
-              <input type="range" id="setAutoReplyTime" min="0" max="60" step="1">
-            </div>
-            <div class="setting-row-col">
-              <label>自动回复条数: <span id="autoReplyCountText" class="highlight-text">1 条</span></label>
+              <label>对方自动回复条数: <span id="autoReplyCountText" class="highlight-text">1 条</span></label>
               <input type="range" id="setAutoReplyCount" min="1" max="5" step="1">
             </div>
+            <div class="setting-row-col">
+              <label>对方自动回复间隔（0 关闭）: <span id="autoReplyTimeText" class="highlight-text">0 分钟</span></label>
+              <input type="range" id="setAutoReplyTime" min="0" max="60" step="1">
+            </div>
             <div class="setting-row">
-              <label>我不在时他的消息</label>
+              <label>我不在时对方的消息</label>
               <select id="setAbsenceMsg" class="custom-select" style="width:130px;">
                 <option value="off">关闭</option>
                 <option value="low">少</option>
@@ -2444,51 +2446,51 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261210i"></script>
-    <script src="decor_assets.js?v=20261210i"></script>
-    <script src="data.js?v=20261210i"></script>
-    <script src="life_library.js?v=20261210i"></script>
-    <script src="version.js?v=20261210i"></script>
-    <script src="favorites.js?v=20261210i"></script>
-    <script src="memory_box.js?v=20261210i"></script>
-    <script src="letters.js?v=20261210i"></script>
-    <script src="interact_result_replies.js?v=20261210i"></script>
+    <script src="solar_time.js?v=20261210m"></script>
+    <script src="decor_assets.js?v=20261210m"></script>
+    <script src="data.js?v=20261210m"></script>
+    <script src="life_library.js?v=20261210m"></script>
+    <script src="version.js?v=20261210m"></script>
+    <script src="favorites.js?v=20261210m"></script>
+    <script src="memory_box.js?v=20261210m"></script>
+    <script src="letters.js?v=20261210m"></script>
+    <script src="interact_result_replies.js?v=20261210m"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261210i"></script>
-    <script src="chat_core.js?v=20261210i"></script>
-    <script src="game_result_replies.js?v=20261210i"></script>
-    <script src="chat_games.js?v=20261210i"></script>
+    <script src="chat_images.js?v=20261210m"></script>
+    <script src="chat_core.js?v=20261210m"></script>
+    <script src="game_result_replies.js?v=20261210m"></script>
+    <script src="chat_games.js?v=20261210m"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261210i"></script>
-    <script src="choice_pool.js?v=20261210i"></script>
-    <script src="chat_choice_proactive.js?v=20261210i"></script>
-    <script src="chat_call.js?v=20261210i"></script>
+    <script src="chat_choice.js?v=20261210m"></script>
+    <script src="choice_pool.js?v=20261210m"></script>
+    <script src="chat_choice_proactive.js?v=20261210m"></script>
+    <script src="chat_call.js?v=20261210m"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261210i"></script>
-    <script src="manage_settings.js?v=20261210i"></script>
-    <script src="manage_history.js?v=20261210i"></script>
-    <script src="manage_data.js?v=20261210i"></script>
-    <script src="music_lyrics.js?v=20261210i"></script>
-    <script src="share_songs.js?v=20261210i"></script>
-    <script src="chat_music.js?v=20261210i"></script>
+    <script src="manage_cards.js?v=20261210m"></script>
+    <script src="manage_settings.js?v=20261210m"></script>
+    <script src="manage_history.js?v=20261210m"></script>
+    <script src="manage_data.js?v=20261210m"></script>
+    <script src="music_lyrics.js?v=20261210m"></script>
+    <script src="share_songs.js?v=20261210m"></script>
+    <script src="chat_music.js?v=20261210m"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261210i"></script>
-    <script src="chat_mood.js?v=20261210i"></script>
-    <script src="calendar.js?v=20261210i"></script>
-    <script src="memory_store.js?v=20261210i"></script>
-    <script src="memory_editor.js?v=20261210i"></script>
-    <script src="photo_editor.js?v=20261210i"></script>
-    <script src="signal_check.js?v=20261210i"></script>
-    <script src="his_schedule.js?v=20261210i"></script>
-    <script src="schedule_lines.js?v=20261210i"></script>
-    <script src="shared_schedule.js?v=20261210i"></script>
-    <script src="schedule_reminders.js?v=20261210i"></script>
-    <script src="offline_absence.js?v=20261210i"></script>
-    <script src="wallet.js?v=20261210i"></script>
-    <script src="router.js?v=20261210i"></script>
-    <script src="debug_tools.js?v=20261210i"></script>
+    <script src="mood_pools.js?v=20261210m"></script>
+    <script src="chat_mood.js?v=20261210m"></script>
+    <script src="calendar.js?v=20261210m"></script>
+    <script src="memory_store.js?v=20261210m"></script>
+    <script src="memory_editor.js?v=20261210m"></script>
+    <script src="photo_editor.js?v=20261210m"></script>
+    <script src="signal_check.js?v=20261210m"></script>
+    <script src="his_schedule.js?v=20261210m"></script>
+    <script src="schedule_lines.js?v=20261210m"></script>
+    <script src="shared_schedule.js?v=20261210m"></script>
+    <script src="schedule_reminders.js?v=20261210m"></script>
+    <script src="offline_absence.js?v=20261210m"></script>
+    <script src="wallet.js?v=20261210m"></script>
+    <script src="router.js?v=20261210m"></script>
+    <script src="debug_tools.js?v=20261210m"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

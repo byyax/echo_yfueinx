@@ -3,6 +3,7 @@
 // 1. 补他错过的每日心情和日程；
 // 2. 按聊天设置里的「我不在时他的消息」补几条消息。
 const ABSENCE_LAST_KEY = 'echo_last_visit_at';
+const ABSENCE_HIDDEN_KEY = 'echo_hidden_at';
 
 function absenceDateKey(d) {
   const p = n => String(n).padStart(2, '0');
@@ -333,11 +334,49 @@ function absencePreviewOpen(hours, resetSchedules, startHour) {
   return data;
 }
 
+// 同一次打开里息屏/切后台后回来：按隐藏时长结算。
+// 超过 1 小时按正式离线补消息和归来记录；不足 1 小时只补一轮自动回复。
+function absenceSettleSession() {
+  let hiddenAt = 0;
+  try { hiddenAt = parseInt(localStorage.getItem(ABSENCE_HIDDEN_KEY) || '0', 10) || 0; } catch (e) {}
+  try { localStorage.removeItem(ABSENCE_HIDDEN_KEY); } catch (e) {}
+  if (!hiddenAt) return;
+  const now = Date.now();
+  const gap = now - hiddenAt;
+  if (gap < 60 * 1000) return;
+  if (gap >= 60 * 60 * 1000) {
+    if (window.__absenceSessionSettling) return;
+    window.__absenceSessionSettling = true;
+    try {
+      absenceFillCalendar(hiddenAt, now);
+      const count = absenceMessageCount(gap);
+      if (count) absenceSendMessages(count, hiddenAt, now);
+      if (typeof chatSettings === 'undefined' || chatSettings.returnLog !== false) {
+        const data = absenceBuildEvents(hiddenAt, now);
+        if (data.events.length) {
+          setTimeout(() => absenceSendReturnRecord(hiddenAt, now, data), 900);
+        }
+      }
+      try { localStorage.setItem(ABSENCE_LAST_KEY, String(now)); } catch (e) {}
+      if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now;
+    } finally {
+      setTimeout(() => { window.__absenceSessionSettling = false; }, 1500);
+    }
+    return;
+  }
+  // 10 分钟～1 小时：只补一轮自动回复，交给现有的自动回复计时器处理。
+  const interval = (typeof chatSettings !== 'undefined' ? Number(chatSettings.autoReplyTime) : 0) || 0;
+  if (interval > 0 && gap >= Math.max(10 * 60000, interval * 60000)) {
+    if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now - interval * 60000 - 1000;
+  }
+}
+
 function absenceRunOnReturn() {
   let lastAt = 0;
   try { lastAt = parseInt(localStorage.getItem(ABSENCE_LAST_KEY) || '0', 10) || 0; } catch (e) {}
   const now = Date.now();
   try { localStorage.setItem(ABSENCE_LAST_KEY, String(now)); } catch (e) {}
+  try { localStorage.removeItem(ABSENCE_HIDDEN_KEY); } catch (e) {}
   if (!lastAt) return;
   const gap = now - lastAt;
   if (gap < 60 * 60 * 1000) return;
@@ -352,6 +391,8 @@ function absenceRunOnReturn() {
   }
 }
 
+// 这次是重新打开页面：旧会话的隐藏时间交给 absenceRunOnReturn，别在同一次可见时重复结算。
+try { localStorage.removeItem(ABSENCE_HIDDEN_KEY); } catch (e) {}
 window.addEventListener('app-revealed', () => setTimeout(absenceRunOnReturn, 4200), { once: true });
 window.addEventListener('beforeunload', () => {
   try { localStorage.setItem(ABSENCE_LAST_KEY, String(Date.now())); } catch (e) {}
@@ -359,6 +400,9 @@ window.addEventListener('beforeunload', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     try { localStorage.setItem(ABSENCE_LAST_KEY, String(Date.now())); } catch (e) {}
+    try { localStorage.setItem(ABSENCE_HIDDEN_KEY, String(Date.now())); } catch (e) {}
+  } else {
+    absenceSettleSession();
   }
 });
 setInterval(() => {

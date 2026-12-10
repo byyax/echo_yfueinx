@@ -467,6 +467,7 @@ function updateAddModalHint() {
 
 function openAddModalForCurrentLib() {
   if (currentLib === 'life' && typeof openLifeEditor === 'function') { openLifeEditor(null); return; }
+  if (currentLib === 'image') { pickStickerImages(); return; }
   editingItemId = null; document.getElementById('editItemId').value = '';
   const titles = { text: '字卡', emoji: 'Emoji', image: '表情包', pat: '拍一拍', signature: '个性签名', location: '对方位置' };
   const amt = document.getElementById('addModalTitle');
@@ -493,30 +494,66 @@ function openAddModalForCurrentLib() {
   document.getElementById('addModal').classList.add('show');
 }
 
-// 非字卡库的导入：生活片段走 lifeLibImport，其余按 val 去重追加。
-function openLibraryImport() {
-  if (currentLib === 'image') {
-    const picker = document.createElement('input');
-    picker.type = 'file';
-    picker.accept = 'image/*';
-    picker.multiple = true;
-    picker.onchange = async () => {
-      const files = Array.from(picker.files || []);
-      if (!files.length) return;
+// 新建表情：直接多选图片，不再先弹窗。
+function pickStickerImages() {
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = 'image/*';
+  picker.multiple = true;
+  picker.onchange = async () => {
+    const files = Array.from(picker.files || []);
+    if (!files.length) return;
+    let added = 0;
+    for (let i = 0; i < files.length; i++) {
+      const base64 = await compressImage(files[i]);
+      if (!base64) continue;
+      contents.push({ id: 'c_img_' + Date.now() + '_' + i, type: 'image', val: base64, tagId: 'unclassified' });
+      added++;
+    }
+    saveAllData();
+    refreshCardsUI();
+    showToast(added ? `已添加 ${added} 张表情` : '没有可用的图片');
+  };
+  picker.click();
+}
+
+// 导入表情：读取别处导出的表情包 JSON，按图片内容去重追加。
+function importStickerJson() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = null;
+      try { data = JSON.parse(String(reader.result || '')); } catch (e) {}
+      if (!data) return showToast('导入失败：不是有效的 JSON');
+      const list = Array.isArray(data) ? data
+        : (Array.isArray(data.contents) ? data.contents : []);
+      const seen = new Set(contents.filter(c => c && c.type === 'image').map(c => String(c.val || '')));
       let added = 0;
-      for (let i = 0; i < files.length; i++) {
-        const base64 = await compressImage(files[i]);
-        if (!base64) continue;
-        contents.push({ id: 'c_img_' + Date.now() + '_' + i, type: 'image', val: base64, tagId: 'unclassified' });
+      list.forEach(item => {
+        const val = typeof item === 'string' ? item : String((item && (item.val || item.src || item.data)) || '');
+        if (!val || (!/^data:image\//i.test(val) && !/^https?:/i.test(val))) return;
+        if (seen.has(val)) return;
+        seen.add(val);
+        contents.push({ id: 'c_img_' + Date.now() + '_' + added, type: 'image', val: val, tagId: 'unclassified' });
         added++;
-      }
+      });
       saveAllData();
       refreshCardsUI();
-      showToast(added ? `已导入 ${added} 张表情` : '没有可用的图片');
+      showToast(added ? `已导入 ${added} 张表情` : '没有新增，表情都已存在');
     };
-    picker.click();
-    return;
-  }
+    reader.readAsText(file, 'utf-8');
+  };
+  input.click();
+}
+
+// 非字卡库的导入：生活片段走 lifeLibImport，其余按 val 去重追加。
+function openLibraryImport() {
+  if (currentLib === 'image') { importStickerJson(); return; }
   const input = document.createElement('input');
   input.type = 'file';
   input.accept = '.json,.txt,application/json,text/plain';
