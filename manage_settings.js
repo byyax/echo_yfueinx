@@ -30,7 +30,9 @@ function syncAutoReplyLimits() {
   if (count > max) count = max;
   if (count < 1) count = 1;
   countEl.value = String(count);
+  chatSettings.autoReplyTime = interval;
   chatSettings.autoReplyCount = count;
+  if (typeof scheduleAutoCycle === 'function') scheduleAutoCycle();
   if (timeText) timeText.textContent = interval + ' 分钟';
   if (countText) countText.textContent = interval > 0 ? `${count} 条（该间隔最多 ${max} 条）` : `${count} 条`;
 }

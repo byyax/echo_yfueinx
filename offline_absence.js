@@ -421,6 +421,44 @@ function absenceSettleSession() {
   }
 }
 
+// 陪睡结束后按挂机/离线结算：复用现有补写，不改原来的完全退出逻辑。
+function absenceSettleSleep(from, to) {
+  const start = Number(from) || 0;
+  const now = Number(to) || Date.now();
+  if (!start || now - start < 10 * 60 * 1000) return false;
+  if (window.__absenceSessionSettling) return false;
+  window.__absenceSessionSettling = true;
+  try {
+    const gap = now - start;
+    absenceFillCalendar(start, now);
+    if (absenceIsPc()) {
+      const longAway = gap >= 60 * 60 * 1000;
+      absenceAutoBackfill(start, now, longAway ? 14 : 0);
+      if (longAway && (typeof chatSettings === 'undefined' || chatSettings.returnLog !== false)) {
+        const data = absenceBuildEvents(start, now);
+        if (data.events.length) setTimeout(() => absenceSendReturnRecord(start, now, data), 900);
+      }
+    } else if (gap >= 60 * 60 * 1000) {
+      const count = absenceMessageCount(gap);
+      if (count) absenceSendMessages(count, start, now);
+      if (typeof chatSettings === 'undefined' || chatSettings.returnLog !== false) {
+        const data = absenceBuildEvents(start, now);
+        if (data.events.length) setTimeout(() => absenceSendReturnRecord(start, now, data), 900);
+      }
+    } else if (typeof autoReplyCatchUpRound === 'function') {
+      autoReplyCatchUpRound();
+    }
+    try { localStorage.setItem(ABSENCE_LAST_KEY, String(now)); } catch (e) {}
+    try { localStorage.removeItem(ABSENCE_HIDDEN_KEY); } catch (e) {}
+    if (typeof lastInteractionTime !== 'undefined') lastInteractionTime = now;
+    if (typeof scheduleAutoCycle === 'function') scheduleAutoCycle();
+  } finally {
+    setTimeout(() => { window.__absenceSessionSettling = false; }, 1500);
+  }
+  return true;
+}
+window.absenceSettleSleep = absenceSettleSleep;
+
 function absenceRunOnReturn() {
   let lastAt = 0;
   try { lastAt = parseInt(localStorage.getItem(ABSENCE_LAST_KEY) || '0', 10) || 0; } catch (e) {}
@@ -451,13 +489,14 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     try { localStorage.setItem(ABSENCE_LAST_KEY, String(Date.now())); } catch (e) {}
     try { localStorage.setItem(ABSENCE_HIDDEN_KEY, String(Date.now())); } catch (e) {}
+    window.__sleepPendingFrom = 0;
     pcIdleAt = 0;
   } else {
     absenceSettleSession();
   }
 });
 setInterval(() => {
-  if (!document.hidden) {
+  if (!document.hidden && !window.__companionSleeping && !window.__sleepPendingFrom) {
     try { localStorage.setItem(ABSENCE_LAST_KEY, String(Date.now())); } catch (e) {}
   }
 }, 5 * 60 * 1000);
@@ -469,6 +508,7 @@ let pcLastAction = Date.now();
 function pcMarkAction() {
   const now = Date.now();
   pcLastAction = now;
+  if (window.__sleepPendingFrom || window.__companionSleeping) { pcIdleAt = 0; return; }
   if (!pcIdleAt) return;
   const idleFrom = pcIdleAt;
   pcIdleAt = 0;
@@ -496,6 +536,7 @@ if (absenceIsPc()) {
   });
   setInterval(() => {
     if (document.hidden || !absenceIsPc()) return;
+    if (window.__sleepPendingFrom || window.__companionSleeping) return;
     pcLastAction = Math.max(pcLastAction, 0);
     if (!pcIdleAt && Date.now() - pcLastAction > 10 * 60 * 1000) {
       pcIdleAt = pcLastAction;

@@ -299,6 +299,11 @@ function refreshCardsUI() {
     if (currentLib === 'life' && tagBarEl && typeof LIFE_KINDS !== 'undefined') {
       const chips = [['all', '全部']].concat(Object.keys(LIFE_KINDS).map(k => [k, LIFE_KINDS[k]]));
       tagBarEl.innerHTML = '';
+      const filterBtn = document.createElement('div');
+      filterBtn.className = 'tag-item life-filter-btn' + (lifeFilterPacks.length ? ' active' : '');
+      filterBtn.textContent = '⚲ 筛选' + (lifeFilterPacks.length ? ' · ' + lifeFilterPacks.length : '');
+      filterBtn.onclick = () => { if (typeof openLifeFilter === 'function') openLifeFilter(); };
+      tagBarEl.appendChild(filterBtn);
       chips.forEach(pair => {
         const el = document.createElement('div');
         el.className = 'tag-item' + (currentLifeKind === pair[0] ? ' active' : '');
@@ -340,6 +345,7 @@ function refreshCardsUI() {
     else if (currentLib === 'signature') filtered = [...signatureLibrary];
     else if (currentLib === 'life') {
       filtered = currentLifeKind === 'all' ? [...lifeLibrary] : lifeLibrary.filter(x => x.kind === currentLifeKind);
+      if (typeof lifeEntryMatchesFilter === 'function') filtered = filtered.filter(lifeEntryMatchesFilter);
     }
     else {
       filtered = contents.filter(item => item.type === currentLib);
@@ -416,6 +422,14 @@ function refreshCardsUI() {
             ? ((typeof LIFE_KINDS !== 'undefined' && LIFE_KINDS[item.kind]) || '生活')
             : ({ emoji: 'Emoji', pat: '拍一拍', signature: '签名', location: '位置' }[currentLib] || '');
           row.appendChild(badge);
+          if (currentLib === 'life' && Array.isArray(item.packs) && item.packs.length) {
+            const off = item.packs.some(id => { const p = lifePackById(id); return !p || !p.enabled; });
+            const packBadge = document.createElement('span');
+            packBadge.className = 'card-kind-badge life-pack-badge' + (off ? ' off' : '');
+            packBadge.textContent = item.packs.map(id => lifePackName(id) || id).join('+');
+            row.appendChild(packBadge);
+            if (off) row.classList.add('life-pack-off');
+          }
         }
         const text = document.createElement('div'); text.className = 'text';
         if (currentLib === 'life') {

@@ -1101,6 +1101,7 @@ function memoryInlineToolbarHtml(page) {
   </div>` : '';
   const textTools = (photo || imageSticker) ? '' : `<div class="memory-inline-row">
       <span>字体</span><select data-inline-font>${fontOptions(bodyFont)}</select>
+      <span class="memory-inline-hint">${memoryInlineActiveText ? '改当前文字格' : '改整页默认'}</span>
       <span>字号</span>
       <select data-inline-size title="字号">
         <option value="">字号</option>

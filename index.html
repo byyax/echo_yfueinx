@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261212a">
+    <link rel="stylesheet" href="style.css?v=20261212a7">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -179,6 +179,7 @@
         <div class="music-bar" id="musicBar">
           <button class="music-handle" id="musicHandle" type="button" title="收起播放器" aria-label="收起播放器" aria-expanded="true"></button>
           <div class="music-load-track" id="musicLoadTrack"><i id="musicLoadFill"></i></div>
+          <div class="music-progress-track" id="musicProgressTrack"><i id="musicProgressFill"></i><span class="music-seek-tip" id="musicSeekTip">00:00 / 00:00</span></div>
           <span class="music-load-label" id="musicLoadLabel">加载中</span>
           <div class="music-bar-inner">
             <div class="music-wave" id="musicWave"><span></span><span></span><span></span><span></span></div>
@@ -257,10 +258,11 @@
             <div class="tool-page">
               <div class="tool-grid">
                 <div class="tool-item" id="toolChoice"><div class="tool-icon">☑️</div><span>选择</span></div>
-                <div class="tool-item" id="toolGame"><div class="tool-icon">🎲</div><span>小游戏</span></div>
+                <div class="tool-item" id="toolCompanion"><div class="tool-icon">🌙</div><span>陪着我</span></div>
                 <div class="tool-item" id="toolMusic"><div class="tool-icon">🎵</div><span>音乐</span></div>
                 <div class="tool-item" id="toolSignal"><div class="tool-icon">📡</div><span>信号检测</span></div>
                 <div class="tool-item" id="toolVoice" style="display:none;"><div class="tool-icon">🎙️</div><span>录音</span></div>
+                <div class="tool-item" id="toolGame"><div class="tool-icon">🎲</div><span>小游戏</span></div>
               </div>
             </div>
           </div>
@@ -2446,51 +2448,52 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261212a"></script>
-    <script src="decor_assets.js?v=20261212a"></script>
-    <script src="data.js?v=20261212a"></script>
-    <script src="life_library.js?v=20261212a"></script>
-    <script src="version.js?v=20261212a"></script>
-    <script src="favorites.js?v=20261212a"></script>
-    <script src="memory_box.js?v=20261212a"></script>
-    <script src="letters.js?v=20261212a"></script>
-    <script src="interact_result_replies.js?v=20261212a"></script>
+    <script src="solar_time.js?v=20261212a7"></script>
+    <script src="decor_assets.js?v=20261212a7"></script>
+    <script src="data.js?v=20261212a7"></script>
+    <script src="life_library.js?v=20261212a7"></script>
+    <script src="version.js?v=20261212a7"></script>
+    <script src="favorites.js?v=20261212a7"></script>
+    <script src="memory_box.js?v=20261212a7"></script>
+    <script src="letters.js?v=20261212a7"></script>
+    <script src="interact_result_replies.js?v=20261212a7"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261212a"></script>
-    <script src="chat_core.js?v=20261212a"></script>
-    <script src="game_result_replies.js?v=20261212a"></script>
-    <script src="chat_games.js?v=20261212a"></script>
+    <script src="chat_images.js?v=20261212a7"></script>
+    <script src="chat_core.js?v=20261212a7"></script>
+    <script src="game_result_replies.js?v=20261212a7"></script>
+    <script src="chat_games.js?v=20261212a7"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261212a"></script>
-    <script src="choice_pool.js?v=20261212a"></script>
-    <script src="chat_choice_proactive.js?v=20261212a"></script>
-    <script src="chat_call.js?v=20261212a"></script>
+    <script src="chat_choice.js?v=20261212a7"></script>
+    <script src="choice_pool.js?v=20261212a7"></script>
+    <script src="chat_choice_proactive.js?v=20261212a7"></script>
+    <script src="chat_call.js?v=20261212a7"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261212a"></script>
-    <script src="manage_settings.js?v=20261212a"></script>
-    <script src="manage_history.js?v=20261212a"></script>
-    <script src="manage_data.js?v=20261212a"></script>
-    <script src="music_lyrics.js?v=20261212a"></script>
-    <script src="share_songs.js?v=20261212a"></script>
-    <script src="chat_music.js?v=20261212a"></script>
+    <script src="manage_cards.js?v=20261212a7"></script>
+    <script src="manage_settings.js?v=20261212a7"></script>
+    <script src="manage_history.js?v=20261212a7"></script>
+    <script src="manage_data.js?v=20261212a7"></script>
+    <script src="music_lyrics.js?v=20261212a7"></script>
+    <script src="share_songs.js?v=20261212a7"></script>
+    <script src="chat_music.js?v=20261212a7"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261212a"></script>
-    <script src="chat_mood.js?v=20261212a"></script>
-    <script src="calendar.js?v=20261212a"></script>
-    <script src="memory_store.js?v=20261212a"></script>
-    <script src="memory_editor.js?v=20261212a"></script>
-    <script src="photo_editor.js?v=20261212a"></script>
-    <script src="signal_check.js?v=20261212a"></script>
-    <script src="his_schedule.js?v=20261212a"></script>
-    <script src="schedule_lines.js?v=20261212a"></script>
-    <script src="shared_schedule.js?v=20261212a"></script>
-    <script src="schedule_reminders.js?v=20261212a"></script>
-    <script src="offline_absence.js?v=20261212a"></script>
-    <script src="wallet.js?v=20261212a"></script>
-    <script src="router.js?v=20261212a"></script>
-    <script src="debug_tools.js?v=20261212a"></script>
+    <script src="mood_pools.js?v=20261212a7"></script>
+    <script src="chat_mood.js?v=20261212a7"></script>
+    <script src="calendar.js?v=20261212a7"></script>
+    <script src="memory_store.js?v=20261212a7"></script>
+    <script src="memory_editor.js?v=20261212a7"></script>
+    <script src="photo_editor.js?v=20261212a7"></script>
+    <script src="signal_check.js?v=20261212a7"></script>
+    <script src="his_schedule.js?v=20261212a7"></script>
+    <script src="schedule_lines.js?v=20261212a7"></script>
+    <script src="shared_schedule.js?v=20261212a7"></script>
+    <script src="schedule_reminders.js?v=20261212a7"></script>
+    <script src="offline_absence.js?v=20261212a7"></script>
+    <script src="wallet.js?v=20261212a7"></script>
+    <script src="router.js?v=20261212a7"></script>
+    <script src="companion.js?v=20261212a8"></script>
+    <script src="debug_tools.js?v=20261212a7"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

@@ -24,9 +24,11 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: "Don't Go Back Tonight", artist: 'TizzyT', src: 'music/stream/track12_tizzyt.mp3?v=20261128j', fallbackSrc: "music/TizzyT - Don't Go Back Tonight.mp3", lrc: "music/TizzyT - Don't Go Back Tonight.lrc" },
 
   // —— 白噪音（96kbps 压缩版，原始文件作兜底）——
-  { kind: 'song', title: '白噪音_雨声', artist: '白噪音', src: 'music/stream/white_noise_rain.mp3?v=20261128j', fallbackSrc: 'music/white_noise_rain.mp3?v=20261124' },
-  { kind: 'song', title: '白噪音_壁炉', artist: '白噪音', src: 'music/stream/white_noise_fireplace.mp3?v=20261128j', fallbackSrc: 'music/white_noise_fireplace.mp3?v=20261124' },
-  { kind: 'song', title: '白噪音_沸腾', artist: '白噪音', src: 'music/stream/white_noise_boiling.mp3?v=20261128j', fallbackSrc: 'music/white_noise_boiling.mp3?v=20261124' }
+  { kind: 'song', title: '夏雨打叶', artist: '白噪音', src: 'music/stream/white_noise_rain.mp3?v=20261212j', fallbackSrc: 'music/white_noise_rain.mp3?v=20261212j' },
+  { kind: 'song', title: '炉焰温声', artist: '白噪音', src: 'music/stream/white_noise_fireplace.mp3?v=20261212j', fallbackSrc: 'music/white_noise_fireplace.mp3?v=20261212j' },
+  { kind: 'song', title: '汤涌清音', artist: '白噪音', src: 'music/stream/white_noise_boiling.mp3?v=20261212j', fallbackSrc: 'music/white_noise_boiling.mp3?v=20261212j' },
+  { kind: 'song', title: '雪夜壁炉', artist: '白噪音', src: 'music/stream/white_noise_snowfire.mp3?v=20261212p', fallbackSrc: 'music/white_noise_snowfire.mp3?v=20261212p' },
+  { kind: 'song', title: '极地冰流', artist: '白噪音', src: 'music/stream/white_noise_iceflow.mp3?v=20261212p', fallbackSrc: 'music/white_noise_iceflow.mp3?v=20261212p' }
 ];
 
 // 运行时歌单：内置在前，本地导入追加在后
@@ -139,6 +141,9 @@ function applyMusicOrder() {
 const musicBar = document.getElementById('musicBar');
 const musicHandle = document.getElementById('musicHandle');
 const musicTitleEl = document.getElementById('musicTitle');
+const musicProgressTrack = document.getElementById('musicProgressTrack');
+const musicProgressFill = document.getElementById('musicProgressFill');
+const musicSeekTip = document.getElementById('musicSeekTip');
 const musicArtistEl = document.getElementById('musicArtist');
 const musicPlayBtn = document.getElementById('musicPlayBtn');
 const musicPrevBtn = document.getElementById('musicPrevBtn');
@@ -223,6 +228,78 @@ function lyricBadge(song) {
   return lines.some(l => l.tr) ? ' · 双语' : ' · 有词';
 }
 
+function setupMusicMarquee(el, text, active) {
+  if (!el) return;
+  if (el.dataset.marqueeText === text && el.classList.contains('marquee')) return;
+  el.dataset.marqueeText = text;
+  el.classList.remove('marquee');
+  el.textContent = text;
+  if (!active) return;
+  requestAnimationFrame(() => {
+    const tooLong = el.scrollWidth > el.clientWidth + 4 || text.length > 12;
+    if (!tooLong) return;
+    el.classList.add('marquee');
+    el.innerHTML = `<span class="marquee-track"><span>${escapeHtml(text)}</span><span aria-hidden="true">${escapeHtml(text)}</span></span>`;
+  });
+}
+
+function updateMusicProgress() {
+  if (!musicProgressFill) return;
+  const d = musicAudio.duration;
+  const pct = (d && isFinite(d)) ? Math.max(0, Math.min(100, (musicAudio.currentTime / d) * 100)) : 0;
+  musicProgressFill.style.width = pct + '%';
+}
+
+function musicTimeLabel(sec) {
+  if (!sec || !isFinite(sec)) return '00:00';
+  const s = Math.max(0, Math.floor(sec));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function showMusicSeekTip(ratio) {
+  if (!musicSeekTip) return;
+  const d = musicAudio.duration;
+  if (!d || !isFinite(d)) return;
+  musicSeekTip.textContent = `${musicTimeLabel(d * ratio)} / ${musicTimeLabel(d)}`;
+  musicSeekTip.style.left = Math.max(6, Math.min(94, ratio * 100)) + '%';
+  musicSeekTip.classList.add('show');
+}
+
+function musicSeekFromEvent(e) {
+  if (!musicProgressTrack) return;
+  const rect = musicProgressTrack.getBoundingClientRect();
+  if (!rect.width) return;
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const d = musicAudio.duration;
+  if (d && isFinite(d)) {
+    musicAudio.currentTime = d * ratio;
+    updateMusicProgress();
+    showMusicSeekTip(ratio);
+  }
+}
+
+if (musicProgressTrack) {
+  let seeking = false;
+  const startSeek = e => {
+    seeking = true;
+    try { musicProgressTrack.setPointerCapture(e.pointerId); } catch (err) {}
+    musicSeekFromEvent(e);
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  musicProgressTrack.addEventListener('pointerdown', startSeek);
+  musicProgressTrack.addEventListener('pointermove', e => { if (seeking) musicSeekFromEvent(e); });
+  const endSeek = () => {
+    seeking = false;
+    if (musicSeekTip) setTimeout(() => musicSeekTip.classList.remove('show'), 320);
+  };
+  musicProgressTrack.addEventListener('pointerup', endSeek);
+  musicProgressTrack.addEventListener('pointercancel', endSeek);
+}
+musicAudio.addEventListener('timeupdate', updateMusicProgress);
+musicAudio.addEventListener('durationchange', updateMusicProgress);
+musicAudio.addEventListener('loadedmetadata', updateMusicProgress);
+
 function updateMusicBarUI() {
   const song = currentSong();
   if (!song) {
@@ -232,7 +309,7 @@ function updateMusicBarUI() {
     if (musicBar) musicBar.classList.remove('playing');
     return;
   }
-  if (musicTitleEl) musicTitleEl.textContent = song.title;
+  if (musicTitleEl) setupMusicMarquee(musicTitleEl, song.title, true);
   if (musicArtistEl) {
     const tag = (song.kind === 'song' && !song.src) ? '暂无音频'
       : (song.trackId ? '本地导入' : (song.src ? '本地文件' : (song.kind === 'book' ? '听书' : '歌单')));
@@ -263,6 +340,7 @@ function updateMusicBarUI() {
     const pos = musicLoadProgress >= 0 ? Math.max(6, Math.min(94, musicLoadProgress)) : 50;
     loadLabel.style.left = pos + '%';
   }
+  updateMusicProgress();
 }
 
 // ===== 歌词 =====
@@ -1267,6 +1345,7 @@ function renderMusicList() {
     }
     item.onclick = () => { musicIndex = i; musicPlay(); renderMusicList(); };
     box.appendChild(item);
+    if (i === musicIndex && musicPlaying) setupMusicMarquee(item.querySelector('.mi-title'), s.title, true);
   });
 }
 function openMusicList() {

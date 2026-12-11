@@ -43,12 +43,20 @@ function moodDailySaveSoon() {
   moodDailySaveTimer = setTimeout(moodDailyFlush, 1500);
 }
 
-function moodDailyCount(tier) {
+// 记录这次情绪变化大概是被什么触发的，只在计数里多存一个来源。
+let moodSourceHint = 'chat';
+function moodSetSource(source) { moodSourceHint = source || 'chat'; }
+
+function moodDailyCount(tier, source) {
   if (!tier || typeof MOOD_POOLS === 'undefined' || !MOOD_POOLS[tier]) return;
   const key = moodDayKey(new Date());
   const data = moodDailyStore();
   const day = data[key] || (data[key] = {});
   day[tier] = (day[tier] || 0) + 1;
+  const src = source || moodSourceHint || 'chat';
+  if (!day._src || typeof day._src !== 'object') day._src = {};
+  if (!day._src[tier] || typeof day._src[tier] !== 'object') day._src[tier] = {};
+  day._src[tier][src] = (day._src[tier][src] || 0) + 1;
   moodDailySaveSoon();
 }
 
@@ -227,6 +235,7 @@ const MOOD_INTIMATE_WORDS = ['亲密', '亲亲', '亲吻', '拥抱', '抱抱', '
 // 他随机抽到字卡时调用：看这张卡的标签和内容
 function boostMoodFromCard(card) {
   if (!card) return;
+  moodSetSource('card');
   let tagName = '';
   if (card.tagId && typeof tags !== 'undefined') {
     const t = tags.find(x => x && x.id === card.tagId);
@@ -237,14 +246,15 @@ function boostMoodFromCard(card) {
     boostMood('jealous', 4, 5 * 60000);
   }
   if (MOOD_INTIMATE_WORDS.some(w => text.indexOf(w) >= 0)) {
-    boostMood('intimate', 5, 5 * 60000);
-    boostMood('excited', 1.8, 5 * 60000);
+    boostMood('intimate', 3, 3 * 60000);
+    boostMood('excited', 1.5, 3 * 60000);
   }
 }
 
 // 点开他推荐的歌播放：正向情绪短暂升高。
 function moodAfterRecommendPlay() {
   if (chatSettings.moodEnabled === false) return;
+  moodSetSource('music');
   if (Math.random() < 0.8) {
     boostMood('happy', 2.3, 4 * 60000);
     boostMood('intimate', 1.5, 4 * 60000);
@@ -256,6 +266,7 @@ function moodAfterRecommendPlay() {
 function boostMoodFromLocation(text) {
   const t = String(text || '');
   if (!t) return;
+  moodSetSource('location');
   if (/在你身边|来找你|飞奔|马上到|楼下|门口|接你/.test(t)) {
     boostMood('intimate', 2.4, 3 * 60000);
     boostMood('happy', 1.5, 3 * 60000);
@@ -365,6 +376,72 @@ function periodMoodActiveToday() {
   }
 }
 
+// 低频脆弱：一天最多一次，强度随时长慢慢退；不会一下子恢复正常。
+const MOOD_LOW_KEY = 'echo_mood_low_state';
+let moodLowCache = null;
+
+function moodLowState() {
+  if (moodLowCache) return moodLowCache;
+  try {
+    const raw = JSON.parse(localStorage.getItem(MOOD_LOW_KEY));
+    if (raw && typeof raw === 'object') moodLowCache = raw;
+  } catch (e) {}
+  if (!moodLowCache) moodLowCache = {};
+  return moodLowCache;
+}
+
+function moodLowSave() {
+  try { localStorage.setItem(MOOD_LOW_KEY, JSON.stringify(moodLowCache || {})); } catch (e) {}
+}
+
+// 返回 0～1 的脆弱强度；0 表示今天正常。
+function moodLowFactor() {
+  const st = moodLowState();
+  const today = moodDayKey();
+  const now = Date.now();
+  if (st.date !== today) {
+    st.date = today;
+    st.start = 0;
+    st.strength = 0;
+    st.rolled = false;
+    st.lastRoll = 0;
+    moodLowSave();
+  }
+  if (!st.rolled) {
+    st.rolled = true;
+    let chance = 0.03;
+    const hour = new Date().getHours();
+    if (hour >= 0 && hour < 3) chance += 0.05;
+    try {
+      const key = (typeof calendarTodayKey === 'function') ? calendarTodayKey() : '';
+      const w = key && calendarData[key] && calendarData[key].weather;
+      if (w && /雨|阴/.test(String(w.label || ''))) chance += 0.03;
+    } catch (e) {}
+    if (Math.random() < chance) {
+      st.start = now;
+      st.strength = (hour >= 0 && hour < 3) ? 0.7 : 1;
+      st.lastRoll = now;
+      moodLowSave();
+    }
+  }
+  if (!st.start) return 0;
+  const hours = (now - st.start) / 3600000;
+  // 前 3 小时不退；之后每小时有越来越高的概率恢复，最多持续 10 小时。
+  if (hours > 3 && now - (st.lastRoll || 0) > 3600000) {
+    st.lastRoll = now;
+    const p = Math.min(0.45, (hours - 2) * 0.06);
+    if (Math.random() < p || hours > 10) {
+      st.start = 0;
+      st.strength = 0;
+      moodLowSave();
+      return 0;
+    }
+    moodLowSave();
+  }
+  const decay = Math.max(0, 1 - hours / 10);
+  return Math.max(0, Math.min(1, (st.strength || 1) * decay));
+}
+
 function moodWeights() {
   const now = Date.now();
   const w = Object.assign({}, MOOD_BASE_WEIGHTS);
@@ -428,6 +505,17 @@ function moodWeights() {
   }
 
   applyMoodBoosts(w);
+  // 低频脆弱：有原因或偶尔没来由的低落，强度随时间退。
+  const low = moodLowFactor();
+  if (low > 0) {
+    w.vulnerable += 5 * low;
+    w.sleepy += 3 * low;
+    w.soft += 3 * low;
+    w.thoughtful += 2 * low;
+    w.lonely += 1.5 * low;
+    w.calm = Math.max(8, w.calm - 3 * low);
+    w.happy = Math.max(2, w.happy - 2 * low);
+  }
   // 平静永远不压过一切
   if (w.calm > 32) w.calm = 32;
   if (w.waiting < 2) w.waiting = 2;
@@ -798,6 +886,7 @@ function moodAfterNetworkRecover(count) {
 
 // 聊天不是每句都换心情：普通消息按概率轻刷，特殊互动掷中才加权
 function moodAfterMessage(isMe, type, content) {
+  moodSetSource('chat');
   const text = (content && content.val != null) ? String(content.val) : '';
 
   if (isMe) noteBadConnectionMessages();
@@ -862,6 +951,7 @@ function moodAfterInteractReject(content) {
 
 // 拆红包 / 接受互动 / 接受一起听
 function moodAfterOpen(type, content) {
+  moodSetSource(type === 'musicinvite' ? 'music' : (type === 'interact' || type === 'gameinvite' ? 'interact' : 'card'));
   if (type === 'musicinvite') {
     if (Math.random() < 0.7) { boostMood('intimate', 2, 4 * 60000); boostMood('happy', 1.6, 4 * 60000); }
     return;

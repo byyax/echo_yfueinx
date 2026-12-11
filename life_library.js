@@ -7,6 +7,36 @@ const LIFE_LIB_KEY = 'echo_life_library_v1';
 const LIFE_KINDS = { whole: '整句', action: '动作', place: '地点', detail: '细节' };
 const LIFE_KIND_ICONS = { whole: '🌙', action: '🏃', place: '📍', detail: '✧' };
 
+// 设定包：不勾任何包 = 通用，永远参与抽取。
+const LIFE_PACK_KEY = 'echo_life_packs_v1';
+const LIFE_BUILTIN_PACKS = [
+  { id: 'work', name: '工作', enabled: false },
+  { id: 'grad', name: '读研', enabled: false },
+  { id: 'abroad', name: '出国', enabled: false }
+];
+let lifePacks = (function () {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LIFE_PACK_KEY));
+    if (Array.isArray(raw) && raw.length) {
+      return LIFE_BUILTIN_PACKS.map(b => {
+        const hit = raw.find(x => x && x.id === b.id);
+        return hit ? Object.assign({}, b, { name: hit.name || b.name, enabled: !!hit.enabled }) : b;
+      });
+    }
+  } catch (e) {}
+  return LIFE_BUILTIN_PACKS.map(b => Object.assign({}, b));
+})();
+
+function lifePackSave() {
+  try { localStorage.setItem(LIFE_PACK_KEY, JSON.stringify(lifePacks)); } catch (e) {}
+}
+function lifePackById(id) { return lifePacks.find(p => p.id === id) || null; }
+function lifePackName(id) { const p = lifePackById(id); return p ? p.name : ''; }
+function lifeEntryActive(item) {
+  if (!item || !Array.isArray(item.packs) || !item.packs.length) return true;
+  return item.packs.some(id => { const p = lifePackById(id); return p && p.enabled; });
+}
+
 function lifeLibId(prefix) {
   return (prefix || 'l') + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 }
@@ -41,6 +71,7 @@ function lifeLibNormalize(list) {
       to: to,
       weight: weight,
       windows: windows,
+      packs: Array.isArray(item.packs) ? item.packs.filter(id => lifePackById(id)) : [],
       places: Array.isArray(item.places) ? item.places.filter(Boolean) : []
     });
   });
@@ -120,7 +151,67 @@ function lifeLibSeed() {
     ['🏥', '去了趟医院', '09:00', '17:00', 1],
     ['🌙', '半夜被电话叫醒处理了点事', '00:00', '05:00', 1],
     ['🌙', '失眠，起来坐了一会儿', '00:00', '05:00', 1],
-    ['🐱', '半夜被大运叫醒了', '02:00', '06:00', 1]
+    ['🐱', '半夜被大运叫醒了', '02:00', '06:00', 1],
+    ['🏫', '去学校待了半天', '09:00', '17:00', 2],
+    ['🔬', '在实验室忙到晚上', '10:00', '22:00', 2],
+    ['📄', '赶论文赶到很晚', '20:00', '02:00', 2],
+    ['🧑‍🏫', '和导师讨论了一会儿', '10:00', '17:00', 1],
+    ['🗣️', '开了个组会', '10:00', '16:00', 1],
+    ['✈️', '倒时差，白天有点困', '08:00', '18:00', 1],
+    ['🌍', '在国外出差', '09:00', '22:00', 1],
+    ['💻', '半夜爬起来开了个视频会', '00:00', '05:00', 1],
+    ['☕', '去楼下买了杯咖啡', '08:00', '11:00', 2],
+    ['🧹', '把家里简单收拾了一遍', '10:00', '17:00', 2],
+    ['🛋️', '去哥哥那儿坐了一会儿', '10:00', '22:00', 2],
+    ['🖼️', '陪朋友去看了个展', '10:00', '18:00', 1],
+    ['🗣️', '和很久没见的朋友聊了会儿', '14:00', '22:00', 1],
+    ['🍢', '被朋友叫出去吃了顿夜宵', '21:00', '01:00', 1],
+    ['🏃', '帮哥哥跑了一趟腿', '10:00', '18:00', 1],
+    ['☕', '和同事在楼下抽空喝了杯咖啡', '10:00', '17:00', 1],
+    ['📦', '给妈妈寄了点东西', '10:00', '18:00', 1],
+    ['🎉', '被朋友拉去凑了个局', '19:00', '23:00', 1],
+    ['🏠', '和邻居在楼下聊了几句', '17:00', '21:00', 1],
+    ['🎂', '去参加了朋友的生日', '18:00', '23:00', 1],
+    ['🗓️', '和团队一起开了个长会', '10:00', '17:00', 1],
+    ['🛁', '送大运去洗了个澡', '10:00', '18:00', 1],
+    ['🧾', '处理了一上午文件', '08:00', '12:00', 3],
+    ['📝', '改了一版方案又推翻', '09:00', '18:00', 2],
+    ['💻', '和同事开了个视频会', '09:00', '18:00', 2],
+    ['🏢', '去公司处理了点事', '09:00', '18:00', 3],
+    ['🤝', '出门见了个客户', '09:00', '17:00', 2],
+    ['💻', '在电脑前坐了一下午', '13:00', '18:00', 2],
+    ['✅', '把工作收了个尾', '17:00', '20:00', 2],
+    ['🧳', '出差回来', '20:00', '02:00', 1],
+    ['💻', '在家里开了个线上会', '09:00', '18:00', 2],
+    ['😷', '嗓子有点不舒服', '08:00', '23:00', 1],
+    ['🤧', '鼻子堵了一天', '08:00', '23:00', 1],
+    ['😌', '睡了一觉，感觉好点了', '10:00', '20:00', 1],
+    ['😮‍💨', '今天状态不太好，没怎么出门', '08:00', '22:00', 1],
+    ['🛋️', '在沙发上躺了一下午', '13:00', '18:00', 1],
+    ['🥤', '喝了很多热水', '08:00', '23:00', 1],
+    ['🩹', '贴了个退热贴', '08:00', '23:00', 1],
+    ['💧', '眼睛有点干，滴了眼药水', '08:00', '23:00', 1],
+    ['💪', '肩膀酸，拉伸了一会儿', '08:00', '23:00', 1],
+    ['🥱', '没睡好，一整天都没精神', '08:00', '22:00', 1],
+    ['🍲', '肠胃不舒服，吃得比较清淡', '08:00', '22:00', 1],
+    ['🩺', '去诊所看了下', '09:00', '17:00', 1],
+    ['📱', '睡不着，看了会儿手机', '00:00', '05:00', 1],
+    ['🌧️', '睡着睡着被外面的声音吵醒了', '00:00', '05:00', 1],
+    ['🍪', '半夜起来找吃的', '00:00', '05:00', 1],
+    ['📞', '临时被叫去处理了点事', '00:00', '05:00', 1],
+    ['🌃', '很晚才回家', '22:00', '02:00', 1],
+    ['🛏️', '简单洗漱了一下就躺下了', '22:00', '01:00', 2],
+    ['🌧️', '半夜发现下雨了，起来关了窗', '00:00', '05:00', 1],
+    ['📞', '被工作电话叫醒了', '00:00', '05:00', 1],
+    ['📱', '在手机上看了会儿视频', '10:00', '23:59', 2],
+    ['⚽', '看了会儿球赛回放', '20:00', '02:00', 1],
+    ['📱', '刷了会儿短视频', '12:00', '23:59', 2],
+    ['🎞️', '看了个纪录片', '20:00', '23:59', 1],
+    ['📼', '找了部老电影重看', '21:00', '02:00', 1],
+    ['📺', '看了会儿直播', '20:00', '02:00', 1],
+    ['🧘', '跟着视频做了会儿拉伸', '07:00', '09:00', 1],
+    ['📺', '看了两集综艺就睡了', '21:00', '23:59', 2],
+    ['🎮', '打游戏打到忘了时间', '20:00', '02:00', 1]
   ].map(x => ({ id: lifeLibId('w'), kind: 'whole', icon: x[0], text: x[1], from: x[2], to: x[3], weight: x[4] }));
 
   const place = [
@@ -212,11 +303,22 @@ function lifeLibSeed() {
     '打了会儿游戏': [['20:00', '24:00', 3], ['00:00', '01:00', 1]],
     '做了顿饭': [['11:00', '13:00', 2], ['17:00', '20:00', 3]]
   };
+  const PACK_MAP = {
+    '去学校待了半天': 'grad', '在实验室忙到晚上': 'grad', '赶论文赶到很晚': 'grad',
+    '和导师讨论了一会儿': 'grad', '开了个组会': 'grad',
+    '倒时差，白天有点困': 'abroad', '在国外出差': 'abroad', '半夜爬起来开了个视频会': 'abroad',
+    '和同事在楼下抽空喝了杯咖啡': 'work', '和团队一起开了个长会': 'work',
+    '处理了一上午文件': 'work', '改了一版方案又推翻': 'work', '和同事开了个视频会': 'work',
+    '去公司处理了点事': 'work', '出门见了个客户': 'work', '把工作收了个尾': 'work',
+    '出差回来': 'work', '在家里开了个线上会': 'work'
+  };
   whole.concat(place, action, detail).forEach(e => {
     const tw = TIME_WEIGHTS[e.text];
-    if (!tw) return;
-    e.windows = tw.map(w => ({ from: w[0], to: w[1], weight: w[2] }));
-    e.weight = Math.max.apply(null, tw.map(w => w[2]));
+    if (tw) {
+      e.windows = tw.map(w => ({ from: w[0], to: w[1], weight: w[2] }));
+      e.weight = Math.max.apply(null, tw.map(w => w[2]));
+    }
+    if (PACK_MAP[e.text]) e.packs = [PACK_MAP[e.text]];
   });
   return whole.concat(place, action, detail);
 }
@@ -227,7 +329,7 @@ const LIFE_LIB_VERSION_KEY = 'echo_life_library_version';
 function lifeLibUpgradeV2(list) {
   let ver = '';
   try { ver = localStorage.getItem(LIFE_LIB_VERSION_KEY) || ''; } catch (e) {}
-  if (ver === '3') return list;
+  if (ver === '5') return list;
   const additions = [
     '早上赖了会儿床', '中午随便吃了点', '午后在沙发上眯了一会儿', '傍晚出去走了走', '晚上在客厅看了会儿电视', '走了走', '眯了一会儿', '看了会儿电视', '顺便买了瓶水',
     '在家看了会儿综艺', '看了部电影', '追了会儿电视剧', '看了场球赛', '打了一会儿游戏', '自己做了顿饭', '收拾了一下屋子', '洗了衣服', '在沙发上刷手机', '看了会儿书',
@@ -236,7 +338,23 @@ function lifeLibUpgradeV2(list) {
     '半夜被电话叫醒处理了点事', '失眠，起来坐了一会儿', '半夜被大运叫醒了',
     '看了会儿综艺', '追了会儿剧', '看了场球', '打了会儿游戏', '做了顿饭', '收拾了会儿屋子', '和妈妈打了个电话', '加了会儿班', '买了点药', '量了体温',
     '在客厅', '去药店', '去医院',
-    '看到一半就睡着了', '顺手点了份外卖', '第二天还要早起'
+    '看到一半就睡着了', '顺手点了份外卖', '第二天还要早起',
+    '去学校待了半天', '在实验室忙到晚上', '赶论文赶到很晚', '和导师讨论了一会儿', '开了个组会',
+    '倒时差，白天有点困', '在国外出差', '半夜爬起来开了个视频会',
+    '去楼下买了杯咖啡', '把家里简单收拾了一遍', '去哥哥那儿坐了一会儿', '陪朋友去看了个展',
+    '和很久没见的朋友聊了会儿', '被朋友叫出去吃了顿夜宵', '帮哥哥跑了一趟腿', '和同事在楼下抽空喝了杯咖啡',
+    '给妈妈寄了点东西', '被朋友拉去凑了个局', '和邻居在楼下聊了几句', '去参加了朋友的生日',
+    '和团队一起开了个长会', '送大运去洗了个澡', '处理了一上午文件', '改了一版方案又推翻',
+    '和同事开了个视频会', '去公司处理了点事', '出门见了个客户', '在电脑前坐了一下午',
+    '把工作收了个尾', '出差回来', '在家里开了个线上会',
+    '嗓子有点不舒服', '鼻子堵了一天', '睡了一觉，感觉好点了', '今天状态不太好，没怎么出门',
+    '在沙发上躺了一下午', '喝了很多热水', '贴了个退热贴', '眼睛有点干，滴了眼药水',
+    '肩膀酸，拉伸了一会儿', '没睡好，一整天都没精神', '肠胃不舒服，吃得比较清淡', '去诊所看了下',
+    '睡不着，看了会儿手机', '睡着睡着被外面的声音吵醒了', '半夜起来找吃的', '临时被叫去处理了点事',
+    '很晚才回家', '简单洗漱了一下就躺下了', '半夜发现下雨了，起来关了窗', '被工作电话叫醒了',
+    '在手机上看了会儿视频', '看了会儿球赛回放', '刷了会儿短视频', '看了个纪录片',
+    '找了部老电影重看', '看了会儿直播', '跟着视频做了会儿拉伸', '看了两集综艺就睡了',
+    '打游戏打到忘了时间'
   ];
   const seed = lifeLibSeed();
   const seedWin = {};
@@ -248,13 +366,23 @@ function lifeLibUpgradeV2(list) {
       have.add(s.kind + '|' + s.text);
     }
   });
+  const PACK_MAP = {
+    '去学校待了半天': 'grad', '在实验室忙到晚上': 'grad', '赶论文赶到很晚': 'grad',
+    '和导师讨论了一会儿': 'grad', '开了个组会': 'grad',
+    '倒时差，白天有点困': 'abroad', '在国外出差': 'abroad', '半夜爬起来开了个视频会': 'abroad',
+    '和同事在楼下抽空喝了杯咖啡': 'work', '和团队一起开了个长会': 'work',
+    '处理了一上午文件': 'work', '改了一版方案又推翻': 'work', '和同事开了个视频会': 'work',
+    '去公司处理了点事': 'work', '出门见了个客户': 'work', '把工作收了个尾': 'work',
+    '出差回来': 'work', '在家里开了个线上会': 'work'
+  };
   list.forEach(e => {
     if ((!e.windows || !e.windows.length) && seedWin[e.text]) {
       e.windows = seedWin[e.text].map(w => Object.assign({}, w));
       e.weight = Math.max.apply(null, e.windows.map(w => w.weight));
     }
+    if (PACK_MAP[e.text] && (!e.packs || !e.packs.length)) e.packs = [PACK_MAP[e.text]];
   });
-  try { localStorage.setItem(LIFE_LIB_VERSION_KEY, '3'); } catch (e) {}
+  try { localStorage.setItem(LIFE_LIB_VERSION_KEY, '5'); } catch (e) {}
   lifeLibSave(list);
   return list;
 }
@@ -265,7 +393,7 @@ function lifeLibLoad() {
   if (raw === null) {
     const seed = lifeLibSeed();
     lifeLibSave(seed);
-    try { localStorage.setItem(LIFE_LIB_VERSION_KEY, '3'); } catch (e) {}
+    try { localStorage.setItem(LIFE_LIB_VERSION_KEY, '5'); } catch (e) {}
     return lifeLibNormalize(seed);
   }
   try {
@@ -279,6 +407,68 @@ function lifeLibSave(list) {
 
 let lifeLibrary = lifeLibLoad();
 let currentLifeKind = 'all';
+let lifeFilterPacks = []; // 只看这些包；空 = 全部。'general' 代表通用。
+
+function lifeEntryMatchesFilter(item) {
+  if (!lifeFilterPacks.length) return true;
+  const packs = Array.isArray(item && item.packs) ? item.packs : [];
+  if (!packs.length) return lifeFilterPacks.indexOf('general') >= 0;
+  return packs.some(id => lifeFilterPacks.indexOf(id) >= 0);
+}
+
+function openLifeFilter() {
+  let modal = document.getElementById('lifeFilterModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'lifeFilterModal';
+    modal.className = 'modal';
+    modal.innerHTML = `<div class="panel life-filter-panel">
+      <div class="life-filter-head"><b>筛选生活片段</b><button type="button" class="life-filter-x">×</button></div>
+      <div class="life-filter-body">
+        <h4>语句分类</h4>
+        <div class="life-filter-kinds" id="lifeFilterKinds"></div>
+        <h4>设定包（只看）</h4>
+        <div class="life-filter-packs" id="lifeFilterPacks"></div>
+        <h4>启用设定包（影响归来记录）</h4>
+        <div class="life-filter-enable" id="lifeFilterEnable"></div>
+      </div>
+      <div class="btns"><button class="btn-cancel" id="lifeFilterReset">重置</button><button class="btn-save" id="lifeFilterApply">应用</button></div>
+    </div>`;
+    document.body.appendChild(modal);
+    modal.onclick = e => { if (e.target === modal) modal.classList.remove('show'); };
+    modal.querySelector('.life-filter-x').onclick = () => modal.classList.remove('show');
+    modal.querySelector('#lifeFilterReset').onclick = () => {
+      currentLifeKind = 'all';
+      lifeFilterPacks = [];
+      modal.classList.remove('show');
+      refreshCardsUI();
+    };
+    modal.querySelector('#lifeFilterApply').onclick = () => {
+      const kind = modal.querySelector('#lifeFilterKinds input:checked');
+      currentLifeKind = kind ? kind.value : 'all';
+      lifeFilterPacks = Array.from(modal.querySelectorAll('#lifeFilterPacks input:checked')).map(el => el.value);
+      lifePacks.forEach(p => {
+        const el = modal.querySelector(`#lifeFilterEnable input[value="${p.id}"]`);
+        if (el) p.enabled = el.checked;
+      });
+      lifePackSave();
+      modal.classList.remove('show');
+      refreshCardsUI();
+    };
+  }
+  const kinds = [['all', '全部'], ['whole', '整句'], ['action', '动作'], ['place', '地点'], ['detail', '细节']];
+  modal.querySelector('#lifeFilterKinds').innerHTML = kinds.map(k =>
+    `<label><input type="radio" name="lifeKind" value="${k[0]}" ${currentLifeKind === k[0] ? 'checked' : ''}><span>${k[1]}</span></label>`
+  ).join('');
+  const packOpts = [['general', '通用']].concat(lifePacks.map(p => [p.id, p.name]));
+  modal.querySelector('#lifeFilterPacks').innerHTML = packOpts.map(p =>
+    `<label><input type="checkbox" value="${p[0]}" ${lifeFilterPacks.indexOf(p[0]) >= 0 ? 'checked' : ''}><span>${lifeSafe(p[1])}</span></label>`
+  ).join('');
+  modal.querySelector('#lifeFilterEnable').innerHTML = lifePacks.map(p =>
+    `<label><input type="checkbox" value="${p.id}" ${p.enabled ? 'checked' : ''}><span>${lifeSafe(p.name)}</span></label>`
+  ).join('') || '<p class="life-editor-hint">没有可启用的设定包。</p>';
+  modal.classList.add('show');
+}
 
 function lifeLibImport(list) {
   const incoming = lifeLibNormalize(list);
@@ -344,10 +534,10 @@ function lifeLibCleanPlaces(item) {
 
 // 拼一句。返回 null 表示当前时间没有可用素材。
 function lifeLibComposeAt(hour) {
-  const places = lifeLibByKind('place').filter(p => lifeLibHours(p, hour));
-  const actions = lifeLibByKind('action').filter(a => lifeLibHours(a, hour));
-  const details = lifeLibByKind('detail').filter(d => lifeLibHours(d, hour));
-  const wholes = lifeLibByKind('whole').filter(w => lifeLibHours(w, hour));
+  const places = lifeLibByKind('place').filter(lifeEntryActive).filter(p => lifeLibHours(p, hour));
+  const actions = lifeLibByKind('action').filter(lifeEntryActive).filter(a => lifeLibHours(a, hour));
+  const details = lifeLibByKind('detail').filter(lifeEntryActive).filter(d => lifeLibHours(d, hour));
+  const wholes = lifeLibByKind('whole').filter(lifeEntryActive).filter(w => lifeLibHours(w, hour));
 
   if (wholes.length && (Math.random() < 0.55 || !places.length || !actions.length)) {
     const w = lifeLibPick(wholes, hour);
@@ -426,6 +616,30 @@ function lifeRenderWindows() {
   });
 }
 
+function lifeUpdatePlaceholder() {
+  const modal = document.getElementById('lifeEditorModal');
+  if (!modal) return;
+  const kind = modal.querySelector('#lifeKindSel').value;
+  const input = modal.querySelector('#lifeTextInput');
+  if (!input) return;
+  const examples = {
+    whole: '例如：去楼下买了早餐和咖啡（完整一句话）',
+    action: '例如：买了早餐和咖啡（只写动作，不加地点）',
+    place: '例如：去楼下 / 在书房（带介词的地点，不加动作）',
+    detail: '例如：回来时顺路买了杯咖啡（接在句尾的补充）'
+  };
+  input.placeholder = examples[kind] || '';
+}
+
+function lifeRenderPackOptions(selected) {
+  const box = document.getElementById('lifePacks');
+  if (!box) return;
+  const picked = new Set(selected || []);
+  box.innerHTML = '<b>设定包</b><small>不勾＝通用</small>' + lifePacks.map(p =>
+    `<label><input type="checkbox" value="${p.id}" ${picked.has(p.id) ? 'checked' : ''}><span>${lifeSafe(p.name)}${p.enabled ? '' : '（未启用）'}</span></label>`
+  ).join('');
+}
+
 function lifeReadWindows() {
   const box = document.getElementById('lifeWindows');
   if (!box) return [];
@@ -457,6 +671,8 @@ function lifeEditorEl() {
     </div>
     <div class="life-editor-body">
       <label class="life-field"><span>分类</span><select id="lifeKindSel"></select></label>
+      <div class="life-pack-toggle"><button type="button" id="lifePacksToggle">更多分类（设定包）▾</button></div>
+      <div class="life-packs" id="lifePacks"></div>
       <label class="life-field"><span>文字</span><input id="lifeTextInput" type="text" maxlength="60" placeholder="例如：去楼下买了早餐和咖啡"></label>
       <div class="life-field-row">
         <label class="life-field life-field-icon"><span>图标</span><input id="lifeIconInput" type="text" maxlength="4" placeholder="☕"></label>
@@ -485,8 +701,13 @@ function lifeEditorEl() {
     const iconInput = modal.querySelector('#lifeIconInput');
     if (!iconInput.value) iconInput.value = LIFE_KIND_ICONS[lifePickingKind] || '';
     lifeRenderPlaceOptions();
+    lifeUpdatePlaceholder();
   };
   modal.querySelector('#lifeCancelBtn').onclick = () => modal.classList.remove('show');
+  modal.querySelector('#lifePacksToggle').onclick = () => {
+    const box = modal.querySelector('#lifePacks');
+    box.classList.toggle('show');
+  };
   modal.querySelector('#lifeAddWindow').onclick = () => {
     lifeEditorWindows.push({ from: '09:00', to: '17:00', weight: 3 });
     lifeRenderWindows();
@@ -550,6 +771,9 @@ function openLifeEditor(item) {
     : (item && item.from && item.to ? [{ from: item.from, to: item.to, weight: item.weight || 3 }] : []);
   lifeEditorWindows = wins.map(w => ({ from: lifeLibTimeValue(w.from), to: lifeLibTimeValue(w.to), weight: w.weight || 3 }));
   lifeRenderWindows();
+  lifeRenderPackOptions(item && Array.isArray(item.packs) ? item.packs : []);
+  lifeUpdatePlaceholder();
+  modal.querySelector('#lifePacks').classList.remove('show');
   modal.querySelector('#lifeEditorPreview').classList.remove('show');
   modal.querySelector('#lifeEditorPreview').textContent = '';
   modal.querySelector('#lifeDeleteBtn').style.display = item ? 'inline-block' : 'none';
@@ -575,6 +799,7 @@ function lifeEditorSave() {
     from: first ? first.from : '',
     to: first ? first.to : '',
     windows: windows,
+    packs: Array.from(modal.querySelectorAll('#lifePacks input:checked')).map(el => el.value),
     weight: windows.length
       ? Math.max.apply(null, windows.map(w => w.weight))
       : Math.min(9, Math.max(1, parseInt(modal.querySelector('#lifeWeightInput').value, 10) || 3)),

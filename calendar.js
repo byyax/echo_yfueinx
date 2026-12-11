@@ -3691,9 +3691,11 @@ function calendarMoodRangeLabel() {
   return moodTrendRange === 'month' ? '本月' : `近 ${moodTrendRange} 天`;
 }
 
-function calendarMoodChips(rows, unit) {
+function calendarMoodChips(rows, unit, clickable) {
   if (!rows.length) return '<span class="mood-trend-none">没有记录</span>';
-  return rows.map(x => `<span class="mood-trend-chip">${calendarMoodAxisEmoji(x.tier)} ${calEscape(x.label)} <b>${x.count}</b>${unit}</span>`).join('');
+  return rows.map(x => clickable
+    ? `<button type="button" class="mood-trend-chip mood-pool-chip" data-mood-tier="${calEscape(x.tier)}" title="点击查看来源">${calendarMoodAxisEmoji(x.tier)} ${calEscape(x.label)} <b>${x.count}</b>${unit}</button>`
+    : `<span class="mood-trend-chip">${calendarMoodAxisEmoji(x.tier)} ${calEscape(x.label)} <b>${x.count}</b>${unit}</span>`).join('');
 }
 
 function calendarMoodStatsHtml(dates) {
@@ -3732,13 +3734,56 @@ function calendarMoodStatsHtml(dates) {
     poolRows = [{ tier: rec.him.tier, count: 1, ...calendarMoodInfo(rec.him.tier) }];
     poolTotal = 1;
   }
-  html += `<div class="mood-trend-pool"><div class="mood-trend-pool-head"><span class="mood-trend-pool-title">${dateLabel} · ${rec.tracked ? '情绪池' : '当天记录'}</span><span class="mood-trend-pool-total">${poolTotal ? '共 ' + poolTotal + ' 次' : ''}</span></div>`;
-  html += `<div class="mood-trend-meta">${calendarMoodChips(poolRows, ' 次')}</div>`;
+  html += `<div class="mood-trend-pool"><div class="mood-trend-pool-head"><span class="mood-trend-pool-title">${dateLabel} · ${rec.tracked ? '情绪池' : '当天记录'}</span><span class="mood-trend-pool-total">${poolTotal ? '共 ' + poolTotal + ' 次 · 点情绪看来源' : ''}</span></div>`;
+  html += `<div class="mood-trend-meta">${calendarMoodChips(poolRows, ' 次', true)}</div>`;
   if (!rec.tracked) {
     html += '<div class="mood-trend-note">这一天只有手账记录，没有情绪池计数；聊天时他的情绪气泡出现后才会累计。</div>';
   }
   html += '</div>';
   return html;
+}
+
+const MOOD_SOURCE_LABELS = {
+  card: '字卡', interact: '互动/游戏', music: '音乐', location: '位置', chat: '聊天', wait: '等待', other: '其他'
+};
+
+function openMoodSourceDetail(tier) {
+  if (!tier || typeof MOOD_POOLS === 'undefined' || !MOOD_POOLS[tier]) return;
+  const key = moodTrendSelectedKey || calendarTodayKey();
+  const day = typeof moodDailyGet === 'function' ? moodDailyGet(key) : null;
+  const total = (day && Number(day[tier])) || 0;
+  const src = (day && day._src && day._src[tier]) || null;
+  let modal = document.getElementById('moodSourceModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'moodSourceModal';
+    modal.className = 'modal';
+    modal.innerHTML = '<div class="panel mood-source-panel"><div class="mood-source-head"><b id="moodSourceTitle">情绪来源</b><button type="button" class="mood-source-x">×</button></div><div class="mood-source-body" id="moodSourceBody"></div><div class="btns"><button class="btn-save" id="moodSourceClose">知道了</button></div></div>';
+    document.body.appendChild(modal);
+    modal.onclick = e => { if (e.target === modal) modal.classList.remove('show'); };
+    modal.querySelector('.mood-source-x').onclick = () => modal.classList.remove('show');
+    modal.querySelector('#moodSourceClose').onclick = () => modal.classList.remove('show');
+  }
+  const info = calendarMoodInfo(tier);
+  const d = calendarParseKey(key);
+  modal.querySelector('#moodSourceTitle').textContent = `${info.emoji} ${info.label} · ${d.getMonth() + 1}月${d.getDate()}日`;
+  const body = modal.querySelector('#moodSourceBody');
+  if (!total) {
+    body.innerHTML = '<p class="mood-source-empty">这一天没有这档情绪的计数。</p>';
+  } else if (!src || !Object.keys(src).length) {
+    body.innerHTML = `<p class="mood-source-total">共 ${total} 次</p><p class="mood-source-empty">这条记录来自旧版本，没有来源明细；之后的新记录会自动统计。</p>`;
+  } else {
+    const rows = Object.keys(src)
+      .filter(k => Number(src[k]) > 0)
+      .map(k => ({ key: k, n: Number(src[k]) }))
+      .sort((a, b) => b.n - a.n);
+    const sum = rows.reduce((s, r) => s + r.n, 0) || total;
+    body.innerHTML = `<p class="mood-source-total">共 ${total} 次</p>` + rows.map(r => {
+      const pct = Math.round((r.n / sum) * 100);
+      return `<div class="mood-source-row"><span>${MOOD_SOURCE_LABELS[r.key] || r.key}</span><div class="mood-source-bar"><i style="width:${pct}%"></i></div><b>${r.n} 次 · ${pct}%</b></div>`;
+    }).join('');
+  }
+  modal.classList.add('show');
 }
 
 function selectMoodTrendDay(key) {
@@ -3814,6 +3859,12 @@ function renderMoodTrend() {
   body.innerHTML = `<div class="mood-trend-caption">${caption}</div>`
     + calendarMoodTrendSvg(series, journalSeries)
     + `<div id="moodTrendStats">${calendarMoodStatsHtml(dates)}</div>`;
+  // 这个容器每次重绘都会被替换，点击委托必须重新挂。
+  const statsEl = document.getElementById('moodTrendStats');
+  if (statsEl) statsEl.onclick = event => {
+    const chip = event.target.closest('[data-mood-tier]');
+    if (chip) openMoodSourceDetail(chip.dataset.moodTier);
+  };
 
   body.querySelectorAll('.mood-trend-dot[data-key]').forEach(dot => {
     dot.addEventListener('click', () => {
@@ -4565,6 +4616,13 @@ function bindCalendarUI() {
   if (moodTrendJournal) moodTrendJournal.onclick = () => { moodTrendShowJournal = !moodTrendShowJournal; renderMoodTrend(); };
   const closeMoodDetail = document.getElementById('closeMoodTrendDetail');
   if (closeMoodDetail) closeMoodDetail.onclick = closeMoodTrendDetail;
+  const moodStatsBox = document.getElementById('moodTrendStats');
+  if (moodStatsBox) {
+    moodStatsBox.onclick = event => {
+      const chip = event.target.closest('[data-mood-tier]');
+      if (chip) openMoodSourceDetail(chip.dataset.moodTier);
+    };
+  }
   const summaryPrev = document.getElementById('monthSummaryPrev');
   if (summaryPrev) summaryPrev.onclick = () => { monthSummaryOffset--; renderMonthSummary(); };
   const summaryNext = document.getElementById('monthSummaryNext');
