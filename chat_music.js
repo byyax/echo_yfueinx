@@ -635,7 +635,30 @@ function loadAudioForCurrent() {
 const audioBlobCache = new Map();
 const audioBlobPending = new Map();
 let audioPrepareToken = 0;
+// 只有正在播的这一首的下载进度可以写进加载条，预加载别的歌不显示、不抢进度。
+let activeAudioLoadSrc = '';
 const AUDIO_BLOB_CACHE_MAX = 8;
+
+// 下载过的歌存进浏览器 Cache Storage：刷新、重开页面也不用再下。
+const AUDIO_DISK_CACHE = 'echo_audio_v1';
+const AUDIO_DISK_CACHE_MAX_BYTES = 8 * 1024 * 1024;
+async function readDiskAudio(url) {
+  if (!('caches' in window)) return null;
+  try {
+    const cache = await caches.open(AUDIO_DISK_CACHE);
+    const res = await cache.match(url);
+    if (!res) return null;
+    const blob = await res.blob();
+    return blob && blob.size ? blob : null;
+  } catch (e) { return null; }
+}
+function writeDiskAudio(url, blob) {
+  if (!('caches' in window) || !blob || !blob.size) return;
+  if (blob.size > AUDIO_DISK_CACHE_MAX_BYTES) return; // 白噪音这类超大文件不占空间
+  caches.open(AUDIO_DISK_CACHE)
+    .then(cache => cache.put(url, new Response(blob)))
+    .catch(() => {});
+}
 
 function canPrefetchBlob(song) {
   return !!(song && song.src && !/^data:/i.test(song.src) && !/^blob:/i.test(song.src));
@@ -662,6 +685,16 @@ function fetchAudioBlob(song) {
     let lastError = null;
     for (const url of candidates) {
       try {
+        const cachedBlob = await readDiskAudio(url);
+        if (cachedBlob) {
+          if (musicLoading && activeAudioLoadSrc === song.src) {
+            musicLoadProgress = 99;
+            updateMusicBarUI();
+          }
+          const objectUrl = URL.createObjectURL(cachedBlob);
+          cacheAudioBlob(song.src, objectUrl);
+          return objectUrl;
+        }
         const res = await fetch(url, { cache: 'force-cache' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         let blob;
@@ -677,8 +710,8 @@ function fetchAudioBlob(song) {
             if (part.value && part.value.length) {
               chunks.push(part.value);
               received += part.value.length;
-              // 预加载时不要动播放器的进度条；用户真正点播放后才显示并计时。
-              if (musicLoading) {
+              // 预加载时不要动播放器的进度条；只有当前播放的这首歌可以写进度。
+              if (musicLoading && activeAudioLoadSrc === song.src) {
                 startMusicLoadTimer();
                 if (total > 0) {
                   musicLoadProgress = Math.min(99, Math.round(received / total * 100));
@@ -696,6 +729,7 @@ function fetchAudioBlob(song) {
           blob = await res.blob();
         }
         if (!blob.size) throw new Error('empty audio');
+        writeDiskAudio(url, blob);
         const objectUrl = URL.createObjectURL(blob);
         cacheAudioBlob(song.src, objectUrl);
         return objectUrl;
@@ -722,11 +756,20 @@ async function playLocalSong(song, seek) {
   musicLoading = true;
   musicLoadProgress = -1;
   musicError = '';
+  activeAudioLoadSrc = song.src;
   startMusicLoadTimer();
   updateMusicBarUI();
 
-  // 直接边下边播：和白噪音一样立刻出声，不再等整首下载成 Blob。
-  const src = song.src;
+  // 先整首下载再播；下载过程看得见进度，同一首会缓存，切回来不用再下。
+  let blobUrl = '';
+  try {
+    blobUrl = await fetchAudioBlob(song);
+  } catch (err) {
+    console.warn('[music] blob fetch failed, fallback to stream', song.title, err && err.message);
+  }
+  if (token !== audioPrepareToken || !musicPlaying) return;
+
+  const src = blobUrl || song.src;
   if (musicAudio.getAttribute('src') !== src) {
     musicAudio.src = src;
     try { musicAudio.load(); } catch (e) {}
@@ -749,8 +792,12 @@ async function playLocalSong(song, seek) {
   }
 }
 
-// 现在播放器直接流式播放，不再提前整首下载，所以这里保持为空。
-function preloadCurrentSong() {}
+// 打开歌单时先把当前这首下载成 Blob，点播放时不用再从网络边下边播。
+function preloadCurrentSong() {
+  const song = currentSong();
+  if (!song || !isLocalSong(song)) return;
+  prefetchAudioBlob(song);
+}
 
 function rememberSong() {
   const song = currentSong();
@@ -816,6 +863,7 @@ function musicGoto(delta) {
   } else {
     musicLoading = false;
     loadAudioForCurrent();
+    prefetchAudioBlob(currentSong());
   }
   updateMusicBarUI();
   rememberSong();
