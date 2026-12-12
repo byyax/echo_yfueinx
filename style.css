@@ -1704,7 +1704,9 @@ input[type=range]::-webkit-slider-thumb { height: 20px; width: 20px; border-radi
   width: 9px; height: 9px; border-radius: 50%;
   background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25);
   transform: translateY(-50%);
+  opacity: 0; transition: opacity .15s ease;
 }
+.music-progress-track.seeking i::after { opacity: 1; }
 .music-seek-tip {
   position: absolute; bottom: 9px; left: 50%; transform: translateX(-50%);
   padding: 3px 8px; border-radius: 999px;
@@ -2487,6 +2489,7 @@ html[data-palette="blueberrycream"]:not([data-theme="dark"]) {
 }
 .lyric-bubble {
   position: relative; z-index: 2;
+  max-width: 100%; box-sizing: border-box; overflow: hidden;
   padding: 7px 20px 11px;
   font-size: 12.5px; letter-spacing: .4px;
   background: linear-gradient(135deg, rgba(255,255,255,0.96) 0%, var(--primary-light) 100%);
@@ -2521,8 +2524,36 @@ html[data-palette="blueberrycream"]:not([data-theme="dark"]) {
 /* 双语歌词：上面译文，下面原文 */
 .lyric-bubble.two-line { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 22px 12px; }
 .lyric-bubble.two-line::before { display: none; }
-.lyric-bubble .lyric-main { font-size: 12.5px; line-height: 1.25; max-width: 78vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lyric-bubble .lyric-orig { font-size: 10px; line-height: 1.15; opacity: .55; max-width: 78vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lyric-bubble .lyric-main { display: block; font-size: 12.5px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.lyric-bubble .lyric-orig { display: block; font-size: 10px; line-height: 1.15; opacity: .55; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.lyric-bubble .lyric-inner { display: inline-block; white-space: nowrap; }
+
+/* 单行歌词：♪ 放进歌词里，太长时跟着一起滚 */
+.lyric-bubble.single-lyric::before { display: none; }
+.lyric-bubble .lyric-line { display: inline-block; white-space: nowrap; vertical-align: middle; }
+.lyric-bubble .lyric-line::before {
+  content: '♪'; margin-right: 6px; font-size: 11px; opacity: .75;
+  display: inline-block; animation: notePulse 2s ease-in-out infinite;
+}
+.lyric-bubble.pan-bar { text-align: left; }
+
+/* 歌词太长：气泡不动，里面的字向右慢慢滚完这一句 */
+.lyric-bubble.pan-bar .lyric-line,
+.lyric-bubble .lyric-main.pan-line .lyric-inner,
+.lyric-bubble .lyric-orig.pan-line .lyric-inner {
+  animation: lyricPan var(--pan-dur, 5s) linear .15s forwards;
+}
+.lyric-bubble .lyric-main.pan-line,
+.lyric-bubble .lyric-orig.pan-line { text-align: left; }
+@keyframes lyricPan {
+  from { transform: translateX(0); }
+  to { transform: translateX(var(--pan-shift, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lyric-bubble.pan-bar .lyric-line,
+  .lyric-bubble .lyric-main.pan-line .lyric-inner,
+  .lyric-bubble .lyric-orig.pan-line .lyric-inner { animation: none; }
+}
 
 /* ===== 歌单里的操作小按钮 ===== */
 .music-item .mi-mini {

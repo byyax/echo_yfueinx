@@ -282,6 +282,7 @@ if (musicProgressTrack) {
   let seeking = false;
   const startSeek = e => {
     seeking = true;
+    musicProgressTrack.classList.add('seeking');
     try { musicProgressTrack.setPointerCapture(e.pointerId); } catch (err) {}
     musicSeekFromEvent(e);
     e.preventDefault();
@@ -291,6 +292,7 @@ if (musicProgressTrack) {
   musicProgressTrack.addEventListener('pointermove', e => { if (seeking) musicSeekFromEvent(e); });
   const endSeek = () => {
     seeking = false;
+    musicProgressTrack.classList.remove('seeking');
     if (musicSeekTip) setTimeout(() => musicSeekTip.classList.remove('show'), 320);
   };
   musicProgressTrack.addEventListener('pointerup', endSeek);
@@ -399,24 +401,79 @@ function renderLyricLine(text, dur, translation) {
   if (!signatureBarEl) return;
   const twoLine = !!(translation && translation !== text);
   signatureBarEl.classList.toggle('two-line', twoLine);
+  signatureBarEl.classList.toggle('single-lyric', !twoLine);
   if (twoLine) {
     signatureBarEl.innerHTML = '';
-    const main = document.createElement('span'); main.className = 'lyric-main'; main.textContent = translation;
-    const orig = document.createElement('span'); orig.className = 'lyric-orig'; orig.textContent = text;
+    const main = document.createElement('span'); main.className = 'lyric-main';
+    const mi = document.createElement('span'); mi.className = 'lyric-inner'; mi.textContent = translation;
+    main.appendChild(mi);
+    const orig = document.createElement('span'); orig.className = 'lyric-orig';
+    const oi = document.createElement('span'); oi.className = 'lyric-inner'; oi.textContent = text;
+    orig.appendChild(oi);
     signatureBarEl.appendChild(main);
     signatureBarEl.appendChild(orig);
   } else {
-    signatureBarEl.textContent = text;
+    signatureBarEl.innerHTML = '';
+    const line = document.createElement('span');
+    line.className = 'lyric-line';
+    line.textContent = text;
+    signatureBarEl.appendChild(line);
   }
   signatureBarEl.style.setProperty('--line-dur', Math.max(1.2, dur || 4) + 's');
   signatureBarEl.classList.remove('lyric-scroll');
+  enableLyricPan(Math.max(1.2, dur || 4));
   void signatureBarEl.offsetWidth;
   signatureBarEl.classList.add('lyric-scroll');
 }
 
+// 歌词超出气泡宽度时，跟着这一句的时长慢慢滚完
+function enableLyricPan(lineDur) {
+  if (!signatureBarEl) return;
+  const bar = signatureBarEl;
+  bar.classList.remove('pan-bar');
+  bar.style.removeProperty('--pan-shift');
+  bar.style.removeProperty('--pan-dur');
+  bar.querySelectorAll('.pan-line').forEach(el => {
+    el.classList.remove('pan-line');
+    el.querySelectorAll('.lyric-inner').forEach(inner => {
+      inner.style.removeProperty('--pan-shift');
+      inner.style.removeProperty('--pan-dur');
+    });
+  });
+
+  const cs = getComputedStyle(bar);
+  const avail = bar.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+  if (avail <= 0) return;
+  // 滚完整句正好接到下一句，读起来不会半截被切
+  const durFor = () => Math.max(2, Number(lineDur) || 4) + 's';
+
+  const line = bar.querySelector('.lyric-line');
+  if (line) {
+    // 单行：♪ 在滚动内容里，一起跟着滚动，所以不用额外留位置
+    const shift = Math.round(line.getBoundingClientRect().width - avail);
+    if (shift > 4) {
+      bar.style.setProperty('--pan-shift', `-${shift + 2}px`);
+      bar.style.setProperty('--pan-dur', durFor());
+      bar.classList.add('pan-bar');
+    }
+    return;
+  }
+  bar.querySelectorAll('.lyric-main, .lyric-orig').forEach(el => {
+    const inner = el.querySelector('.lyric-inner');
+    const shift = el.scrollWidth - el.clientWidth;
+    if (inner && shift > 4) {
+      inner.style.setProperty('--pan-shift', `-${shift + 2}px`);
+      inner.style.setProperty('--pan-dur', durFor());
+      el.classList.add('pan-line');
+    }
+  });
+}
+
 function renderMusicModeTitle(song) {
   if (!signatureBarEl) return;
-  signatureBarEl.classList.remove('two-line');
+  signatureBarEl.classList.remove('two-line', 'single-lyric', 'pan-bar');
+  signatureBarEl.style.removeProperty('--pan-shift');
+  signatureBarEl.style.removeProperty('--pan-dur');
   signatureBarEl.textContent = song ? song.title : '';
   signatureBarEl.classList.remove('lyric-scroll');
   void signatureBarEl.offsetWidth;
@@ -455,8 +512,10 @@ function startLyricSession() {
 
 function stopLyricSession() {
   if (signatureBarEl) {
-    signatureBarEl.classList.remove('lyric-scroll', 'lyric-bubble', 'two-line');
+    signatureBarEl.classList.remove('lyric-scroll', 'lyric-bubble', 'two-line', 'single-lyric', 'pan-bar');
     signatureBarEl.style.removeProperty('--line-dur');
+    signatureBarEl.style.removeProperty('--pan-shift');
+    signatureBarEl.style.removeProperty('--pan-dur');
     const restoreText = chatSettings.signature || savedSignatureText || '这个人很懒，什么都没留下';
     if (typeof setSignatureText === 'function') setSignatureText(restoreText);
     else signatureBarEl.textContent = restoreText;
@@ -464,6 +523,35 @@ function stopLyricSession() {
   if (signatureWrapperEl) signatureWrapperEl.classList.remove('music-mode');
   lyricLines = [];
   lyricIdx = -1;
+}
+
+// ===== 双语歌词预览：只在本地演示，不写入歌词和聊天数据 =====
+let lyricDemoTimer = null;
+window.previewBilingualLyrics = function () {
+  if (!signatureBarEl || !signatureWrapperEl) return '页面还没准备好';
+  if (signatureWrapperEl.classList.contains('music-mode')) return '先暂停正在播放的歌，再预览';
+  const demo = [
+    { text: 'I keep every little moment with you', tr: '和你有关的每个瞬间 我都收着', dur: 5.5 },
+    { text: 'Even the silence feels warm when you are near', tr: '只要你在旁边 连安静都是暖的', dur: 6 },
+    { text: 'If the night gets too long, I will stay until morning', tr: '把回忆收进心中的抽屉 想要永远收藏你的美丽 每一秒都不舍得忘记', dur: 9 },
+    { text: 'So sleep now, I am right here', tr: '睡吧 我就在这儿', dur: 5 }
+  ];
+  savedSignatureText = chatSettings.signature || savedSignatureText;
+  signatureWrapperEl.classList.add('music-mode');
+  signatureBarEl.classList.add('lyric-bubble');
+  let i = 0;
+  const playNext = () => {
+    if (musicPlaying) { lyricDemoTimer = null; return; }
+    if (i >= demo.length) { lyricDemoTimer = null; stopLyricSession(); return; }
+    const d = demo[i++];
+    renderLyricLine(d.text, d.dur, d.tr);
+    lyricDemoTimer = setTimeout(playNext, d.dur * 1000);
+  };
+  playNext();
+  return '双语歌词预览开始，约 25 秒';
+};
+if (/[?&]lyricdemo=1(&|$)/.test(location.search)) {
+  setTimeout(() => window.previewBilingualLyrics(), 1200);
 }
 
 // ===== 时钟：驱动模拟播放和歌词同步 =====
