@@ -371,6 +371,54 @@
     soundAudio.play().catch(() => {});
   }
 
+  // ===== 呼吸提示音：闭眼也能听出该吸气、屏息还是呼气 =====
+  let cueCtx = null;
+  function ensureCueCtx() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!cueCtx) cueCtx = new AC();
+    if (cueCtx.state === 'suspended') cueCtx.resume().catch(() => {});
+    return cueCtx;
+  }
+  // 一颗很轻的铃：基音 + 一点八度泛音，自然衰减，不拖成一条长音
+  function breathBell(ctx, freq, when, vol, dur) {
+    const env = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 1800;
+    [1, 2].forEach((mult, i) => {
+      const osc = ctx.createOscillator();
+      const mix = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq * mult;
+      mix.gain.value = i === 0 ? 1 : 0.2;
+      osc.connect(mix);
+      mix.connect(filter);
+      osc.start(when);
+      osc.stop(when + dur + 0.05);
+    });
+    filter.connect(env);
+    env.connect(ctx.destination);
+    env.gain.setValueAtTime(0.0001, when);
+    env.gain.exponentialRampToValueAtTime(vol, when + 0.015);
+    env.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+  }
+  function playBreathCue(phase) {
+    const ctx = ensureCueCtx();
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.03;
+    // 吸气：两个音轻轻往上；呼气：两个音往下；屏息：一声很低的小点
+    if (phase === 0) {
+      breathBell(ctx, 523.25, t, 0.055, 1.8);
+      breathBell(ctx, 659.25, t + 0.16, 0.045, 1.8);
+    } else if (phase === 2) {
+      breathBell(ctx, 440.00, t, 0.055, 1.9);
+      breathBell(ctx, 329.63, t + 0.18, 0.05, 1.9);
+    } else {
+      breathBell(ctx, 261.63, t, 0.03, 1.1);
+    }
+  }
+
   let textFadeTimer = null;
   function setText(line, sub) {
     const l = document.getElementById('companionLine');
@@ -674,6 +722,7 @@
       }
       if (phase !== lastPhase) {
         lastPhase = phase;
+        if (mode === 'breath') playBreathCue(phase, beats[phase]);
         setText(lines[phase][0], lines[phase][1]);
       }
       setTimerLabel();

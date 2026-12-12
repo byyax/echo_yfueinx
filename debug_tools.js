@@ -91,6 +91,7 @@
       ['echoDebug.images()', '查看内置图片、时段和配文数量'],
       ['echoDebug.captions("bath_06_night.svg")', '查看某张图片的全部配文'],
       ['echoDebug.lyricDemo()', '预览双语歌词效果（先暂停音乐）'],
+      ['echoDebug.clearLyric("歌名")', '清除这首歌手动导入的歌词，改用内置歌词'],
       ['echoDebug.signature("内容")', '把当前个性签名改成指定内容'],
       ['echoDebug.randomSignature()', '从签名库随机换一条'],
       ['echoDebug.signatureList()', '查看签名库'],
@@ -107,6 +108,14 @@
   E.lyricDemo = function () {
     const msg = (typeof window.previewBilingualLyrics === 'function')
       ? window.previewBilingualLyrics()
+      : 'chat_music.js 没有加载';
+    say(msg);
+    return msg;
+  };
+
+  E.clearLyric = function (title) {
+    const msg = (typeof window.clearSongLyric === 'function')
+      ? window.clearSongLyric(title)
       : 'chat_music.js 没有加载';
     say(msg);
     return msg;

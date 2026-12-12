@@ -11,6 +11,7 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
   { kind: 'song', title: '月光 (Moonlight)', artist: 'EXO-M', src: 'music/stream/track02b_exo_moonlight.mp3?v=20261204h', fallbackSrc: 'music/EXO-M - 月光 (Moonlight).mp3', lrc: 'music/EXO-M - 月光 (Moonlight).lrc' },
   { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
+  { kind: 'song', title: 'Girl x Friend (女 x 友)', artist: 'EXO', src: 'music/stream/track03c_exo_girl_friend.mp3?v=20261212a', fallbackSrc: 'music/EXO - Girl x Friend (女 x 友).mp3', lrc: 'music/EXO - Girl x Friend (女 x 友).lrc' },
   { kind: 'song', title: 'first snow', artist: '松下優也', src: 'music/stream/track03b_first_snow.mp3?v=20261202a', fallbackSrc: 'music/松下優也 - first snow.mp3', lrc: 'music/松下優也 - first snow.lrc' },
   { kind: 'song', title: 'I NEED U', artist: 'BTS (防弹少年团)', src: 'music/stream/track04_bts_i_need_u.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - I NEED U.mp3', lrc: 'music/BTS (防弹少年团) - I NEED U.lrc' },
   { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128j', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
@@ -135,6 +136,21 @@ function applyMusicOrder() {
   if (current === anchor + 1) return;
   if (current >= 0) order.splice(current, 1);
   order.splice(anchor + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把新加的 Girl x Friend 放到 ANSWER 后面、first snow 前面。
+(function ensureGirlFriendOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:Girl x Friend (女 x 友)|EXO';
+  const anchor = order.indexOf('b:ANSWER|극한데뷔 야생돌');
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf('b:ANSWER|극한데뷔 야생돌');
+  order.splice(at + 1, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 
@@ -430,7 +446,7 @@ function renderLyricLine(text, dur, translation) {
 function enableLyricPan(lineDur) {
   if (!signatureBarEl) return;
   const bar = signatureBarEl;
-  bar.classList.remove('pan-bar');
+  bar.classList.remove('pan-bar', 'pan-both');
   bar.style.removeProperty('--pan-shift');
   bar.style.removeProperty('--pan-dur');
   bar.querySelectorAll('.pan-line').forEach(el => {
@@ -458,20 +474,29 @@ function enableLyricPan(lineDur) {
     }
     return;
   }
+  // 双语两行：让两行从同一个左边出发，按同一个速度一起滚，避免上下错位
+  const parts = [];
   bar.querySelectorAll('.lyric-main, .lyric-orig').forEach(el => {
     const inner = el.querySelector('.lyric-inner');
     const shift = el.scrollWidth - el.clientWidth;
-    if (inner && shift > 4) {
-      inner.style.setProperty('--pan-shift', `-${shift + 2}px`);
-      inner.style.setProperty('--pan-dur', durFor());
-      el.classList.add('pan-line');
-    }
+    if (inner) parts.push({ el, inner, shift });
   });
+  const maxShift = parts.reduce((m, p) => Math.max(m, p.shift), 0);
+  if (maxShift > 4) {
+    bar.classList.add('pan-both');
+    parts.forEach(({ el, inner, shift }) => {
+      if (shift <= 4) return;
+      const secs = Math.max(0.8, (Number(lineDur) || 4) * (shift / maxShift));
+      inner.style.setProperty('--pan-shift', `-${shift + 2}px`);
+      inner.style.setProperty('--pan-dur', secs + 's');
+      el.classList.add('pan-line');
+    });
+  }
 }
 
 function renderMusicModeTitle(song) {
   if (!signatureBarEl) return;
-  signatureBarEl.classList.remove('two-line', 'single-lyric', 'pan-bar');
+  signatureBarEl.classList.remove('two-line', 'single-lyric', 'pan-bar', 'pan-both');
   signatureBarEl.style.removeProperty('--pan-shift');
   signatureBarEl.style.removeProperty('--pan-dur');
   signatureBarEl.textContent = song ? song.title : '';
@@ -512,7 +537,7 @@ function startLyricSession() {
 
 function stopLyricSession() {
   if (signatureBarEl) {
-    signatureBarEl.classList.remove('lyric-scroll', 'lyric-bubble', 'two-line', 'single-lyric', 'pan-bar');
+    signatureBarEl.classList.remove('lyric-scroll', 'lyric-bubble', 'two-line', 'single-lyric', 'pan-bar', 'pan-both');
     signatureBarEl.style.removeProperty('--line-dur');
     signatureBarEl.style.removeProperty('--pan-shift');
     signatureBarEl.style.removeProperty('--pan-dur');
@@ -553,6 +578,17 @@ window.previewBilingualLyrics = function () {
 if (/[?&]lyricdemo=1(&|$)/.test(location.search)) {
   setTimeout(() => window.previewBilingualLyrics(), 1200);
 }
+
+// 清掉某首歌手动导入过、会盖住内置歌词的那份本地歌词
+window.clearSongLyric = function (title) {
+  if (!title) return '用法：echoDebug.clearLyric("歌名")';
+  try { localStorage.removeItem('echo_lyric_' + title); } catch (e) {}
+  const song = MUSIC_PLAYLIST.find(s => s.title === title);
+  if (song) { song._lyr = null; song._lyrRaw = null; }
+  if (musicPlaying && currentSong() && currentSong().title === title) startLyricSession();
+  renderMusicList();
+  return '已清除《' + title + '》的本地歌词，现在用内置歌词';
+};
 
 // ===== 时钟：驱动模拟播放和歌词同步 =====
 function stopClock() {
@@ -689,15 +725,8 @@ async function playLocalSong(song, seek) {
   startMusicLoadTimer();
   updateMusicBarUI();
 
-  let blobUrl = '';
-  try {
-    blobUrl = await fetchAudioBlob(song);
-  } catch (err) {
-    console.warn('[music] blob fetch failed, fallback to stream', song.title, err && err.message);
-  }
-  if (token !== audioPrepareToken || !musicPlaying) return;
-
-  const src = blobUrl || song.src;
+  // 直接边下边播：和白噪音一样立刻出声，不再等整首下载成 Blob。
+  const src = song.src;
   if (musicAudio.getAttribute('src') !== src) {
     musicAudio.src = src;
     try { musicAudio.load(); } catch (e) {}
@@ -720,12 +749,8 @@ async function playLocalSong(song, seek) {
   }
 }
 
-// 打开歌单时先把当前这首下载成 Blob，点播放时不用再从网络边下边播。
-function preloadCurrentSong() {
-  const song = currentSong();
-  if (!song || !isLocalSong(song)) return;
-  prefetchAudioBlob(song);
-}
+// 现在播放器直接流式播放，不再提前整首下载，所以这里保持为空。
+function preloadCurrentSong() {}
 
 function rememberSong() {
   const song = currentSong();
@@ -791,7 +816,6 @@ function musicGoto(delta) {
   } else {
     musicLoading = false;
     loadAudioForCurrent();
-    prefetchAudioBlob(currentSong());
   }
   updateMusicBarUI();
   rememberSong();

@@ -2543,8 +2543,9 @@ html[data-palette="blueberrycream"]:not([data-theme="dark"]) {
 .lyric-bubble .lyric-orig.pan-line .lyric-inner {
   animation: lyricPan var(--pan-dur, 5s) linear .15s forwards;
 }
-.lyric-bubble .lyric-main.pan-line,
-.lyric-bubble .lyric-orig.pan-line { text-align: left; }
+/* 双语两行同时超宽时：两行都占满宽度、从同一个左边开始，按同一速度一起滚 */
+.lyric-bubble.two-line.pan-both .lyric-main,
+.lyric-bubble.two-line.pan-both .lyric-orig { width: 100%; text-align: left; }
 @keyframes lyricPan {
   from { transform: translateX(0); }
   to { transform: translateX(var(--pan-shift, 0px)); }
