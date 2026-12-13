@@ -24,6 +24,37 @@ function renderAppVersion() {
 }
 renderAppVersion();
 
+// 手机上没有 F5：主动拉一份最新的 index.html 再带新参数打开，
+// 绕开浏览器对旧页面的缓存。聊天记录、心情、歌单都不动。
+const forceRefreshBtn = document.getElementById('forceRefreshSite');
+if (forceRefreshBtn) {
+  forceRefreshBtn.onclick = async () => {
+    forceRefreshBtn.disabled = true;
+    const oldText = forceRefreshBtn.textContent;
+    forceRefreshBtn.textContent = '刷新中…';
+    if (typeof showToast === 'function') showToast('正在获取最新版本…');
+    const base = location.href.split('?')[0].split('#')[0];
+    const url = base + '?refresh=' + Date.now() + (location.hash || '');
+    let fresh = false;
+    try {
+      const res = await fetch(url, { cache: 'reload' });
+      fresh = !!(res && res.ok);
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        regs.forEach(reg => { try { reg.update(); } catch (e) {} });
+      }
+    } catch (e) {}
+    if (fresh) {
+      try { location.replace(url); return; } catch (e) {}
+    }
+    location.reload();
+    setTimeout(() => {
+      forceRefreshBtn.disabled = false;
+      forceRefreshBtn.textContent = oldText;
+    }, 3000);
+  };
+}
+
 // 把图片/语音换成占位文字，其余字段原样保留
 function stripMedia(history) {
   return (history || []).map(m => {
