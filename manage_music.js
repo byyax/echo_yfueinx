@@ -177,6 +177,31 @@ function restoreHiddenMusic() {
 
 if (musicRestoreHiddenBtn) musicRestoreHiddenBtn.onclick = restoreHiddenMusic;
 
+// 清除下载过的歌曲缓存；不会动聊天记录和歌单。
+const musicClearCacheBtn = document.getElementById('musicClearCache');
+if (musicClearCacheBtn) {
+  musicClearCacheBtn.onclick = async () => {
+    if (!('caches' in window)) return showToast('当前浏览器不支持缓存管理');
+    const name = (typeof AUDIO_DISK_CACHE === 'string' && AUDIO_DISK_CACHE) ? AUDIO_DISK_CACHE : 'echo_audio_v1';
+    musicClearCacheBtn.disabled = true;
+    try {
+      let bytes = 0;
+      const cache = await caches.open(name);
+      const keys = await cache.keys();
+      for (const req of keys) {
+        const res = await cache.match(req);
+        if (!res) continue;
+        try { bytes += (await res.blob()).size; } catch (e) {}
+      }
+      await caches.delete(name);
+      showToast(bytes > 0 ? `已清除音乐缓存 ${(bytes / 1048576).toFixed(1)}MB` : '没有可清除的音乐缓存');
+    } catch (e) {
+      showToast('清除失败，稍后再试');
+    }
+    musicClearCacheBtn.disabled = false;
+  };
+}
+
 // 检查所有带 src 的音频能不能读到，方便判断“文件没上传”还是“网络慢”
 const musicCheckBtn = document.getElementById('musicCheckFiles');
 const musicCheckResult = document.getElementById('musicCheckResult');

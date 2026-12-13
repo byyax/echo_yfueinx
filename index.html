@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261212a12">
+    <link rel="stylesheet" href="style.css?v=20261214d">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -448,6 +448,7 @@
           <button class="btn-plain" id="musicBatchToggle">批量管理</button>
           <button class="btn-plain" id="musicTipToggle">说明</button>
           <span id="musicCountLabel"></span>
+          <button class="btn-plain" id="musicClearCache" title="清除下载过的歌曲缓存">清缓存</button>
           <div id="musicBatchActions">
             <button class="btn-plain" id="musicSelectAll">全选</button>
             <button class="btn-plain" id="musicMoveUp">↑ 上移</button>
@@ -2448,53 +2449,53 @@
       <button id="sharedScheduleNoticeView">查看</button>
     </div>
 
-    <script src="solar_time.js?v=20261212a7"></script>
-    <script src="decor_assets.js?v=20261212a7"></script>
-    <script src="data.js?v=20261212a7"></script>
-    <script src="life_library.js?v=20261213f"></script>
-    <script src="version.js?v=20261212a7"></script>
-    <script src="favorites.js?v=20261212a7"></script>
-    <script src="memory_box.js?v=20261212a7"></script>
-    <script src="letters.js?v=20261212a7"></script>
-    <script src="interact_result_replies.js?v=20261212a7"></script>
+    <script src="solar_time.js?v=20261214d"></script>
+    <script src="decor_assets.js?v=20261214d"></script>
+    <script src="data.js?v=20261214d"></script>
+    <script src="life_library.js?v=20261214d"></script>
+    <script src="version.js?v=20261214d"></script>
+    <script src="favorites.js?v=20261214d"></script>
+    <script src="memory_box.js?v=20261214d"></script>
+    <script src="letters.js?v=20261214d"></script>
+    <script src="interact_result_replies.js?v=20261214d"></script>
     <script src="history_store.js"></script>
     <script src="chat_sound.js"></script>
-    <script src="chat_images.js?v=20261212a7"></script>
-    <script src="chat_core.js?v=20261212a7"></script>
-    <script src="game_result_replies.js?v=20261212a7"></script>
-    <script src="chat_games.js?v=20261212a7"></script>
+    <script src="chat_images.js?v=20261214d"></script>
+    <script src="chat_core.js?v=20261214d"></script>
+    <script src="game_result_replies.js?v=20261214d"></script>
+    <script src="chat_games.js?v=20261214d"></script>
     <script src="chat_stickers.js"></script>
     <script src="chat_tools.js"></script>
-    <script src="chat_choice.js?v=20261212a7"></script>
-    <script src="choice_pool.js?v=20261212a7"></script>
-    <script src="chat_choice_proactive.js?v=20261212a7"></script>
-    <script src="chat_call.js?v=20261212a7"></script>
+    <script src="chat_choice.js?v=20261214d"></script>
+    <script src="choice_pool.js?v=20261214d"></script>
+    <script src="chat_choice_proactive.js?v=20261214d"></script>
+    <script src="chat_call.js?v=20261214d"></script>
     <script src="chat_money.js"></script>
-    <script src="manage_cards.js?v=20261212a7"></script>
-    <script src="manage_settings.js?v=20261212a7"></script>
-    <script src="manage_history.js?v=20261212a7"></script>
-    <script src="manage_data.js?v=20261212a7"></script>
-    <script src="music_lyrics.js?v=20261212a7"></script>
-    <script src="music_lyrics_bilingual.js?v=20261212a13"></script>
-    <script src="share_songs.js?v=20261212a7"></script>
-    <script src="chat_music.js?v=20261213b"></script>
+    <script src="manage_cards.js?v=20261214d"></script>
+    <script src="manage_settings.js?v=20261214d"></script>
+    <script src="manage_history.js?v=20261214d"></script>
+    <script src="manage_data.js?v=20261214d"></script>
+    <script src="music_lyrics.js?v=20261214d"></script>
+    <script src="music_lyrics_bilingual.js?v=20261214d"></script>
+    <script src="share_songs.js?v=20261214d"></script>
+    <script src="chat_music.js?v=20261214d"></script>
     <script src="manage_music.js"></script>
-    <script src="mood_pools.js?v=20261212a7"></script>
-    <script src="chat_mood.js?v=20261212a7"></script>
-    <script src="calendar.js?v=20261212a7"></script>
-    <script src="memory_store.js?v=20261212a7"></script>
-    <script src="memory_editor.js?v=20261212a7"></script>
-    <script src="photo_editor.js?v=20261212a7"></script>
-    <script src="signal_check.js?v=20261212a7"></script>
-    <script src="his_schedule.js?v=20261214a"></script>
-    <script src="schedule_lines.js?v=20261212a7"></script>
-    <script src="shared_schedule.js?v=20261212a7"></script>
-    <script src="schedule_reminders.js?v=20261212a7"></script>
-    <script src="offline_absence.js?v=20261213d"></script>
-    <script src="wallet.js?v=20261212a7"></script>
-    <script src="router.js?v=20261212a7"></script>
-    <script src="companion.js?v=20261212a15"></script>
-    <script src="debug_tools.js?v=20261212a12"></script>
+    <script src="mood_pools.js?v=20261214d"></script>
+    <script src="chat_mood.js?v=20261214d"></script>
+    <script src="calendar.js?v=20261214d"></script>
+    <script src="memory_store.js?v=20261214d"></script>
+    <script src="memory_editor.js?v=20261214d"></script>
+    <script src="photo_editor.js?v=20261214d"></script>
+    <script src="signal_check.js?v=20261214d"></script>
+    <script src="his_schedule.js?v=20261214d"></script>
+    <script src="schedule_lines.js?v=20261214d"></script>
+    <script src="shared_schedule.js?v=20261214d"></script>
+    <script src="schedule_reminders.js?v=20261214d"></script>
+    <script src="offline_absence.js?v=20261214d"></script>
+    <script src="wallet.js?v=20261214d"></script>
+    <script src="router.js?v=20261214d"></script>
+    <script src="companion.js?v=20261214d"></script>
+    <script src="debug_tools.js?v=20261214d"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
     <script>

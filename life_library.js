@@ -670,6 +670,12 @@ const LIFE_TRIP_PLACE = {
     ['☕', '在一家老房子里坐了会儿', 10, 19]
   ]
 };
+// 支持跨午夜的时间段，例如 22:00–26:00 其实是到凌晨 2 点。
+function lifeTripHourHit(from, to, h) {
+  const end = to % 24;
+  const wrap = to > 24 || from > end;
+  return wrap ? (h >= from || h < end) : (h >= from && h < to);
+}
 function lifeTripPickAt(time, trip) {
   const when = new Date(time);
   const h = when.getHours();
@@ -680,10 +686,7 @@ function lifeTripPickAt(time, trip) {
   const list = !known ? LIFE_TRIP_ANY
     : ((trip && trip.type === 'trip') ? LIFE_TRIP_WORK : LIFE_TRIP_TRAVEL);
   const seasonal = list.filter(item => !Array.isArray(item[4]) || item[4].indexOf(month) >= 0);
-  const fit = seasonal.filter(item => {
-    const from = item[2], to = item[3];
-    return from <= to ? (h >= from && h < to) : (h >= from || h < to);
-  });
+  const fit = seasonal.filter(item => lifeTripHourHit(item[2], item[3], h));
   const pool = (fit.length ? fit : seasonal).map(item => ({
     text: item[1], icon: item[0], from: item[2], to: item[3], weight: 3
   }));

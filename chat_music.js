@@ -10,6 +10,7 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: '两个视线, 一个视线', artist: 'EXO', src: 'music/stream/track01b_exo_two_views.mp3?v=20261210a', fallbackSrc: 'music/EXO - 两个视线, 一个视线.mp3', lrc: 'music/EXO - 两个视线, 一个视线.lrc' },
   { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
   { kind: 'song', title: '月光 (Moonlight)', artist: 'EXO-M', src: 'music/stream/track02b_exo_moonlight.mp3?v=20261204h', fallbackSrc: 'music/EXO-M - 月光 (Moonlight).mp3', lrc: 'music/EXO-M - 月光 (Moonlight).lrc' },
+  { kind: 'song', title: '야간비행', artist: 'MC Sniper / Rachael Yamagata', src: 'music/stream/track03d_mc_sniper_night_flight.mp3?v=20261214a', fallbackSrc: 'music/MC Sniper - 야간비행.mp3', lrc: 'music/MC Sniper - 야간비행.lrc' },
   { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
   { kind: 'song', title: 'Girl x Friend (女 x 友)', artist: 'EXO', src: 'music/stream/track03c_exo_girl_friend.mp3?v=20261212a', fallbackSrc: 'music/EXO - Girl x Friend (女 x 友).mp3', lrc: 'music/EXO - Girl x Friend (女 x 友).lrc' },
   { kind: 'song', title: 'first snow', artist: '松下優也', src: 'music/stream/track03b_first_snow.mp3?v=20261202a', fallbackSrc: 'music/松下優也 - first snow.mp3', lrc: 'music/松下優也 - first snow.lrc' },
@@ -101,6 +102,21 @@ function applyMusicOrder() {
   if (current >= 0) order.splice(current, 1);
   const anchor = order.indexOf('b:달빛 (月光)|GOT7');
   order.splice(anchor + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把 야간비행 放到 EXO-M 月光后面。
+(function ensureNightFlightOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:야간비행|MC Sniper / Rachael Yamagata';
+  const anchor = order.indexOf('b:月光 (Moonlight)|EXO-M');
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf('b:月光 (Moonlight)|EXO-M');
+  order.splice(at + 1, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 
@@ -658,6 +674,23 @@ function writeDiskAudio(url, blob) {
   caches.open(AUDIO_DISK_CACHE)
     .then(cache => cache.put(url, new Response(blob)))
     .catch(() => {});
+}
+// 歌单里已经不存在或换了版本的音频，把旧缓存清掉，避免白占空间和播到旧文件。
+async function pruneDiskAudioCache() {
+  if (!('caches' in window)) return;
+  try {
+    const valid = new Set();
+    MUSIC_PLAYLIST.forEach(s => {
+      if (!s) return;
+      if (s.src) valid.add(new URL(s.src, location.href).href);
+      if (s.fallbackSrc) valid.add(new URL(s.fallbackSrc, location.href).href);
+    });
+    const cache = await caches.open(AUDIO_DISK_CACHE);
+    const keys = await cache.keys();
+    for (const req of keys) {
+      if (!valid.has(req.url)) await cache.delete(req);
+    }
+  } catch (e) {}
 }
 
 function canPrefetchBlob(song) {
@@ -1568,3 +1601,6 @@ window.getMusicPlaylist = () => MUSIC_PLAYLIST;
 window.getMusicIndex = () => musicIndex;
 window.removeLocalTrack = removeLocalTrack;
 window.pickLyricsFor = pickLyricsFor;
+
+// 启动后清理歌单里已经不存在的旧音频缓存。
+setTimeout(pruneDiskAudioCache, 4000);
