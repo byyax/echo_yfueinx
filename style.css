@@ -2524,8 +2524,8 @@ html[data-palette="blueberrycream"]:not([data-theme="dark"]) {
 /* 双语歌词：上面译文，下面原文 */
 .lyric-bubble.two-line { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 22px 12px; }
 .lyric-bubble.two-line::before { display: none; }
-.lyric-bubble .lyric-main { display: block; font-size: 12.5px; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
-.lyric-bubble .lyric-orig { display: block; font-size: 10px; line-height: 1.15; opacity: .55; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.lyric-bubble .lyric-main { display: block; font-size: 12.5px; line-height: 1.35; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+.lyric-bubble .lyric-orig { display: block; font-size: 10px; line-height: 1.35; padding-bottom: 2px; opacity: .55; max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
 .lyric-bubble .lyric-inner { display: inline-block; white-space: nowrap; }
 
 /* 单行歌词：♪ 放进歌词里，太长时跟着一起滚 */
