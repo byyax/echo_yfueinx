@@ -22,6 +22,7 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: '雪化作泪滴 (Old Tape)', artist: 'Cheeze / Trazzy / 雾明', src: 'music/stream/track09_snow.mp3?v=20261128j', fallbackSrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).mp3', lrc: 'music/Cheeze,Trazzy,雾明 - 雪化作泪滴 (Old Tape).lrc' },
   { kind: 'song', title: 'Too Late', artist: 'After 7', src: 'music/stream/track07b_after7_too_late.mp3?v=20261210g', fallbackSrc: 'music/After 7 - Too Late.mp3', lrc: 'music/After 7 - Too Late.lrc' },
   { kind: 'song', title: 'My Love', artist: 'Dok2 / 朴宰范', src: 'music/stream/track10_my_love.mp3?v=20261128j', fallbackSrc: 'music/Dok2,朴宰范 - My Love.mp3', lrc: 'music/Dok2,朴宰范 - My Love.lrc' },
+  { kind: 'song', title: '21st Century Girl', artist: 'BTS (防弹少年团)', src: 'music/stream/track13_bts_21st_century_girl.mp3?v=20261214a', fallbackSrc: 'music/BTS (防弹少年团) - 21st Century Girl.mp3', lrc: 'music/BTS (防弹少年团) - 21st Century Girl.lrc' },
   { kind: 'song', title: 'Boy In Luv', artist: 'BTS (防弹少年团)', src: 'music/stream/track11_bts_boy_in_luv.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - Boy In Luv.mp3', lrc: 'music/BTS (防弹少年团) - Boy In Luv.lrc' },
   { kind: 'song', title: "Don't Go Back Tonight", artist: 'TizzyT', src: 'music/stream/track12_tizzyt.mp3?v=20261128j', fallbackSrc: "music/TizzyT - Don't Go Back Tonight.mp3", lrc: "music/TizzyT - Don't Go Back Tonight.lrc" },
 
@@ -152,6 +153,21 @@ function applyMusicOrder() {
   if (current === anchor + 1) return;
   if (current >= 0) order.splice(current, 1);
   order.splice(anchor + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把 21st Century Girl 放到 My Love 后面。
+(function ensure21stCenturyGirlOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:21st Century Girl|BTS (防弹少年团)';
+  const anchor = order.indexOf('b:My Love|Dok2 / 朴宰范');
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf('b:My Love|Dok2 / 朴宰范');
+  order.splice(at + 1, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 

@@ -1438,6 +1438,102 @@ const BUILTIN_LYRICS = {
 [02:52.000]每天都看着你的脸
 [02:54.000]baby i miss you twenty four,seven girl you already know
 [03:10.000]my love my love my love`,
+  "21st Century Girl": `[00:00.000]作词 : Pdogg/“hitman”bang/RM/Supreme Boi
+[00:00.000][by:Iyen7]
+[00:01.000]作曲 : Pdogg/“hitman”bang/RM/Supreme Boi
+[00:08.660]You worth it you perfect
+[00:11.100]Deserve it just work it
+[00:13.360]넌 귀티나 귀티
+[00:13.360]你贵气十足 贵气
+[00:14.470]또 pretty야 pretty
+[00:14.470]还pretty啊 pretty
+[00:15.840]빛이나 빛이 넌 진리이자 이치
+[00:15.840]闪闪发亮 发亮 你是真理啊 法则
+[00:18.180]혹시 누가 너를 자꾸 욕해 욕해
+[00:18.180]如果有人总对你唾骂 唾骂
+[00:20.540]Tell'em you're my lady
+[00:21.520]가서 전해 전해
+[00:21.520]去吧 转告他们 告诉他们
+[00:22.750]딴 놈들이 뭐라건
+[00:22.750]其他家伙都说些什么
+[00:23.730]이 세상이 뭐라건
+[00:23.730]这个世界都说些什么
+[00:25.070]넌 내게 최고 너 그대로
+[00:25.070]你对我而言是最棒的 你就如此
+[00:27.750]절대 쫄지 말아
+[00:27.750]千万不要胆怯
+[00:29.580]누가 뭐래도 넌 괜찮아 alright
+[00:29.580]不管其他人说些什么 你一直都很棒alright
+[00:32.390]강해 너는 말야
+[00:32.390]你最坚强了
+[00:34.050]You say yes or no yes or no perfect
+[00:37.510]20세기 소녀들아
+[00:37.510]20世纪的少女们啊
+[00:39.700]Live your life live your life come on baby
+[00:42.210]21세기 소녀들아
+[00:42.210]21世纪的少女们啊
+[00:44.310]You don't mind you don't mind that new lady
+[00:46.670]말해 너는 강하다고
+[00:46.670]说吧 你最强大
+[00:49.000]말해 넌 충분하다고
+[00:49.000]说吧 你最完美
+[00:51.380]Let you go let you go let you go
+[00:53.170]Let it go oh
+[00:58.250]All my ladies put your hands up
+[01:03.180]21세기 소녀 hands up
+[01:03.180]21世纪少女们啊 hands up
+[01:07.930]All my ladies put your hands up
+[01:12.600]Now scream
+[01:15.620]너 지나가네 남자들이 say
+[01:15.620]你所经之处 男人们都说
+[01:17.920]Oh yeah 쟤 뭐야 대체 누구야
+[01:17.920]Oh yeah 她是哪位 到底是谁啊
+[01:20.260]넋이 나가네 여자들이 say
+[01:20.260]都因此神魂颠倒 女人们都说
+[01:22.590]어 얘는 또 뭐야 대체 누구야
+[01:22.590]哦 她又是哪位 到底是谁啊
+[01:24.950]Oh bae 절대 낮추지 마
+[01:24.950]Oh bae 请绝对不要看轻你自己
+[01:27.300]Okay 쟤들에 널 맞추진 마
+[01:27.300]Okay 他们绝不能将你染指
+[01:29.650]You're mine 넌 충분히 아름다워
+[01:29.650]You‘re mine 你已经足够美丽
+[01:31.780]Don't worry don't worry baby you're beautiful
+[01:34.270]You you you
+[01:36.920]20세기 소녀들아
+[01:36.920]20世纪的少女们啊
+[01:38.990]Live your life live your life come on baby
+[01:41.630]21세기 소녀들아
+[01:41.630]21世纪的少女们啊
+[01:43.650]You don't mind you don't mind that new lady
+[01:46.060]말해 너는 강하다고
+[01:46.060]说吧 你最强大
+[01:48.400]말해 넌 충분하다고
+[01:48.400]说吧 你最完美
+[01:50.770]Let you go let you go let you go
+[01:52.580]Let it go oh
+[01:57.780]All my ladies put your hands up
+[02:02.570]21세기 소녀 hands up
+[02:02.570]21世纪少女 hands up
+[02:07.270]All my ladies put your hands up
+[02:12.050]Now scream
+[02:14.520]Everybody wanna love you
+[02:17.000]Everybody gonna love you
+[02:19.330]다른 건 걱정하지 마
+[02:19.330]不必担心其他
+[02:24.220]Everybody wanna love you bae
+[02:26.470]Everybody gonna love you bae
+[02:28.500]넌 사랑 받아 마땅해
+[02:28.500]你理所应当去接受爱慕
+[02:35.860]All my ladies put your hands up
+[02:40.570]21세기 소녀 hands up
+[02:45.240]All my ladies put your hands up
+[02:50.040]Now scream
+[02:54.920]All my ladies put your hands up
+[02:59.560]21세기 소녀 hands up
+[02:59.560]21世纪少女 hands up
+[03:04.230]All my ladies put your hands up
+[03:09.070]Now scream`,
   "Boy In Luv": `[00:00.000]作词 : Pdogg/“hitman”bang/Rap Monster/SUGA/Supreme Boi
 [00:00.155]作曲 : Pdogg/“hitman”bang/Rap Monster/SUGA/Supreme Boi
 [00:00.310]되고파 너의 오빠
