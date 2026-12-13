@@ -12,7 +12,8 @@ const LIFE_PACK_KEY = 'echo_life_packs_v1';
 const LIFE_BUILTIN_PACKS = [
   { id: 'work', name: '工作', enabled: false },
   { id: 'grad', name: '读研', enabled: false },
-  { id: 'abroad', name: '出国', enabled: false }
+  { id: 'abroad', name: '出国', enabled: false },
+  { id: 'travel', name: '旅行 / 外地', enabled: true }
 ];
 let lifePacks = (function () {
   try {
@@ -534,10 +535,12 @@ function lifeLibCleanPlaces(item) {
 
 // 拼一句。返回 null 表示当前时间没有可用素材。
 function lifeLibComposeAt(hour) {
-  const places = lifeLibByKind('place').filter(lifeEntryActive).filter(p => lifeLibHours(p, hour));
-  const actions = lifeLibByKind('action').filter(lifeEntryActive).filter(a => lifeLibHours(a, hour));
-  const details = lifeLibByKind('detail').filter(lifeEntryActive).filter(d => lifeLibHours(d, hour));
-  const wholes = lifeLibByKind('whole').filter(lifeEntryActive).filter(w => lifeLibHours(w, hour));
+  // 标了「旅行 / 外地」的素材只在出差旅行时用，不混进居家的归来记录。
+  const home = item => lifeEntryActive(item) && !(Array.isArray(item.packs) && item.packs.indexOf('travel') >= 0);
+  const places = lifeLibByKind('place').filter(home).filter(p => lifeLibHours(p, hour));
+  const actions = lifeLibByKind('action').filter(home).filter(a => lifeLibHours(a, hour));
+  const details = lifeLibByKind('detail').filter(home).filter(d => lifeLibHours(d, hour));
+  const wholes = lifeLibByKind('whole').filter(home).filter(w => lifeLibHours(w, hour));
 
   if (wholes.length && (Math.random() < 0.55 || !places.length || !actions.length)) {
     const w = lifeLibPick(wholes, hour);
@@ -589,6 +592,115 @@ function lifeLibComposeAt(hour) {
 // 给归来记录按时间取一条，并避免和已用过的重复。
 function lifePickAt(time) {
   return lifeLibComposeAt(new Date(time).getHours());
+}
+
+// 在外地时的生活片段：不再用居家的素材，按旅行/出差分开。
+const LIFE_TRIP_TRAVEL = [
+  ['🌤', '出门前在酒店窗边看了一会儿{place}的天', 6, 10],
+  ['🥣', '早上在{place}的街边吃了点当地早饭', 5, 10],
+  ['☕', '在{place}的咖啡馆坐了一上午', 9, 13],
+  ['🚶', '在{place}的老街慢慢走了一圈', 9, 17],
+  ['📷', '在{place}拍了不少照片', 9, 18],
+  ['🪑', '走累了在路边歇了一会儿', 10, 18],
+  ['🛍️', '在{place}的小店挑了半天', 10, 19],
+  ['🛏️', '走累了回酒店躺了一会儿', 13, 18],
+  ['🚌', '坐车的时候睡着了', 9, 20],
+  ['🍜', '随便找了家小店吃了碗热的', 11, 20],
+  ['🌇', '傍晚在{place}的河边走了一段', 17, 20],
+  ['🌙', '晚上在酒店附近散了会儿步', 18, 23],
+  ['🎁', '在{place}买了点带回去的东西', 10, 21],
+  ['📱', '回酒店的路上拍了张{place}的夜景', 18, 23],
+  ['🧳', '晚上在酒店收拾了一下行李', 20, 24],
+  ['🌙', '很晚了还没睡着，听着外面的声音', 22, 26],
+  ['❄️', '在{place}看到了今年的第一场雪', 8, 22, [11, 12, 1, 2, 3]],
+  ['🧣', '在{place}的街上冻得直搓手', 8, 23, [11, 12, 1, 2, 3]],
+  ['☕', '在{place}的咖啡馆里暖和了一会儿', 9, 22, [11, 12, 1, 2, 3]]
+];
+const LIFE_TRIP_WORK = [
+  ['☕', '早上在酒店楼下随便吃了点', 6, 10],
+  ['📋', '开完会出来天已经黑了', 17, 21],
+  ['🧾', '回酒店又改了一会儿文件', 20, 24],
+  ['🍱', '中午和同事在附近吃了碗面', 11, 14],
+  ['💻', '在酒店房间里开了个视频会', 9, 22],
+  ['🥤', '在{place}的便利店买了瓶水', 8, 22],
+  ['🌙', '忙完在窗边站了一会儿', 18, 24],
+  ['🚕', '打车回酒店的路上堵了很久', 17, 21],
+  ['📱', '很晚了还在回工作消息', 22, 26],
+  ['🧳', '临走前把东西都收好了', 15, 22]
+];
+// 不知道具体去哪的旅行，用不带地名的笼统片段。
+const LIFE_TRIP_ANY = [
+  ['🚶', '在街上漫无目的地走了一圈', 8, 19],
+  ['🍜', '在路边的小店随便吃了点', 10, 21],
+  ['🚌', '坐了很久的车，靠着窗睡着了', 8, 21],
+  ['🥤', '在便利店买了瓶水', 8, 22],
+  ['🛏️', '回住的地方躺了一会儿', 13, 19],
+  ['📷', '拍了几张路边的照片', 9, 19],
+  ['🌙', '晚上出去散了会儿步', 18, 23],
+  ['☕', '在咖啡馆坐了一下午', 13, 18],
+  ['🧳', '收拾了一下行李', 19, 24],
+  ['🪑', '在车站等了一会儿', 7, 21],
+  ['🌇', '傍晚在附近走了走', 17, 21],
+  ['📱', '很晚了还没睡着，翻着白天拍的照片', 22, 26]
+];
+// 去具体地方时的专属片段。
+const LIFE_TRIP_PLACE = {
+  '桂林': [
+    ['🏞️', '在漓江边坐了很久', 9, 18],
+    ['🛶', '坐竹筏的时候被溅了一身水', 9, 17],
+    ['🌃', '在阳朔的街上逛到天黑', 16, 22],
+    ['🍜', '吃了碗桂林米粉', 7, 22]
+  ],
+  '南宁': [
+    ['🍜', '在夜市吃了碗老友粉', 17, 23],
+    ['🌉', '在邕江边走了走', 17, 22],
+    ['🍢', '在夜市逛了一圈，吃了点烤串', 18, 23],
+    ['🌴', '在街上慢悠悠地走，风吹得很舒服', 9, 19]
+  ],
+  '三亚': [
+    ['🌊', '在海边待了一下午', 9, 18],
+    ['☀️', '被晒得有点红', 11, 17],
+    ['🌙', '晚上在海边听了会儿浪', 18, 23],
+    ['🥥', '买了个椰子坐在路边喝', 9, 20]
+  ],
+  '厦门': [
+    ['🏝️', '在鼓浪屿的小巷里绕了半天', 9, 18],
+    ['🌊', '在海边吹了会儿风', 9, 20],
+    ['🍜', '吃了碗沙茶面', 8, 21],
+    ['☕', '在一家老房子里坐了会儿', 10, 19]
+  ]
+};
+function lifeTripPickAt(time, trip) {
+  const when = new Date(time);
+  const h = when.getHours();
+  const month = when.getMonth() + 1;
+  const raw = String((trip && trip.place) || '');
+  const known = !!raw && raw !== '外地' && raw !== '周边';
+  // 知道去哪：旅行/出差分开；不知道去哪：用笼统的外地片段。
+  const list = !known ? LIFE_TRIP_ANY
+    : ((trip && trip.type === 'trip') ? LIFE_TRIP_WORK : LIFE_TRIP_TRAVEL);
+  const seasonal = list.filter(item => !Array.isArray(item[4]) || item[4].indexOf(month) >= 0);
+  const fit = seasonal.filter(item => {
+    const from = item[2], to = item[3];
+    return from <= to ? (h >= from && h < to) : (h >= from || h < to);
+  });
+  const pool = (fit.length ? fit : seasonal).map(item => ({
+    text: item[1], icon: item[0], from: item[2], to: item[3], weight: 3
+  }));
+  // 具体目的地的专属片段，和通用片段一起抽。
+  if (known && LIFE_TRIP_PLACE[raw]) {
+    LIFE_TRIP_PLACE[raw].forEach(item => pool.push({ text: item[1], icon: item[0], weight: 2 }));
+  }
+  // 你自己在生活片段里勾了「旅行 / 外地」的整句，也会一起参与抽取。
+  const custom = lifeLibByKind('whole')
+    .filter(x => Array.isArray(x.packs) && x.packs.indexOf('travel') >= 0)
+    .filter(lifeEntryActive)
+    .filter(x => lifeLibHours(x, h));
+  custom.forEach(x => pool.push({ text: x.text, icon: x.icon, weight: x.weight, windows: x.windows, from: x.from, to: x.to }));
+  const pick = lifeLibPick(pool, h);
+  if (!pick) return null;
+  const place = known ? raw : '当地';
+  return { text: String(pick.text).replace(/\{place\}/g, place), icon: pick.icon || '·' };
 }
 
 // ===== 生活片段编辑弹窗 =====
@@ -673,6 +785,7 @@ function lifeEditorEl() {
       <label class="life-field"><span>分类</span><select id="lifeKindSel"></select></label>
       <div class="life-pack-toggle"><button type="button" id="lifePacksToggle">更多分类（设定包）▾</button></div>
       <div class="life-packs" id="lifePacks"></div>
+      <p class="life-editor-hint">勾选「旅行 / 外地」＝只在他出差旅行时出现（分类请用「整句」）；文字里写 {place} 会替换成目的地。</p>
       <label class="life-field"><span>文字</span><input id="lifeTextInput" type="text" maxlength="60" placeholder="例如：去楼下买了早餐和咖啡"></label>
       <div class="life-field-row">
         <label class="life-field life-field-icon"><span>图标</span><input id="lifeIconInput" type="text" maxlength="4" placeholder="☕"></label>

@@ -78,7 +78,23 @@ const HIS_SCHEDULE_LIBRARY = [
   { time: '09:00', title: '出差 · 去深圳', type: 'trip', icon: '✈️', rare: true, weight: 1, place: '深圳' },
   { time: '07:50', title: '出差 · 去北京', type: 'trip', icon: '✈️', rare: true, weight: 1, place: '北京' },
   { time: '08:00', title: '短途旅行 · 去杭州', type: 'travel', icon: '🧳', rare: true, weight: 1, place: '杭州' },
+  { time: '07:40', title: '短途旅行 · 去苏州', type: 'travel', icon: '🧳', rare: true, weight: 1, place: '苏州' },
+  { time: '08:10', title: '短途旅行 · 去南京', type: 'travel', icon: '🧳', rare: true, weight: 1, place: '南京' },
+  { time: '08:20', title: '旅行 · 去青岛', type: 'travel', icon: '🧳', rare: true, weight: 0.8, place: '青岛', months: [12, 1, 2] },
+  { time: '08:30', title: '旅行 · 去威海', type: 'travel', icon: '🧳', rare: true, weight: 0.7, place: '威海', months: [12, 1, 2] },
+  { time: '09:00', title: '旅行 · 去哈尔滨', type: 'travel', icon: '🧳', rare: true, weight: 0.6, place: '哈尔滨', months: [11, 12, 1, 2, 3] },
+  { time: '09:10', title: '旅行 · 去长白山', type: 'travel', icon: '🧳', rare: true, weight: 0.5, place: '长白山', months: [11, 12, 1, 2, 3] },
   { time: '09:30', title: '长途旅行 · 去云南', type: 'travel', icon: '🧳', rare: true, weight: 0.7, place: '云南' },
+  { time: '08:50', title: '旅行 · 去东京', type: 'travel', icon: '🧳', rare: true, weight: 0.55, place: '东京' },
+  { time: '09:20', title: '旅行 · 去北海道', type: 'travel', icon: '🧳', rare: true, weight: 0.45, place: '北海道', months: [12, 1, 2, 3] },
+  { time: '09:00', title: '旅行 · 去首尔', type: 'travel', icon: '🧳', rare: true, weight: 0.7, place: '首尔' },
+  { time: '09:15', title: '旅行 · 去济州岛', type: 'travel', icon: '🧳', rare: true, weight: 0.6, place: '济州岛' },
+  { time: '08:40', title: '旅行 · 去桂林', type: 'travel', icon: '🧳', rare: true, weight: 0.8, place: '桂林' },
+  { time: '08:35', title: '旅行 · 去南宁', type: 'travel', icon: '🧳', rare: true, weight: 0.9, place: '南宁' },
+  { time: '09:05', title: '旅行 · 去三亚', type: 'travel', icon: '🧳', rare: true, weight: 0.7, place: '三亚', months: [11, 12, 1, 2, 3, 4] },
+  { time: '08:45', title: '旅行 · 去厦门', type: 'travel', icon: '🧳', rare: true, weight: 0.75, place: '厦门' },
+  // 没定去哪的旅行：只知道出去了几天，生活片段也写得笼统一点。
+  { time: '09:00', title: '旅行 · 出去几天', type: 'travel', icon: '🧳', rare: true, weight: 0.9 },
   { time: '10:00', title: '自驾去周边住一晚', type: 'travel', icon: '🚙', rare: true, weight: 1, outdoor: true, place: '周边' },
   { time: '18:00', title: '去外地参加朋友婚礼', type: 'social', icon: '💐', rare: true, weight: 1, evening: true, place: '外地' }
 ];
@@ -149,7 +165,22 @@ const HIS_SCHEDULE_DURATION_BY_TITLE = {
   '出差 · 去深圳': { days: [2, 6] },
   '出差 · 去北京': { days: [2, 6] },
   '短途旅行 · 去杭州': { days: [2, 5] },
+  '短途旅行 · 去苏州': { days: [2, 3] },
+  '短途旅行 · 去南京': { days: [2, 4] },
+  '旅行 · 去青岛': { days: [3, 5] },
+  '旅行 · 去威海': { days: [3, 5] },
+  '旅行 · 去哈尔滨': { days: [4, 6] },
+  '旅行 · 去长白山': { days: [3, 5] },
   '长途旅行 · 去云南': { days: [5, 8] },
+  '旅行 · 去东京': { days: [4, 7] },
+  '旅行 · 去北海道': { days: [5, 8] },
+  '旅行 · 去首尔': { days: [3, 6] },
+  '旅行 · 去济州岛': { days: [4, 6] },
+  '旅行 · 去桂林': { days: [3, 5] },
+  '旅行 · 去南宁': { days: [3, 5] },
+  '旅行 · 去三亚': { days: [4, 6] },
+  '旅行 · 去厦门': { days: [3, 5] },
+  '旅行 · 出去几天': { days: [2, 5] },
   '自驾去周边住一晚': { days: [2, 3] },
   '去外地参加朋友婚礼': { days: [2, 3] }
 };
@@ -391,7 +422,22 @@ const HIS_SCHEDULE_KIND_BY_TITLE = {
   '临时出差 · 去深圳': 'trip',
   '临时出差 · 去上海': 'trip',
   '短途旅行 · 去杭州': 'travel',
+  '短途旅行 · 去苏州': 'travel',
+  '短途旅行 · 去南京': 'travel',
+  '旅行 · 去青岛': 'travel',
+  '旅行 · 去威海': 'travel',
+  '旅行 · 去哈尔滨': 'travel',
+  '旅行 · 去长白山': 'travel',
   '长途旅行 · 去云南': 'travel',
+  '旅行 · 去东京': 'travel',
+  '旅行 · 去北海道': 'travel',
+  '旅行 · 去首尔': 'travel',
+  '旅行 · 去济州岛': 'travel',
+  '旅行 · 去桂林': 'travel',
+  '旅行 · 去南宁': 'travel',
+  '旅行 · 去三亚': 'travel',
+  '旅行 · 去厦门': 'travel',
+  '旅行 · 出去几天': 'travel',
   '自驾去周边住一晚': 'travel',
   '去外地参加朋友婚礼': 'social'
 };
@@ -403,7 +449,22 @@ const HIS_SCHEDULE_TRANSPORT_BY_TITLE = {
   '临时出差 · 去深圳': 'flight',
   '临时出差 · 去上海': 'flight',
   '短途旅行 · 去杭州': 'train',
+  '短途旅行 · 去苏州': 'train',
+  '短途旅行 · 去南京': 'train',
+  '旅行 · 去青岛': 'train',
+  '旅行 · 去威海': 'train',
+  '旅行 · 去哈尔滨': 'flight',
+  '旅行 · 去长白山': 'flight',
   '长途旅行 · 去云南': 'flight',
+  '旅行 · 去东京': 'flight',
+  '旅行 · 去北海道': 'flight',
+  '旅行 · 去首尔': 'flight',
+  '旅行 · 去济州岛': 'flight',
+  '旅行 · 去桂林': 'flight',
+  '旅行 · 去南宁': 'flight',
+  '旅行 · 去三亚': 'flight',
+  '旅行 · 去厦门': 'train',
+  '旅行 · 出去几天': 'train',
   '自驾去周边住一晚': 'car',
   '去外地参加朋友婚礼': 'train'
 };
@@ -447,6 +508,23 @@ function hsNearbyRare(key, range) {
   return false;
 }
 
+// 纯旅行之间至少隔一段时间，出差不受这个限制。
+function hsNearbyTravel(key, range) {
+  const base = calendarParseKey(key);
+  for (let offset = -range; offset <= range; offset++) {
+    if (!offset) continue;
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+    const rec = calendarData[calDateKey(d)];
+    if (!rec || !Array.isArray(rec.hisSchedule)) continue;
+    if (rec.hisSchedule.some(item => {
+      if (!item || !item.rare) return false;
+      const kind = hsTripType(item);
+      return kind === 'travel' || (!kind && item.place);
+    })) return true;
+  }
+  return false;
+}
+
 function hsEnsureDayRecord(key) {
   let day = calendarData[key];
   if (!day) {
@@ -482,10 +560,11 @@ function hsRecentTitles(key, days) {
   return titles;
 }
 
-function hsAllowed(item, weekday, wet, lead, recentTitles) {
+function hsAllowed(item, weekday, wet, lead, recentTitles, month) {
   if (item.days === 'weekday' && !weekday) return false;
   if (item.days === 'weekend' && weekday) return false;
   if (item.outdoor && wet) return false;
+  if (item.months && item.months.indexOf(month) < 0) return false;
   if (recentTitles.has(item.title)) return false;
   // 普通出差/旅行提前 2～10 天定；临时出差只提前 1～2 天。
   if (item.rare) {
@@ -559,15 +638,21 @@ function ensureHisSchedule(key, force) {
     calendarSave();
     return day.hisSchedule;
   }
-  const pool = HIS_SCHEDULE_LIBRARY.filter(item => !item.rare && hsAllowed(item, weekday, wet, lead, recentTitles));
-  const rarePool = HIS_SCHEDULE_LIBRARY.filter(item => item.rare && hsAllowed(item, weekday, wet, lead, recentTitles));
+  const month = date.getMonth() + 1;
+  const pool = HIS_SCHEDULE_LIBRARY.filter(item => !item.rare && hsAllowed(item, weekday, wet, lead, recentTitles, month));
+  const rarePool = HIS_SCHEDULE_LIBRARY.filter(item => item.rare && hsAllowed(item, weekday, wet, lead, recentTitles, month));
   const picked = [];
 
   // 大约每周一次“需要提前定下来”的远行；当天/前一天概率更低，附近已有就不重复。
   const rareChance = lead <= 1 ? 0.018 : 0.075;
   if (rarePool.length && !hsNearbyRare(dateKey, 6) && Math.random() < rareChance) {
     const rare = hsWeightedPick(rarePool);
-    if (rare) picked.push(rare);
+    if (rare) {
+      const kind = hsTripType(rare);
+      const leisure = kind === 'travel' || (!kind && rare.place);
+      // 出差可以照常；纯旅行最快三周一次。
+      if (!leisure || !hsNearbyTravel(dateKey, 21)) picked.push(rare);
+    }
   }
 
   if (!picked.length) {

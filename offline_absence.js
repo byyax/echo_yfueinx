@@ -83,6 +83,64 @@ function absenceEscape(text) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// 这一天是否在某段出差/旅行里；出发当天用当天记录里的行程。
+// 除了标准的出差/旅行，带地点和结束日期的外地婚礼、探亲也算在外。
+function absenceTripForDay(key) {
+  try {
+    const rec = calendarData && calendarData[key];
+    if (rec && Array.isArray(rec.hisSchedule)) {
+      const own = rec.hisSchedule.find(ev => ev && ev.endDate && String(ev.endDate) >= key
+        && ((typeof hsTripType === 'function' && hsTripType(ev)) || ev.place));
+      if (own) {
+        return {
+          ev: own,
+          type: (typeof hsTripType === 'function' && hsTripType(own)) || 'travel',
+          place: typeof hsTripPlace === 'function' ? hsTripPlace(own) : (own.place || ''),
+          startKey: key
+        };
+      }
+    }
+    if (typeof hsFindActiveTrip === 'function') {
+      const active = hsFindActiveTrip(key);
+      if (active) return active;
+    }
+    // 标准行程没认出来时，再看前两周有没有带地点的跨天安排。
+    const base = calendarParseKey(key);
+    for (let offset = 1; offset <= 14; offset++) {
+      const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - offset);
+      const prevKey = calDateKey(d);
+      const prev = calendarData && calendarData[prevKey];
+      if (!prev || !Array.isArray(prev.hisSchedule)) continue;
+      for (const ev of prev.hisSchedule) {
+        if (!ev || !ev.endDate || String(ev.endDate) < key || !ev.place) continue;
+        return {
+          startKey: prevKey,
+          ev: ev,
+          type: (typeof hsTripType === 'function' && hsTripType(ev)) || 'travel',
+          place: typeof hsTripPlace === 'function' ? hsTripPlace(ev) : (ev.place || '')
+        };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+// 行程里的那天，居家安排（家宴、朋友局、理发之类）不该再出现在归来记录里。
+// 出发当天只保留出门前的安排；用户自己加的、共同行程不动。
+function absenceEventConflictsTrip(ev, trip, key) {
+  if (!trip || !ev) return false;
+  if (ev.tripPart) return false;
+  if (typeof hsTripType === 'function' && hsTripType(ev)) return false;
+  if (ev.source === 'user' || ev.shared) return false;
+  if (trip.startKey && key === trip.startKey) {
+    const dep = String((trip.ev && trip.ev.time) || '').match(/^(\d{1,2}):(\d{2})$/);
+    const at = String(ev.time || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!dep || !at) return false;
+    return (Number(at[1]) * 60 + Number(at[2])) >= (Number(dep[1]) * 60 + Number(dep[2]));
+  }
+  return true;
+}
+
 function absenceBuildEvents(lastAt, now) {
   const start = Number(lastAt) || (now - 6 * 3600000);
   const end = Number(now) || Date.now();
@@ -91,13 +149,17 @@ function absenceBuildEvents(lastAt, now) {
   first.setHours(0, 0, 0, 0);
   const last = new Date(end);
   last.setHours(0, 0, 0, 0);
+  const tripByDay = new Map();
   for (let d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
     const key = absenceDateKey(d);
     try {
       if (typeof calendarEnsureDay === 'function') calendarEnsureDay(key);
       const list = typeof ensureHisSchedule === 'function' ? ensureHisSchedule(key) : [];
+      const trip = absenceTripForDay(key);
+      if (trip) tripByDay.set(key, trip);
       (Array.isArray(list) ? list : []).forEach(ev => {
         if (!ev || !ev.time) return;
+        if (absenceEventConflictsTrip(ev, trip, key)) return;
         const match = String(ev.time).match(/^(\d{1,2}):(\d{2})$/);
         if (!match) return;
         const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(match[1]), Number(match[2]), 0, 0).getTime();
@@ -114,13 +176,21 @@ function absenceBuildEvents(lastAt, now) {
 
   const life = [];
   const hours = Math.max(1, (end - start) / 3600000);
-  const want = Math.min(4, Math.max(1, Math.round(hours / 2)));
+  // 离开越久，片段越多；在外旅行/出差时最多 8 条，居家还是原来的 4 条。
+  const maxWant = tripByDay.size ? 8 : 4;
+  const want = Math.min(maxWant, Math.max(1, Math.round(hours / 2)));
   const used = new Set();
+  const lifeSpan = Math.max(1, end - start - 15 * 60000);
   for (let i = 0; i < want; i++) {
-    const at = start + 10 * 60000 + Math.random() * Math.max(1, end - start - 15 * 60000);
+    // 均匀铺在这段时间里，再抖一点，避免全挤在同一天同一时段。
+    const base = start + 10 * 60000 + (i + 0.5) * lifeSpan / want;
+    const at = Math.max(start + 5 * 60000, Math.min(end - 5 * 60000, base + (Math.random() - 0.5) * 30 * 60000));
     let picked = null;
+    const trip = tripByDay.get(absenceDateKey(new Date(at)));
     for (let tries = 0; tries < 4 && !picked; tries++) {
-      const sample = typeof lifePickAt === 'function' ? lifePickAt(at) : null;
+      const sample = (trip && typeof lifeTripPickAt === 'function')
+        ? lifeTripPickAt(at, trip)
+        : (typeof lifePickAt === 'function' ? lifePickAt(at) : null);
       if (sample && !used.has(sample.text)) picked = sample;
     }
     if (!picked) continue;
