@@ -51,6 +51,59 @@
     return '';
   }
 
+  // 特殊卡片的结构化信息，桌宠那边按这个画卡片。
+  function cardInfoOf(m) {
+    if (!m) return null;
+    const c = m.content || {};
+    const t = m.type;
+    if (t === 'location') return { tone: 'loc', icon: '📍', title: c.val || '位置', sub: '位置信息' };
+    if (t === 'redpacket') return { tone: c.isOpened ? 'grey' : 'red', icon: '🧧', title: c.isOpened ? '¥' + (c.amount || '0.00') : '恭喜发财', sub: '红包' + (c.note ? ' · ' + c.note : '') };
+    if (t === 'transfer') return { tone: c.isOpened ? 'grey' : 'trans', icon: c.isOpened ? '✅' : '💰', title: '¥' + (c.amount || '0.00'), sub: (c.isOpened ? '已收款' : '转账') + (c.note ? ' · ' + c.note : '') };
+    if (t === 'interact') return { tone: c.isOpened ? 'grey' : 'interact', icon: c.icon || '💞', title: c.name || '互动', sub: c.isRejected ? '已拒绝' : (c.isOpened ? '已接受' : '互动请求') };
+    if (t === 'gift') {
+      const gName = c.name || c.val || '神秘礼物';
+      return { tone: c.isOpened ? 'grey' : 'gift', icon: c.isOpened ? (c.icon || '🎁') : '🎁', title: c.isOpened ? gName : '礼物', sub: '礼物' };
+    }
+    if (t === 'musicshare') return { tone: 'music', icon: '🎵', title: c.name || '一首歌', sub: c.artist || '分享歌曲' };
+    if (t === 'musicinvite') return { tone: 'music', icon: '🎧', title: '一起听歌', sub: c.name ? '想和你听《' + c.name + '》' : '想和你一起听' };
+    if (t === 'choice') {
+      const opts = (Array.isArray(c.options) ? c.options : []).map(o => typeof o === 'string' ? o : (o && (o.label || o.text || o.val || ''))).filter(Boolean);
+      return { tone: 'choice', icon: c.special ? '💐' : (c.scheduleInvite ? '🗓️' : '☑️'), title: c.title || '帮我选一下', sub: c.scheduleInvite ? '共同行程邀请' : opts.slice(0, 3).join(' / ') };
+    }
+    if (t === 'gameinvite') return { tone: 'game', icon: '🎮', title: c.name || c.title || '小游戏', sub: '游戏邀请' };
+    return null;
+  }
+
+  async function resolveImage(v) {
+    if (typeof v !== 'string' || !v) return '';
+    if (v.indexOf('data:') === 0) return v;
+    if (v.indexOf('blob:') === 0) {
+      try {
+        const res = await fetch(v);
+        const blob = await res.blob();
+        return await new Promise(resolve => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(typeof fr.result === 'string' ? fr.result : '');
+          fr.onerror = () => resolve('');
+          fr.readAsDataURL(blob);
+        });
+      } catch (e) { return ''; }
+    }
+    try { return new URL(v, location.href).href; } catch (e) { return v; }
+  }
+
+  const IMG_CHUNK = 30000;
+  let imgSeq = 0;
+  function sendImage(data) {
+    if (typeof data !== 'string' || !data) return;
+    if (data.length <= IMG_CHUNK) { send({ type: 'image', data }); return; }
+    const id = 'i' + Date.now() + '_' + (++imgSeq);
+    const total = Math.ceil(data.length / IMG_CHUNK);
+    for (let i = 0; i < total; i++) {
+      send({ type: 'image-chunk', id, seq: i, total, data: data.slice(i * IMG_CHUNK, (i + 1) * IMG_CHUNK) });
+    }
+  }
+
   function snapshot() {
     const items = [];
     if (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) {
@@ -70,8 +123,27 @@
     }
   }
 
+  let lastThemeKey = '';
+  function currentTheme() {
+    try {
+      const cs = getComputedStyle(document.documentElement);
+      const primary = cs.getPropertyValue('--primary').trim();
+      if (!primary) return null;
+      return { primary, dark: document.documentElement.getAttribute('data-theme') === 'dark' };
+    } catch (e) { return null; }
+  }
+  function sendThemeIfChanged() {
+    const th = currentTheme();
+    if (!th) return;
+    const key = th.primary + '|' + (th.dark ? 'd' : 'l');
+    if (key === lastThemeKey) return;
+    lastThemeKey = key;
+    send({ type: 'theme', primary: th.primary, dark: th.dark });
+  }
+
   function checkNew() {
     if (!enabled) return;
+    sendThemeIfChanged();
     if (typeof chatHistory === 'undefined' || !Array.isArray(chatHistory) || !chatHistory.length) return;
     const newest = chatHistory[chatHistory.length - 1];
     const newestId = newest && (newest.id || null);
@@ -85,6 +157,15 @@
     lastMsgId = newestId;
     fresh.forEach(m => {
       if (!m || m.role !== 'other') return;
+      if (m.type === 'image') {
+        const v = m.content && typeof m.content.val === 'string' ? m.content.val : '';
+        if (v) { resolveImage(v).then(url => { if (url) sendImage(url); }); return; }
+      }
+      const card = cardInfoOf(m);
+      if (card) {
+        send({ type: 'card', card, text: previewOf(m) });
+        return;
+      }
       const text = previewOf(m);
       if (text) send({ type: 'message', text, time: m.time || Date.now() });
     });
