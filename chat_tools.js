@@ -210,7 +210,7 @@ function moodQuoteText(him) {
 
 function sendMoodCardOrLine(linePool, quote) {
   const cards = (typeof contents !== 'undefined' ? contents : [])
-    .filter(c => c && c.type === 'text' && String(c.val || '').trim());
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim() && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(c)));
   if (cards.length && Math.random() < 0.2) {
     const card = cards[Math.floor(Math.random() * cards.length)];
     sendMessage({ val: card.val, cardId: card.id }, 'text', false, quote);

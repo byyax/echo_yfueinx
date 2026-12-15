@@ -25,7 +25,7 @@ function absenceMessageCount(gapMs) {
 
 function absenceSendMessages(count, lastAt, now) {
   if (!count || typeof sendMessage !== 'function') return;
-  const pool = contents.filter(c => c && c.type === 'text' && String(c.val || '').trim());
+  const pool = contents.filter(c => c && c.type === 'text' && String(c.val || '').trim() && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(c)));
   if (!pool.length) return;
   const end = Number(now) || Date.now();
   const start = Number(lastAt) || (end - 6 * 3600000);
@@ -420,7 +420,7 @@ function absenceAutoBackfill(from, to, maxCount) {
   if (!total) return 0;
   if (maxCount) total = Math.min(maxCount, total);
   const cards = (typeof contents !== 'undefined' ? contents : [])
-    .filter(c => c && c.type === 'text' && String(c.val || '').trim());
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim() && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(c)));
   const pool = cards.length ? cards : null;
   const span = Math.max(60000, to - from);
   window.__autoMsgSending = true;

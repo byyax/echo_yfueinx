@@ -1117,7 +1117,7 @@ function closeAnniversaryReminder(goCalendar) {
 
 function calendarAnniversaryExtra() {
   const cards = (Array.isArray(contents) ? contents : [])
-    .filter(c => c && c.type === 'text' && String(c.val || '').trim())
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim() && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(c)))
     .map(c => String(c.val).trim())
     .filter(t => t.length <= 40);
   if (!cards.length || Math.random() > 0.55) return '';
@@ -1964,7 +1964,7 @@ function calendarRandomMood() {
 
 function calendarHisNote(tier) {
   const cards = (Array.isArray(contents) ? contents : [])
-    .filter(c => c && c.type === 'text' && String(c.val || '').trim())
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim() && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(c)))
     .map(c => String(c.val).trim());
   if (cards.length) {
     for (let i = cards.length - 1; i > 0; i--) {

@@ -8737,6 +8737,12 @@ html.anim-off *::after {
 .tag-mini-btn:hover { transform: translateY(-1px); }
 .tag-mini-btn.edit { background: rgba(var(--primary-rgb), .10); color: var(--primary-dark); }
 .tag-mini-btn.del { background: rgba(250,81,81,.09); color: #e05a5a; }
+.tag-mini-btn.toggle { background: rgba(140,140,140,.14); color: #6b7280; }
+.tag-mini-btn.toggle.is-on { background: rgba(111,191,115,.16); color: #4c8a52; }
+.tag-manage-row.is-disabled { opacity: .55; filter: grayscale(.7); }
+.tag-manage-row.is-disabled .tag-mini-btn.toggle { opacity: 1; }
+#pageCards .card-item.tag-off { opacity: .45; filter: grayscale(.75); }
+#pageCards .tag-item.is-off { opacity: .5; filter: grayscale(1); }
 .tag-manager-foot {
   padding: 12px 16px 16px;
   border-top: 1px solid rgba(var(--primary-rgb), .12);

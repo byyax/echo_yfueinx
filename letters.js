@@ -105,7 +105,7 @@ function formatLetterDate(ts) {
 
 function letterBodyFromCards() {
   const cards = (Array.isArray(contents) ? contents : [])
-    .filter(c => c && c.type === 'text' && String(c.val || '').trim())
+    .filter(c => c && c.type === 'text' && String(c.val || '').trim() && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(c)))
     .map(c => String(c.val).trim());
   if (!cards.length) return '';
   // 打乱后取 15～25 条；每条后面补一个空格，避免字卡没有标点时粘在一起。
