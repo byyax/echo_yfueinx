@@ -77,31 +77,37 @@
   async function resolveImage(v) {
     if (typeof v !== 'string' || !v) return '';
     if (v.indexOf('data:') === 0) return v;
-    if (v.indexOf('blob:') === 0) {
-      try {
-        const res = await fetch(v);
-        const blob = await res.blob();
-        return await new Promise(resolve => {
-          const fr = new FileReader();
-          fr.onload = () => resolve(typeof fr.result === 'string' ? fr.result : '');
-          fr.onerror = () => resolve('');
-          fr.readAsDataURL(blob);
-        });
-      } catch (e) { return ''; }
+    try {
+      const abs = (v.indexOf('blob:') === 0 || v.indexOf('http') === 0) ? v : new URL(v, location.href).href;
+      const res = await fetch(abs);
+      const blob = await res.blob();
+      return await new Promise(resolve => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(typeof fr.result === 'string' ? fr.result : '');
+        fr.onerror = () => resolve('');
+        fr.readAsDataURL(blob);
+      });
+    } catch (e) {
+      try { return new URL(v, location.href).href; } catch (err) { return ''; }
     }
-    try { return new URL(v, location.href).href; } catch (e) { return v; }
   }
 
-  const IMG_CHUNK = 30000;
+  // 每条控制在 12KB 以内，并留一点间隔，避免大图把数据通道塞爆。
+  const IMG_CHUNK = 12000;
   let imgSeq = 0;
   function sendImage(data) {
     if (typeof data !== 'string' || !data) return;
     if (data.length <= IMG_CHUNK) { send({ type: 'image', data }); return; }
     const id = 'i' + Date.now() + '_' + (++imgSeq);
     const total = Math.ceil(data.length / IMG_CHUNK);
-    for (let i = 0; i < total; i++) {
-      send({ type: 'image-chunk', id, seq: i, total, data: data.slice(i * IMG_CHUNK, (i + 1) * IMG_CHUNK) });
-    }
+    let i = 0;
+    const step = () => {
+      if (i >= total || !conn || !conn.open) return;
+      conn.send({ type: 'image-chunk', id, seq: i, total, data: data.slice(i * IMG_CHUNK, (i + 1) * IMG_CHUNK) });
+      i++;
+      setTimeout(step, 15);
+    };
+    step();
   }
 
   function snapshot() {
