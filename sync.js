@@ -30,13 +30,34 @@
     return chatHistory[chatHistory.length - 1].id || null;
   }
 
+  // 把各种消息折成一句短提示；文字直接显示原文。
+  function previewOf(m) {
+    if (!m) return '';
+    const c = m.content || {};
+    const type = m.type;
+    if (type === 'text') return typeof c.val === 'string' ? c.val : '';
+    if (type === 'image') return '[图片]';
+    if (type === 'audio') return '[语音]';
+    if (type === 'redpacket') return '[红包] ' + (c.note || '');
+    if (type === 'transfer') return '[转账] ¥' + (c.amount || '0.00') + (c.note ? ' ' + c.note : '');
+    if (type === 'gift') return '[礼物] ' + (c.name || c.val || '');
+    if (type === 'interact') return '[互动] ' + (c.name || '');
+    if (type === 'musicshare') return '[歌曲] ' + (c.name || '');
+    if (type === 'musicinvite') return '[一起听歌] ' + (c.name || '');
+    if (type === 'location') return '[位置] ' + (c.val || '');
+    if (type === 'choice') return '[选择] ' + (c.title || '');
+    if (type === 'gameinvite') return '[小游戏] ' + (c.name || c.title || '');
+    if (type === 'call') return '[通话] ' + (c.val || '');
+    return '';
+  }
+
   function snapshot() {
     const items = [];
     if (typeof chatHistory !== 'undefined' && Array.isArray(chatHistory)) {
       for (let i = chatHistory.length - 1; i >= 0 && items.length < 6; i--) {
         const m = chatHistory[i];
-        if (!m || m.role !== 'other' || m.type !== 'text') continue;
-        const text = m.content && typeof m.content.val === 'string' ? m.content.val : '';
+        if (!m || m.role !== 'other') continue;
+        const text = previewOf(m);
         if (text) items.unshift({ text, time: m.time || 0 });
       }
     }
@@ -63,8 +84,8 @@
     const fresh = chatHistory.slice(start);
     lastMsgId = newestId;
     fresh.forEach(m => {
-      if (!m || m.role !== 'other' || m.type !== 'text') return;
-      const text = m.content && typeof m.content.val === 'string' ? m.content.val : '';
+      if (!m || m.role !== 'other') return;
+      const text = previewOf(m);
       if (text) send({ type: 'message', text, time: m.time || Date.now() });
     });
   }
