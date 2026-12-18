@@ -362,13 +362,25 @@
       soundAudio = new Audio();
       soundAudio.loop = true;
       soundAudio.volume = 0.35;
+      soundAudio.preload = 'auto';
     }
     if (!soundUrl) {
       soundAudio.pause();
       return;
     }
-    soundAudio.src = soundUrl;
-    soundAudio.play().catch(() => {});
+    const same = soundAudio.getAttribute('src') === soundUrl;
+    if (!same) {
+      soundAudio.src = soundUrl;
+      try { soundAudio.load(); } catch (e) {}
+    }
+    const p = soundAudio.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        setTimeout(() => {
+          if (soundUrl && soundAudio) soundAudio.play().catch(() => {});
+        }, 800);
+      });
+    }
   }
 
   // ===== 呼吸提示音：闭眼也能听出该吸气、屏息还是呼气 =====
@@ -758,6 +770,7 @@
       else {
         try { musicPause(); } catch (e) {}
         musicAudio.volume = startVol;
+        if (typeof window.abortMusicAudioFetches === 'function') window.abortMusicAudioFetches();
       }
     };
     requestAnimationFrame(tick);

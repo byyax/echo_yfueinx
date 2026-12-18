@@ -148,6 +148,7 @@ function scheduleChoiceReply(time, delay, force) {
     window.__choiceInFlight = window.__choiceInFlight || new Set();
     const think = () => {
       if (started) return;
+      if (!msg || !msg.content || (msg.content.chosen && msg.content.chosen.length)) return;
       if (window.__choiceInFlight.has(time)) return;
       window.__choiceInFlight.add(time);
       // 这个标记会被存进聊天记录；如果上次处理到一半关掉了页面，它会把卡片永久锁死。
@@ -159,6 +160,11 @@ function scheduleChoiceReply(time, delay, force) {
       showTypingIndicator('思考中…');
       setTimeout(() => {
         if (typeof pendingReplyCount === 'undefined' || pendingReplyCount <= 0) hideTypingIndicator();
+        if (!msg.content || (msg.content.chosen && msg.content.chosen.length)) {
+          window.__choiceInFlight.delete(time);
+          if (msg.content) msg.content.__choiceReplying = false;
+          return;
+        }
         const opts = (msg.content.options || []).slice();
         if (!opts.length) { window.__choiceInFlight.delete(time); return; }
         const want = Math.min(Math.max(1, msg.content.pickCount || 1), opts.length);

@@ -667,13 +667,19 @@ function loadAudioForCurrent() {
 const audioBlobCache = new Map();
 const audioBlobPending = new Map();
 let audioPrepareToken = 0;
+// 暂停/切到陪着我时，把后台还在进行的整首下载停掉，别和陪伴白噪音抢带宽。
+const audioFetchAborts = new Set();
+function abortAudioFetches() {
+  audioFetchAborts.forEach(c => { try { c.abort(); } catch (e) {} });
+  audioFetchAborts.clear();
+}
 // 只有正在播的这一首的下载进度可以写进加载条，预加载别的歌不显示、不抢进度。
 let activeAudioLoadSrc = '';
 const AUDIO_BLOB_CACHE_MAX = 8;
 
 // 下载过的歌存进浏览器 Cache Storage：刷新、重开页面也不用再下。
 const AUDIO_DISK_CACHE = 'echo_audio_v1';
-const AUDIO_DISK_CACHE_MAX_BYTES = 8 * 1024 * 1024;
+const AUDIO_DISK_CACHE_MAX_BYTES = 48 * 1024 * 1024;
 async function readDiskAudio(url) {
   if (!('caches' in window)) return null;
   try {
@@ -744,7 +750,14 @@ function fetchAudioBlob(song) {
           cacheAudioBlob(song.src, objectUrl);
           return objectUrl;
         }
-        const res = await fetch(url, { cache: 'force-cache' });
+        const ctrl = new AbortController();
+        audioFetchAborts.add(ctrl);
+        let res;
+        try {
+          res = await fetch(url, { cache: 'force-cache', signal: ctrl.signal });
+        } finally {
+          audioFetchAborts.delete(ctrl);
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         let blob;
         if (res.body && res.body.getReader) {
@@ -783,6 +796,7 @@ function fetchAudioBlob(song) {
         cacheAudioBlob(song.src, objectUrl);
         return objectUrl;
       } catch (err) {
+        if (err && (err.name === 'AbortError' || (err.cause && err.cause.name === 'AbortError'))) throw err;
         lastError = err;
       }
     }
@@ -1615,6 +1629,7 @@ window.pickShareOnlySong = pickShareOnlySong;
 window.importMusicFiles = importMusicFiles;
 window.getMusicPlaylist = () => MUSIC_PLAYLIST;
 window.getMusicIndex = () => musicIndex;
+window.abortMusicAudioFetches = abortAudioFetches;
 window.removeLocalTrack = removeLocalTrack;
 window.pickLyricsFor = pickLyricsFor;
 
