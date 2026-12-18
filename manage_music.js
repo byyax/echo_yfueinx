@@ -279,6 +279,7 @@ function renderMusicManageList() {
   list.forEach((s, i) => {
     const hasLyric = (typeof lyricsFor === 'function') && lyricsFor(s).length > 0;
     const lyricTag = (typeof lyricBadge === 'function') ? lyricBadge(s) : (hasLyric ? ' · 有词' : '');
+    const cached = (typeof isAudioCached === 'function' && isAudioCached(s));
     const badge = (s.kind === 'song' && !s.src) ? '无音频'
       : (s.trackId ? '本地' : (s.kind === 'book' ? '听书' : '歌单'));
     const row = document.createElement('div');
@@ -301,7 +302,7 @@ function renderMusicManageList() {
       <span class="mm-index">${i + 1}</span>
       <div class="mm-main">
         <div class="mm-title">${escapeHtml(s.title)}</div>
-        <div class="mm-sub"><span class="mi-badge">${badge}</span>${escapeHtml(s.artist || '未知')}${escapeHtml(lyricTag)}${(typeof isAudioCached === 'function' && isAudioCached(s)) ? '<span class="mm-cache-tag" title="已存在设备缓存，播放不用重新下载">已缓存</span>' : ''}</div>
+        <div class="mm-sub"><span class="mi-badge">${badge}</span>${cached ? '<span class="mm-cache-tag" title="已存在设备缓存，播放不用重新下载"><i class="mm-cache-dot"></i>已缓存</span>' : ''}<span class="mm-rest">${escapeHtml(s.artist || '未知')}${escapeHtml(lyricTag)}</span></div>
       </div>`);
 
     if (musicBatchMode) {

@@ -12289,3 +12289,27 @@ button.mood-pool-chip:active { transform: scale(.96); }
 /* 已缓存标记：歌单标题后的小绿点 + 音乐管理里的文字小标 */
 .mi-cache-dot { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: #6fae5c; vertical-align: middle; box-shadow: 0 0 0 2px rgba(111,174,92,.18); }
 .mm-cache-tag { display: inline-block; margin-left: 6px; font-size: 9px; line-height: 1; padding: 2px 5px; border-radius: 6px; background: rgba(111,174,92,.14); color: #4f8a3e; vertical-align: middle; }
+
+/* 歌单里“已缓存”不占新位置：只在来源小标签右上角叠一个绿点 */
+.mi-badge.cached { position: relative; }
+.mi-badge.cached::after { content: ''; position: absolute; right: -3px; top: -3px; width: 5px; height: 5px; border-radius: 50%; background: #6fae5c; box-shadow: 0 0 0 1px var(--card-bg); }
+
+/* 歌单缓存点：放进“歌单”标签里面，圆点用当前主题色，标签包住圆点，后面的字跟着后移 */
+.mi-badge.cached { display: inline-flex; align-items: center; gap: 4px; position: static; }
+.mi-badge.cached::after { content: ''; position: static; width: 5px; height: 5px; flex-shrink: 0; border-radius: 50%; background: var(--primary); box-shadow: none; }
+
+/* 音乐管理：紧跟在来源标签后面的“圆点 + 已缓存”，圆点用主题色 */
+.mm-cache-tag { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; margin-right: 5px; font-size: 9px; line-height: 1; padding: 2px 5px; border-radius: 6px; background: rgba(var(--primary-rgb), .12); color: var(--primary-dark); vertical-align: middle; }
+.mm-cache-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+
+/* 音乐管理：来源标签和“已缓存”胶囊按同一中线对齐 */
+.mm-sub { line-height: 1.45; }
+.mm-sub .mi-badge, .mm-sub .mm-cache-tag { vertical-align: middle; margin-top: 0; margin-bottom: 0; }
+
+/* 音乐管理副标题整行用 flex 居中，标签、胶囊和后面的歌手/歌词在同一中线 */
+.mm-sub { display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.mm-sub .mi-badge, .mm-sub .mm-cache-tag { flex-shrink: 0; vertical-align: initial; }
+.mm-sub .mm-rest { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.45; }
+
+/* 音乐管理：“已缓存”胶囊贴近来源标签 */
+.mm-sub .mm-cache-tag { margin-left: 0; margin-right: 5px; }

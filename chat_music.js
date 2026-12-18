@@ -704,9 +704,13 @@ const cachedAudioUrls = new Set();
 function audioCacheKey(url) {
   try { return new URL(url, location.href).href; } catch (e) { return String(url || ''); }
 }
+// 本地测试（file://、localhost/127.0.0.1，或加 ?cachedemo=1）时没有网站缓存，自动预览“已缓存”标记样式。
+const AUDIO_CACHE_PREVIEW = /[?&]cachedemo=1(?:&|$)/.test(location.search || '')
+  || location.protocol === 'file:'
+  || /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname || '');
 function isAudioCached(song) {
-  if (!song) return false;
-  if (song.trackId) return true; // 本地导入的歌本来就在设备里
+  if (!song || song.trackId) return false; // 本地导入的歌不标缓存，免得和内置歌混在一起
+  if (AUDIO_CACHE_PREVIEW) return true;
   return !!(song.src && cachedAudioUrls.has(audioCacheKey(song.src)));
 }
 function refreshAudioCacheMarks() {
@@ -1579,8 +1583,8 @@ function renderMusicList() {
     const hasLyric = lyricsFor(s).length > 0;
     item.innerHTML = `<span class="mi-index">${i === musicIndex && musicPlaying ? '▶' : i + 1}</span>
       <div class="mi-main">
-        <div class="mi-title">${escapeHtml(s.title)}${isAudioCached(s) ? '<span class="mi-cache-dot" title="已缓存，播放不用重新下载"></span>' : ''}</div>
-        <div class="mi-sub"><span class="mi-badge">${badge}</span>${escapeHtml(s.artist || '')}${escapeHtml(lyricBadge(s))}</div>
+        <div class="mi-title">${escapeHtml(s.title)}</div>
+        <div class="mi-sub"><span class="mi-badge${isAudioCached(s) ? ' cached' : ''}"${isAudioCached(s) ? ' title="已缓存，播放不用重新下载"' : ''}>${badge}</span>${escapeHtml(s.artist || '')}${escapeHtml(lyricBadge(s))}</div>
       </div>`;
     const lyricBtn = document.createElement('button');
     lyricBtn.className = 'mi-mini' + (hasLyric ? ' on' : '');
