@@ -10,6 +10,7 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: '两个视线, 一个视线', artist: 'EXO', src: 'music/stream/track01b_exo_two_views.mp3?v=20261210a', fallbackSrc: 'music/EXO - 两个视线, 一个视线.mp3', lrc: 'music/EXO - 两个视线, 一个视线.lrc' },
   { kind: 'song', title: '달빛 (月光)', artist: 'GOT7', src: 'music/stream/track02_got7.mp3?v=20261128j', fallbackSrc: 'music/GOT7 - 달빛.mp3', lrc: 'music/GOT7 - 달빛.lrc' },
   { kind: 'song', title: '月光 (Moonlight)', artist: 'EXO-M', src: 'music/stream/track02b_exo_moonlight.mp3?v=20261204h', fallbackSrc: 'music/EXO-M - 月光 (Moonlight).mp3', lrc: 'music/EXO-M - 月光 (Moonlight).lrc' },
+  { kind: 'song', title: '기억을 걷는 밤 (Walk On Memories)', artist: 'EXO', src: 'music/stream/track02c_exo_walk_on_memories.mp3?v=20261219a', fallbackSrc: 'music/EXO - 기억을 걷는 밤 (Walk On Memories).mp3', lrc: 'music/EXO - 기억을 걷는 밤 (Walk On Memories).lrc' },
   { kind: 'song', title: '야간비행', artist: 'MC Sniper / Rachael Yamagata', src: 'music/stream/track03d_mc_sniper_night_flight.mp3?v=20261214a', fallbackSrc: 'music/MC Sniper - 야간비행.mp3', lrc: 'music/MC Sniper - 야간비행.lrc' },
   { kind: 'song', title: 'ANSWER', artist: '극한데뷔 야생돌', src: 'music/stream/track03_answer.mp3?v=20261128j', fallbackSrc: 'music/극한데뷔 야생돌 - ANSWER.mp3', lrc: 'music/극한데뷔 야생돌 - ANSWER.lrc' },
   { kind: 'song', title: 'Girl x Friend (女 x 友)', artist: 'EXO', src: 'music/stream/track03c_exo_girl_friend.mp3?v=20261212a', fallbackSrc: 'music/EXO - Girl x Friend (女 x 友).mp3', lrc: 'music/EXO - Girl x Friend (女 x 友).lrc' },
@@ -106,11 +107,29 @@ function applyMusicOrder() {
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 
-// 已保存过自定义顺序时，把 야간비행 放到 EXO-M 月光后面。
+// 已保存过自定义顺序时，把 야간비행 放到 기억을 걷는 밤 后面（没有这首时放到 EXO-M 月光后面）。
 (function ensureNightFlightOrder() {
   const order = readMusicKeyList(MUSIC_ORDER_KEY);
   if (!order.length) return;
   const key = 'b:야간비행|MC Sniper / Rachael Yamagata';
+  const anchorKey = order.indexOf('b:기억을 걷는 밤 (Walk On Memories)|EXO') >= 0
+    ? 'b:기억을 걷는 밤 (Walk On Memories)|EXO'
+    : 'b:月光 (Moonlight)|EXO-M';
+  const anchor = order.indexOf(anchorKey);
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf(anchorKey);
+  order.splice(at + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把 기억을 걷는 밤 放到 EXO-M 月光后面、야간비행 前面。
+(function ensureWalkOnMemoriesOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:기억을 걷는 밤 (Walk On Memories)|EXO';
   const anchor = order.indexOf('b:月光 (Moonlight)|EXO-M');
   if (anchor < 0) return;
   const current = order.indexOf(key);
