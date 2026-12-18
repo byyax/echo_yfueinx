@@ -194,6 +194,7 @@ if (musicClearCacheBtn) {
         try { bytes += (await res.blob()).size; } catch (e) {}
       }
       await caches.delete(name);
+      if (typeof window.refreshAudioCacheMarks === 'function') window.refreshAudioCacheMarks();
       showToast(bytes > 0 ? `已清除音乐缓存 ${(bytes / 1048576).toFixed(1)}MB` : '没有可清除的音乐缓存');
     } catch (e) {
       showToast('清除失败，稍后再试');
@@ -300,7 +301,7 @@ function renderMusicManageList() {
       <span class="mm-index">${i + 1}</span>
       <div class="mm-main">
         <div class="mm-title">${escapeHtml(s.title)}</div>
-        <div class="mm-sub"><span class="mi-badge">${badge}</span>${escapeHtml(s.artist || '未知')}${escapeHtml(lyricTag)}</div>
+        <div class="mm-sub"><span class="mi-badge">${badge}</span>${escapeHtml(s.artist || '未知')}${escapeHtml(lyricTag)}${(typeof isAudioCached === 'function' && isAudioCached(s)) ? '<span class="mm-cache-tag" title="已存在设备缓存，播放不用重新下载">已缓存</span>' : ''}</div>
       </div>`);
 
     if (musicBatchMode) {

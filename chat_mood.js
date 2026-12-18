@@ -739,14 +739,17 @@ function activeMoodEvent() {
 
 // 我说话时他的反应（只是有可能，不代表一定）
 const MY_MOOD_REACTION = {
-  happy:     { tier: 'happy',      pairs: [['开心', '被你感染'], ['放心', '看你开心']] },
-  excited:   { tier: 'excited',    pairs: [['激动', '被你说得']] },
-  intimate:  { tier: 'intimate',   pairs: [['心跳', '快了'], ['耳热', '被你撩到']] },
-  jealous:   { tier: 'jealous',    pairs: [['泛酸', '不承认']] },
-  sad:       { tier: 'waiting',    pairs: [['担心', '想哄你'], ['心疼', '不知道怎么哄']] },
-  irritated: { tier: 'restrained', pairs: [['忍着', '不跟你吵']] },
-  anxious:   { tier: 'waiting',    pairs: [['忐忑', '怕你生气'], ['小心', '在哄你']] },
-  anxiety:   { tier: 'waiting',    pairs: [['担心', '想让你放松'], ['心疼', '别熬太晚']] }
+  happy:      { tier: 'happy',      pairs: [['开心', '被你感染'], ['放心', '看你开心'], ['雀跃', '跟着你一起开心'], ['心情好', '嘴角压不住'], ['满足', '听你说话就开心']] },
+  excited:    { tier: 'excited',    pairs: [['激动', '被你说得'], ['坐不住', '等你继续说'], ['精神了', '被你说得']] },
+  intimate:   { tier: 'intimate',   pairs: [['心跳', '快了'], ['耳热', '被你撩到'], ['心软', '想抱你'], ['脸热', '被你叫到'], ['想靠近', '想牵你的手'], ['心跳', '漏了一拍']] },
+  jealous:    { tier: 'jealous',    pairs: [['泛酸', '不承认'], ['吃味', '假装不在意'], ['闷闷的', '等你解释']] },
+  sad:        { tier: 'waiting',    pairs: [['担心', '想哄你'], ['心疼', '不知道怎么哄'], ['坐不住', '想马上到你身边'], ['心疼', '看你难过我也难受']] },
+  irritated:  { tier: 'restrained', pairs: [['忍着', '不跟你吵'], ['忍着', '先深呼吸'], ['闷着', '不跟你计较']] },
+  anxious:    { tier: 'waiting',    pairs: [['忐忑', '怕你生气'], ['小心', '在哄你'], ['不安', '怕自己说错话']] },
+  anxiety:    { tier: 'waiting',    pairs: [['担心', '想让你放松'], ['心疼', '别熬太晚'], ['担心', '你别一个人扛着'], ['心疼', '想替你分担']] },
+  sleepy:     { tier: 'sleepy',     pairs: [['困倦', '听你声音就犯困'], ['打哈欠', '被你传染'], ['软绵绵', '想靠着你睡']] },
+  playful:    { tier: 'playful',    pairs: [['手痒', '想逗你'], ['坏笑', '陪你闹'], ['想闹', '等你接招'], ['精神了', '想跟你玩']] },
+  thoughtful: { tier: 'thoughtful', pairs: [['心里暖暖的', '被惦记'], ['惦记', '你到家了吗'], ['走神', '想着你刚才的话'], ['出神', '在等你的消息']] }
 };
 
 // 命中关键词，但前面紧挨着否定词（不开心 / 没生气 / 不困 / 别担心）就不算。

@@ -612,10 +612,17 @@ const LIFE_TRIP_TRAVEL = [
   ['📱', '回酒店的路上拍了张{place}的夜景', 18, 23],
   ['🧳', '晚上在酒店收拾了一下行李', 20, 24],
   ['🌙', '很晚了还没睡着，听着外面的声音', 22, 26],
-  ['❄️', '在{place}，今天下雪了', 8, 22, [11, 12, 1, 2, 3]],
-  ['🌨️', '在{place}看到了这里的雪', 8, 22, [11, 12, 1, 2, 3]],
-  ['🧣', '在{place}的街上冻得直搓手', 8, 23, [11, 12, 1, 2, 3]],
-  ['☕', '在{place}的咖啡馆里暖和了一会儿', 9, 22, [11, 12, 1, 2, 3]]
+  ['🌸', '在{place}吹了会儿风，路边的花都开了', 9, 18, [3, 4, 5]],
+  ['☀️', '太阳很大，在{place}走了会儿就出汗了', 10, 17, [5, 6, 7, 8, 9]],
+  ['🌦️', '在{place}突然下了场雨，来得快去得也快', 8, 20, [3, 4, 5, 6, 7, 8, 9]],
+  ['⛈️', '在{place}突然下了一场暴雨，躲了会儿雨才继续走', 11, 20, [5, 6, 7, 8, 9]],
+  ['🌧️', '雨停之后凉快了不少，在{place}又走了走', 8, 21, [4, 5, 6, 7, 8, 9]],
+  ['🍂', '在{place}吹着风，路边的落叶被卷了起来', 9, 18, [9, 10, 11]],
+  ['🌤️', '在{place}晒着太阳，风吹过来暖暖的', 9, 17, [11, 12, 1, 2, 3], { warm: true }],
+  ['❄️', '在{place}，今天下雪了', 8, 22, [12, 1, 2], { cold: true }],
+  ['🌨️', '在{place}看到了这里的雪', 8, 22, [12, 1, 2], { cold: true }],
+  ['🧣', '在{place}的街上冻得直搓手', 8, 23, [11, 12, 1, 2, 3], { cold: true }],
+  ['☕', '在{place}的咖啡馆里暖和了一会儿', 9, 22, [11, 12, 1, 2, 3], { cold: true }]
 ];
 const LIFE_TRIP_WORK = [
   ['☕', '早上在酒店楼下随便吃了点', 6, 10],
@@ -642,7 +649,11 @@ const LIFE_TRIP_ANY = [
   ['🧳', '收拾了一下行李', 19, 24],
   ['🪑', '在车站等了一会儿', 7, 21],
   ['🌇', '傍晚在附近走了走', 17, 21],
-  ['📱', '很晚了还没睡着，翻着白天拍的照片', 22, 26]
+  ['📱', '很晚了还没睡着，翻着白天拍的照片', 22, 26],
+  ['☀️', '太阳很晒，走了一会儿就出了一身汗', 10, 17, [5, 6, 7, 8, 9]],
+  ['🌦️', '路上突然下了一阵雨，躲在屋檐下等它停', 8, 21, [3, 4, 5, 6, 7, 8, 9]],
+  ['🌧️', '雨来得快去得也快，很快又出了太阳', 8, 21, [3, 4, 5, 6, 7, 8, 9]],
+  ['🍂', '风有点大，路边的叶子被吹得到处都是', 9, 19, [9, 10, 11]]
 ];
 // 去具体地方时的专属片段。
 const LIFE_TRIP_PLACE = {
@@ -677,6 +688,18 @@ function lifeTripHourHit(from, to, h) {
   const wrap = to > 24 || from > end;
   return wrap ? (h >= from || h < end) : (h >= from && h < to);
 }
+// 南方暖地：冬天不下雪，只出暖冬片段；北方/日韩/山水地才出雪和冷的片段。
+const LIFE_TRIP_WARM_PLACES = ['三亚', '厦门', '桂林', '南宁'];
+function lifeTripWeatherAllowed(item, month, raw, known) {
+  const months = item[4];
+  if (Array.isArray(months) && months.indexOf(month) < 0) return false;
+  const opt = item[5];
+  if (!opt) return true;
+  const warm = known && LIFE_TRIP_WARM_PLACES.indexOf(raw) >= 0;
+  if (opt.warm && !warm) return false;
+  if (opt.cold && warm) return false;
+  return true;
+}
 function lifeTripPickAt(time, trip) {
   const when = new Date(time);
   const h = when.getHours();
@@ -686,7 +709,7 @@ function lifeTripPickAt(time, trip) {
   // 知道去哪：旅行/出差分开；不知道去哪：用笼统的外地片段。
   const list = !known ? LIFE_TRIP_ANY
     : ((trip && trip.type === 'trip') ? LIFE_TRIP_WORK : LIFE_TRIP_TRAVEL);
-  const seasonal = list.filter(item => !Array.isArray(item[4]) || item[4].indexOf(month) >= 0);
+  const seasonal = list.filter(item => lifeTripWeatherAllowed(item, month, raw, known));
   const fit = seasonal.filter(item => lifeTripHourHit(item[2], item[3], h));
   const pool = (fit.length ? fit : seasonal).map(item => ({
     text: item[1], icon: item[0], from: item[2], to: item[3], weight: 3

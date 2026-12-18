@@ -699,12 +699,27 @@ const AUDIO_BLOB_CACHE_MAX = 8;
 // 下载过的歌存进浏览器 Cache Storage：刷新、重开页面也不用再下。
 const AUDIO_DISK_CACHE = 'echo_audio_v1';
 const AUDIO_DISK_CACHE_MAX_BYTES = 48 * 1024 * 1024;
+// 当前已缓存在磁盘上的音频地址，用来在歌单/音乐管理里打“已缓存”标记。
+const cachedAudioUrls = new Set();
+function audioCacheKey(url) {
+  try { return new URL(url, location.href).href; } catch (e) { return String(url || ''); }
+}
+function isAudioCached(song) {
+  if (!song) return false;
+  if (song.trackId) return true; // 本地导入的歌本来就在设备里
+  return !!(song.src && cachedAudioUrls.has(audioCacheKey(song.src)));
+}
+function refreshAudioCacheMarks() {
+  if (typeof renderMusicList === 'function') renderMusicList();
+  if (typeof renderMusicManageList === 'function') renderMusicManageList();
+}
 async function readDiskAudio(url) {
   if (!('caches' in window)) return null;
   try {
     const cache = await caches.open(AUDIO_DISK_CACHE);
     const res = await cache.match(url);
     if (!res) return null;
+    cachedAudioUrls.add(audioCacheKey(url));
     const blob = await res.blob();
     return blob && blob.size ? blob : null;
   } catch (e) { return null; }
@@ -714,6 +729,7 @@ function writeDiskAudio(url, blob) {
   if (blob.size > AUDIO_DISK_CACHE_MAX_BYTES) return; // 白噪音这类超大文件不占空间
   caches.open(AUDIO_DISK_CACHE)
     .then(cache => cache.put(url, new Response(blob)))
+    .then(() => { cachedAudioUrls.add(audioCacheKey(url)); refreshAudioCacheMarks(); })
     .catch(() => {});
 }
 // 歌单里已经不存在或换了版本的音频，把旧缓存清掉，避免白占空间和播到旧文件。
@@ -728,11 +744,18 @@ async function pruneDiskAudioCache() {
     });
     const cache = await caches.open(AUDIO_DISK_CACHE);
     const keys = await cache.keys();
+    cachedAudioUrls.clear();
     for (const req of keys) {
       if (!valid.has(req.url)) await cache.delete(req);
+      else cachedAudioUrls.add(req.url);
     }
+    refreshAudioCacheMarks();
   } catch (e) {}
 }
+window.refreshAudioCacheMarks = function() {
+  cachedAudioUrls.clear();
+  pruneDiskAudioCache();
+};
 
 function canPrefetchBlob(song) {
   return !!(song && song.src && !/^data:/i.test(song.src) && !/^blob:/i.test(song.src));
@@ -1556,7 +1579,7 @@ function renderMusicList() {
     const hasLyric = lyricsFor(s).length > 0;
     item.innerHTML = `<span class="mi-index">${i === musicIndex && musicPlaying ? '▶' : i + 1}</span>
       <div class="mi-main">
-        <div class="mi-title">${escapeHtml(s.title)}</div>
+        <div class="mi-title">${escapeHtml(s.title)}${isAudioCached(s) ? '<span class="mi-cache-dot" title="已缓存，播放不用重新下载"></span>' : ''}</div>
         <div class="mi-sub"><span class="mi-badge">${badge}</span>${escapeHtml(s.artist || '')}${escapeHtml(lyricBadge(s))}</div>
       </div>`;
     const lyricBtn = document.createElement('button');
