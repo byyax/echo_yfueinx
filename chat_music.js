@@ -16,6 +16,8 @@ const MUSIC_LIBRARY = [
   { kind: 'song', title: 'Girl x Friend (女 x 友)', artist: 'EXO', src: 'music/stream/track03c_exo_girl_friend.mp3?v=20261212a', fallbackSrc: 'music/EXO - Girl x Friend (女 x 友).mp3', lrc: 'music/EXO - Girl x Friend (女 x 友).lrc' },
   { kind: 'song', title: 'first snow', artist: '松下優也', src: 'music/stream/track03b_first_snow.mp3?v=20261202a', fallbackSrc: 'music/松下優也 - first snow.mp3', lrc: 'music/松下優也 - first snow.lrc' },
   { kind: 'song', title: 'I NEED U', artist: 'BTS (防弹少年团)', src: 'music/stream/track04_bts_i_need_u.mp3?v=20261128j', fallbackSrc: 'music/BTS (防弹少年团) - I NEED U.mp3', lrc: 'music/BTS (防弹少年团) - I NEED U.lrc' },
+  { kind: 'song', title: 'RUN', artist: 'BTS (防弹少年团)', src: 'music/stream/track04b_bts_run.mp3?v=20261219q', fallbackSrc: 'music/BTS (防弹少年团) - RUN.mp3', lrc: 'music/BTS (防弹少年团) - RUN.lrc' },
+  { kind: 'song', title: '아침부터 아침까지 (ah-ah)', artist: 'Teen Top', src: 'music/stream/track03e_teen_top_ah_ah.mp3?v=20261219r', fallbackSrc: 'music/Teen Top - 아침부터 아침까지 (ah-ah).mp3', lrc: 'music/Teen Top - 아침부터 아침까지 (ah-ah).lrc' },
   { kind: 'song', title: 'Mr. "Broken Heart"（"心碎"先生）', artist: '松下優也', src: 'music/stream/track05_matsuura.mp3?v=20261128j', fallbackSrc: 'music/松下優也 - Mr. Broken Heart.mp3', lrc: 'music/松下優也 - Mr. Broken Heart.lrc' },
   { kind: 'song', title: '明知故犯', artist: 'Max李玄', src: 'music/stream/track06_max.mp3?v=20261128j', fallbackSrc: 'music/Max李玄 - 明知故犯.mp3', lrc: 'music/Max李玄 - 明知故犯.lrc' },
   { kind: 'song', title: 'My Lady (Chinese Ver.)', artist: 'EXO', src: 'music/stream/track07_exo.mp3?v=20261128j', fallbackSrc: 'music/EXO - My Lady (Chinese Ver.).mp3', lrc: 'music/EXO - My Lady (Chinese Ver.).lrc' },
@@ -175,6 +177,21 @@ function applyMusicOrder() {
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 
+// 已保存过自定义顺序时，把 RUN 放到 I NEED U 后面。
+(function ensureRunOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:RUN|BTS (防弹少年团)';
+  const anchor = order.indexOf('b:I NEED U|BTS (防弹少年团)');
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor + 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf('b:I NEED U|BTS (防弹少年团)');
+  order.splice(at + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
 // 已保存过自定义顺序时，把 21st Century Girl 放到 My Love 后面。
 (function ensure21stCenturyGirlOrder() {
   const order = readMusicKeyList(MUSIC_ORDER_KEY);
@@ -202,6 +219,22 @@ function applyMusicOrder() {
   if (current >= 0) order.splice(current, 1);
   const at = order.indexOf('b:ANSWER|극한데뷔 야생돌');
   order.splice(at + 1, 0, key);
+  writeMusicKeyList(MUSIC_ORDER_KEY, order);
+})();
+
+// 已保存过自定义顺序时，把 Teen Top 的 ah-ah 放到“心碎先生”前面。
+(function ensureTeenTopOrder() {
+  const order = readMusicKeyList(MUSIC_ORDER_KEY);
+  if (!order.length) return;
+  const key = 'b:아침부터 아침까지 (ah-ah)|Teen Top';
+  const anchorKey = 'b:Mr. "Broken Heart"（"心碎"先生）|松下優也';
+  const anchor = order.indexOf(anchorKey);
+  if (anchor < 0) return;
+  const current = order.indexOf(key);
+  if (current === anchor - 1) return;
+  if (current >= 0) order.splice(current, 1);
+  const at = order.indexOf(anchorKey);
+  order.splice(at, 0, key);
   writeMusicKeyList(MUSIC_ORDER_KEY, order);
 })();
 
