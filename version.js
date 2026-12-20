@@ -6,5 +6,5 @@
 // 改完后把 index.html 里 version.js 后面的 ?v= 一起改掉，
 // 否则手机可能继续用旧缓存。
 const APP_UPDATE_DATE = '26.12.20';
-const APP_VERSION = '20.54';
+const APP_VERSION = '20.55';
 const APP_VERSION_LABEL = APP_UPDATE_DATE + ' - ' + APP_VERSION;

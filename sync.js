@@ -56,6 +56,15 @@
     if (!m) return null;
     const c = m.content || {};
     const t = m.type;
+    if (t === 'text' && c.quote) {
+      const q = c.quote || {};
+      const sender = q.sender || q.name || '';
+      let qtext = q.text || q.val || '';
+      if (q.kind === 'mood') qtext = qtext || '心情记录';
+      if (String(qtext).length > 26) qtext = String(qtext).slice(0, 26) + '…';
+      const icon = q.kind === 'mood' ? '💭' : (q.anniversaryId ? '💞' : (q.kind === 'schedule' ? '🗓️' : '💬'));
+      return { tone: 'quote', icon, title: c.val || qtext || '引用回复', sub: '引用 ' + (sender ? sender + '：' : '') + qtext };
+    }
     if (t === 'location') return { tone: 'loc', icon: '📍', title: c.val || '位置', sub: '位置信息' };
     if (t === 'redpacket') return { tone: c.isOpened ? 'grey' : 'red', icon: '🧧', title: c.isOpened ? '¥' + (c.amount || '0.00') : '恭喜发财', sub: '红包' + (c.note ? ' · ' + c.note : '') };
     if (t === 'transfer') return { tone: c.isOpened ? 'grey' : 'trans', icon: c.isOpened ? '✅' : '💰', title: '¥' + (c.amount || '0.00'), sub: (c.isOpened ? '已收款' : '转账') + (c.note ? ' · ' + c.note : '') };
@@ -150,6 +159,7 @@
   function checkNew() {
     if (!enabled) return;
     sendThemeIfChanged();
+    sendMusicIfChanged();
     if (typeof chatHistory === 'undefined' || !Array.isArray(chatHistory) || !chatHistory.length) return;
     const newest = chatHistory[chatHistory.length - 1];
     const newestId = newest && (newest.id || null);
@@ -176,6 +186,27 @@
       if (text) send({ type: 'message', text, time: m.time || Date.now() });
     });
   }
+
+  // 音乐状态：手机播放器播放/暂停/切歌时推给小霏，用来飘音符。
+  let lastMusicKey = '';
+  function sendMusicIfChanged() {
+    let playing = false, title = '', artist = '';
+    try {
+      if (typeof musicPlaying !== 'undefined' && typeof currentSong === 'function') {
+        const song = currentSong();
+        if (song) {
+          playing = !!musicPlaying;
+          title = SongField(song.title);
+          artist = SongField(song.artist);
+        }
+      }
+    } catch (e) {}
+    const key = (playing ? '1' : '0') + '|' + title + '|' + artist;
+    if (key === lastMusicKey) return;
+    lastMusicKey = key;
+    send({ type: 'music', playing, title, artist });
+  }
+  function SongField(v) { return typeof v === 'string' ? v : (v == null ? '' : String(v)); }
 
   function scheduleRetry(code) {
     if (!enabled) return;
@@ -205,7 +236,9 @@
         conn.on('open', () => {
           setStatus('已连接', '#6fbf73');
           lastMsgId = lastId();
+          lastMusicKey = '';
           send({ type: 'history', items: snapshot() });
+          sendMusicIfChanged();
         });
         conn.on('close', () => {
           if (!enabled) return;
@@ -269,5 +302,10 @@
   // 手机来电时给桌宠一个提醒（incoming / accepted / ended）
   window.petSyncCallEvent = function(state) {
     send({ type: 'call', state: state || 'incoming', name: (typeof chatSettings !== 'undefined' && chatSettings.otherName) || '陆昀霏' });
+  };
+  // 日历日程 / 纪念日弹窗提醒同步给小霏
+  window.petSyncReminder = function(card, text) {
+    if (!card) return;
+    send({ type: 'card', card, text: text || ('[' + (card.title || '提醒') + ']') });
   };
 })();

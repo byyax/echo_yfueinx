@@ -1098,6 +1098,14 @@ function showAnniversaryReminder(due) {
     </div>
   `).join('');
   modal.classList.add('show');
+  if (typeof window.petSyncReminder === 'function') {
+    window.petSyncReminder({
+      tone: 'remind',
+      icon: (icon && icon.textContent) || '💞',
+      title: title ? title.textContent : '纪念日快到了',
+      sub: due.length > 1 ? '共 ' + due.length + ' 个纪念日提醒' : '纪念日提醒'
+    }, '[纪念日提醒] ' + (title ? title.textContent : ''));
+  }
 }
 
 function closeAnniversaryReminder(goCalendar) {
@@ -3294,6 +3302,14 @@ function scheduleReminderShow(ev, diff) {
       : '<img src="icons/icon-heart-192.png" class="default-heart-avatar" alt="">';
   }
   modal.classList.add('show');
+  if (typeof window.petSyncReminder === 'function') {
+    window.petSyncReminder({
+      tone: 'remind',
+      icon: '⏰',
+      title: ev.text || '日程提醒',
+      sub: (diff <= 0 ? '就是现在' : '还有 ' + diff + ' 分钟') + ' · ' + calendarPlanTimeLabel(ev.time, ev.endTime, ev.endDate)
+    }, '[日程提醒] ' + (ev.text || ''));
+  }
 }
 
 function scheduleReminderNext() {
