@@ -187,26 +187,38 @@
     });
   }
 
-  // 音乐状态：手机播放器播放/暂停/切歌时推给小霏，用来飘音符。
+  // 音乐状态：手机播放器播放/暂停/切歌/进度推给小霏，用来飘音符和“正在听”卡片。
   let lastMusicKey = '';
+  let lastMusicSentAt = 0;
   function sendMusicIfChanged() {
-    let playing = false, title = '', artist = '';
+    let playing = false, title = '', artist = '', progress = 0, duration = 0;
     try {
       if (typeof musicPlaying !== 'undefined' && typeof currentSong === 'function') {
         const song = currentSong();
         if (song) {
           playing = !!musicPlaying;
-          title = SongField(song.title);
-          artist = SongField(song.artist);
+          title = String(song.title == null ? '' : song.title);
+          artist = String(song.artist == null ? '' : song.artist);
+          if (typeof musicAudio !== 'undefined' && musicAudio) {
+            progress = Number(musicAudio.currentTime) || 0;
+            duration = Number(musicAudio.duration) || 0;
+            if (!isFinite(progress) || progress < 0) progress = 0;
+            if (!isFinite(duration) || duration < 0) duration = 0;
+          }
         }
       }
     } catch (e) {}
     const key = (playing ? '1' : '0') + '|' + title + '|' + artist;
-    if (key === lastMusicKey) return;
+    const now = Date.now();
+    const changed = key !== lastMusicKey;
+    if (!changed) {
+      if (!playing) return;
+      if (now - lastMusicSentAt < 1000) return; // 播放中每秒更新一次进度
+    }
     lastMusicKey = key;
-    send({ type: 'music', playing, title, artist });
+    lastMusicSentAt = now;
+    send({ type: 'music', playing, title, artist, progress: Math.round(progress * 10) / 10, duration: Math.round(duration * 10) / 10 });
   }
-  function SongField(v) { return typeof v === 'string' ? v : (v == null ? '' : String(v)); }
 
   function scheduleRetry(code) {
     if (!enabled) return;
