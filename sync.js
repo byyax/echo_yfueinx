@@ -5,6 +5,15 @@
   if (typeof Peer === 'undefined') return;
 
   const CODE_KEY = 'echo_pet_sync_code';
+  // 和桌宠端保持同一组 STUN；默认只有 Google 的，国内网络经常建连失败
+  const PEER_CONFIG = {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun.qq.com:3478' },
+      { urls: 'stun:stun.cloudflare.com:3478' }
+    ]
+  };
   let peer = null;
   let conn = null;
   let pollTimer = null;
@@ -235,7 +244,7 @@
     setStatus('连接中…', '#d6ad55');
     const id = petIdFromCode(code);
     try {
-      peer = new Peer(null, { debug: 0 });
+      peer = new Peer(null, { debug: 0, config: PEER_CONFIG });
     } catch (e) {
       enabled = false;
       setStatus('连接失败', '#d56b78');
