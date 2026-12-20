@@ -237,7 +237,7 @@
   function scheduleRetry(code) {
     if (!enabled) return;
     if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = setTimeout(() => { if (enabled) connect(code); }, 4000);
+    retryTimer = setTimeout(() => { if (enabled) connect(code); }, 2500);
   }
 
   function connect(code) {
@@ -258,20 +258,43 @@
     peer.on('open', () => {
       if (!enabled) return;
       try {
-        conn = peer.connect(id, { reliable: true });
-        conn.on('open', () => {
+        const c = peer.connect(id, { reliable: true });
+        conn = c;
+        let opened = false;
+        let watchdog = setTimeout(() => {
+          if (!enabled || opened || conn !== c) return;
+          setStatus('连接超时，重试中…', '#d6ad55');
+          try { c.close(); } catch (e) {}
+          scheduleRetry(code);
+        }, 9000);
+        c.on('open', () => {
+          opened = true;
+          clearTimeout(watchdog);
           setStatus('已连接', '#6fbf73');
           lastMsgId = lastId();
           lastMusicKey = '';
           send({ type: 'history', items: snapshot() });
           sendMusicIfChanged();
         });
-        conn.on('close', () => {
+        c.on('close', () => {
+          clearTimeout(watchdog);
+          if (conn === c) conn = null;
           if (!enabled) return;
           setStatus('连接断开，重连中…', '#d6ad55');
           scheduleRetry(code);
         });
-        conn.on('error', () => {});
+        c.on('error', () => {});
+        if (typeof c.on === 'function') {
+          c.on('iceStateChanged', st => {
+            if (st === 'failed' && !opened) {
+              clearTimeout(watchdog);
+              if (!enabled) return;
+              setStatus('连接失败，重试中…', '#d6ad55');
+              try { c.close(); } catch (e) {}
+              scheduleRetry(code);
+            }
+          });
+        }
       } catch (e) {
         scheduleRetry(code);
       }
