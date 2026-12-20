@@ -200,7 +200,7 @@
   let lastMusicKey = '';
   let lastMusicSentAt = 0;
   function sendMusicIfChanged() {
-    let playing = false, title = '', artist = '', progress = 0, duration = 0;
+    let playing = false, title = '', artist = '', progress = 0, duration = 0, lyric = '', lyricSub = '';
     try {
       if (typeof musicPlaying !== 'undefined' && typeof currentSong === 'function') {
         const song = currentSong();
@@ -214,6 +214,11 @@
             if (!isFinite(progress) || progress < 0) progress = 0;
             if (!isFinite(duration) || duration < 0) duration = 0;
           }
+          if (playing && typeof lyricIdx !== 'undefined' && typeof lyricLines !== 'undefined' && lyricIdx >= 0 && lyricLines[lyricIdx]) {
+            const cur = lyricLines[lyricIdx];
+            lyric = String(cur.tr || cur.text || '');
+            lyricSub = cur.tr ? String(cur.text || '') : '';
+          }
         }
       }
     } catch (e) {}
@@ -226,7 +231,7 @@
     }
     lastMusicKey = key;
     lastMusicSentAt = now;
-    send({ type: 'music', playing, title, artist, progress: Math.round(progress * 10) / 10, duration: Math.round(duration * 10) / 10 });
+    send({ type: 'music', playing, title, artist, progress: Math.round(progress * 10) / 10, duration: Math.round(duration * 10) / 10, lyric, lyricSub });
   }
 
   function scheduleRetry(code) {
