@@ -266,4 +266,8 @@
   }
 
   window.petSyncDisconnect = () => disconnect(true);
+  // 手机来电时给桌宠一个提醒（incoming / accepted / ended）
+  window.petSyncCallEvent = function(state) {
+    send({ type: 'call', state: state || 'incoming', name: (typeof chatSettings !== 'undefined' && chatSettings.otherName) || '陆昀霏' });
+  };
 })();

@@ -34,6 +34,9 @@ function stopRingtone() {
 function playCallTone() {
   if (typeof playSfx === 'function') playSfx('callTone');
 }
+function notifyPetCall(state) {
+  if (typeof window.petSyncCallEvent === 'function') window.petSyncCallEvent(state);
+}
 
 function resetSmallViewPosition() {
   if (!callSmallView) return;
@@ -310,6 +313,7 @@ function initCallUI(isIncoming) {
 }
 
 function endCall(state, who) {
+  if (callDirection === 'in') notifyPetCall('ended');
   if (callTimer) clearInterval(callTimer);
   if (callTimeout) clearTimeout(callTimeout);
   stopRingtone();
@@ -456,6 +460,7 @@ function triggerIncomingCall() {
   callWidget.style.display = 'flex';
   initCallUI(true);
   playRingtone();
+  notifyPetCall('incoming');
   
   // 30秒没人接就自动挂断
   callTimeout = setTimeout(() => {
@@ -474,6 +479,7 @@ setInterval(() => {
 if(acceptCallBtn) acceptCallBtn.onclick = () => {
   stopRingtone();
   playCallTone();
+  if (callDirection === 'in') notifyPetCall('accepted');
   if (callTimeout) clearTimeout(callTimeout);
   incomingActions.style.display = 'none';
   callHangupBtn.style.display = 'flex';
