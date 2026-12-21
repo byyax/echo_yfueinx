@@ -468,6 +468,13 @@ function performExport(type) {
     filename = '钱包账单.json';
   }
 
+  // 导出的 JSON 文件名自动带上日期，例如：全部数据12.22.json
+  (function appendDate() {
+    const d = new Date();
+    const tag = (d.getMonth() + 1) + '.' + d.getDate();
+    filename = String(filename).replace(/\.json$/i, tag + '.json');
+  })();
+
   if (currentDataMode === 'file') {
     downloadJSON(data, filename);
     showToast('文件已开始下载');
