@@ -289,7 +289,7 @@ const PROACTIVE_CHOICE_POOL = [
     options: [
       { text: '米白', reply: '米白。跟客厅的毯子配。' },
       { text: '灰蓝', reply: '灰蓝也行。大运趴上去应该好看。' },
-      { text: '你决定', reply: '那我决定。买回来它不睡也得睡。' }
+      { text: '你决定', reply: '那我决定。买回来他不睡也得睡。' }
     ]
   },
   {
@@ -347,11 +347,11 @@ const PROACTIVE_CHOICE_POOL = [
     id: 'cat_miss',
     category: '日常',
     weight: 2,
-    title: '大运今天一直趴在我旁边，你说它是不是想你了？',
+    title: '大运今天一直趴在我旁边，你说他是不是想你了？',
     options: [
-      { text: '它想我了', reply: '我看是。它今天格外黏人。' },
+      { text: '他想我了', reply: '我看是。他今天格外黏人。' },
       { text: '是你想我', reply: '……被你看出来了。' },
-      { text: '抱它来', reply: '好，我抱它过去。' }
+      { text: '抱他来', reply: '好，我抱他过去。' }
     ]
   },
   {
