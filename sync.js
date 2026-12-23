@@ -21,6 +21,36 @@
   let enabled = false;
   let lastMsgId = null;
 
+  // 同步协议兼容：只发能力声明（hello），不做版本拦截。
+  // 旧版小霏不发 hello 时，仍照常发送所有旧消息；以后新增功能用 sendFeature()，
+  // 只有对方也声明支持时才发送，老版本自己继续用原来的功能，不会因为一边没更新而失效。
+  const SYNC_PROTOCOL_VERSION = 2;
+  const SYNC_LEGACY_FEATURES = ['message', 'card', 'image', 'image-chunk', 'theme', 'music', 'call', 'history', 'interact-done'];
+  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.slice();
+  let remoteCaps = { pv: 1, features: SYNC_LEGACY_FEATURES.slice(), role: 'pet-legacy' };
+  function remoteSupports(feature) {
+    if (!remoteCaps || !Array.isArray(remoteCaps.features)) return SYNC_LEGACY_FEATURES.indexOf(feature) >= 0;
+    return remoteCaps.features.indexOf(feature) >= 0 || SYNC_LEGACY_FEATURES.indexOf(feature) >= 0;
+  }
+  function sendFeature(feature, obj) {
+    if (remoteSupports(feature)) send(obj);
+  }
+  function handlePeerData(data) {
+    if (!data || typeof data !== 'object') return;
+    try {
+      if (data.type === 'hello') {
+        remoteCaps = {
+          pv: Number(data.pv) || 1,
+          role: typeof data.role === 'string' ? data.role : 'pet',
+          features: Array.isArray(data.features) ? data.features.filter(x => typeof x === 'string') : SYNC_LEGACY_FEATURES.slice(),
+          appVersion: typeof data.appVersion === 'string' ? data.appVersion : ''
+        };
+      }
+    } catch (e) {}
+  }
+  window.petSyncSupports = remoteSupports;
+  window.petSyncCaps = () => ({ protocol: SYNC_PROTOCOL_VERSION, features: SYNC_WEBSITE_FEATURES.slice(), remote: remoteCaps });
+
   function petIdFromCode(code) {
     let h = 5381;
     for (let i = 0; i < code.length; i++) h = (((h << 5) + h) + code.charCodeAt(i)) >>> 0;
@@ -276,9 +306,15 @@
           setStatus('已连接', '#6fbf73');
           lastMsgId = lastId();
           lastMusicKey = '';
+          // 先握手声明能力；旧版小霏会直接忽略 hello，不影响后续旧消息
+          try {
+            const appVersion = (typeof APP_VERSION_LABEL !== 'undefined') ? APP_VERSION_LABEL : '';
+            c.send({ type: 'hello', role: 'website', pv: SYNC_PROTOCOL_VERSION, features: SYNC_WEBSITE_FEATURES, appVersion });
+          } catch (e) {}
           send({ type: 'history', items: snapshot() });
           sendMusicIfChanged();
         });
+        if (typeof c.on === 'function') c.on('data', handlePeerData);
         c.on('close', () => {
           clearTimeout(watchdog);
           if (conn === c) conn = null;
