@@ -932,11 +932,18 @@ function scheduleInteractionResultReply(kind, content) {
   const delay = 1000 + Math.random() * 1400;
   setTimeout(() => {
     const send = () => {
+      const markDone = () => {
+        try {
+          const lm = chatHistory[chatHistory.length - 1];
+          if (lm && lm.role === 'other') lm.interactDone = { kind: kind || 'accept', name: name || '', dir: 'his' };
+        } catch (e) {}
+      };
       if (Math.random() < INTERACT_RESULT_CARD_RATE &&
           typeof sendRandomTextCardReply === 'function' &&
-          sendRandomTextCardReply({ quoteChance: 0.1 })) return;
+          sendRandomTextCardReply({ quoteChance: 0.1 })) { markDone(); return; }
       const line = pool[Math.floor(Math.random() * pool.length)];
       sendMessage(line, 'text', false);
+      markDone();
     };
     if (typeof getOtherStatusMain === 'function' && getOtherStatusMain() === '离线' &&
         typeof whenOtherOnline === 'function') {
@@ -1928,7 +1935,7 @@ const NETWORK_RECOVERY_MIN_MS = 10000;
 // 返回 false 表示字卡库为空，调用方可以退回固定内置回复。
 function sendRandomTextCardReply(opts) {
   const options = opts || {};
-  const textCards = contents.filter(item => item && item.type === 'text' && item.val);
+  const textCards = contents.filter(item => item && item.type === 'text' && item.val && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(item)));
   if (!textCards.length) return false;
 
   let quote = null;
@@ -2125,7 +2132,7 @@ function sendRandomImageReply(quote) {
 }
 
 function pickRandomTextCard() {
-  const textCards = contents.filter(item => item.type === 'text');
+  const textCards = contents.filter(item => item.type === 'text' && (typeof isTextCardEnabled !== 'function' || isTextCardEnabled(item)));
   return textCards.length ? textCards[Math.floor(Math.random() * textCards.length)] : null;
 }
 

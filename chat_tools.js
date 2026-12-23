@@ -152,12 +152,16 @@ function finishMyInteraction(msg, it, force) {
   }
   if (!it) return;
   if (Math.random() < HYBRID_INTERACT_CARD_RATE && typeof sendRandomTextCardReply === 'function'
-    && sendRandomTextCardReply({ quoteChance: 0.15 })) return;
+    && sendRandomTextCardReply({ quoteChance: 0.15 })) {
+    try { const lm = chatHistory[chatHistory.length - 1]; if (lm && lm.role === 'other') lm.interactDone = { kind: 'accept', name: it && it.name || '', dir: 'me' }; } catch (e) {}
+    return;
+  }
   const pool = (it.replies && it.replies.length) ? it.replies : REPLY_FALLBACK[it.name];
   const text = (pool && pool.length)
     ? pool[Math.floor(Math.random() * pool.length)]
     : `（接受了你的${it.name}）`;
   sendMessage(text, 'text', false);
+  try { const lm = chatHistory[chatHistory.length - 1]; if (lm && lm.role === 'other') lm.interactDone = { kind: 'accept', name: it && it.name || '', dir: 'me' }; } catch (e) {}
   if (msg && msg.content) { msg.content.__interactReplied = true; saveAllData(); }
 }
 

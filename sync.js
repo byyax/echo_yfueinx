@@ -182,6 +182,9 @@
     lastMsgId = newestId;
     fresh.forEach(m => {
       if (!m || m.role !== 'other') return;
+      if (m.interactDone) {
+        send({ type: 'interact-done', name: m.interactDone.name || '', kind: m.interactDone.kind || 'accept', text: previewOf(m), dir: m.interactDone.dir || '' });
+      }
       if (m.type === 'image') {
         const v = m.content && typeof m.content.val === 'string' ? m.content.val : '';
         if (v) { resolveImage(v).then(url => { if (url) sendImage(url); }); return; }
