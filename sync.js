@@ -18,6 +18,8 @@
   let conn = null;
   let pollTimer = null;
   let retryTimer = null;
+  let heartbeatTimer = null;
+  let lastPongAt = 0;
   let enabled = false;
   let lastMsgId = null;
 
@@ -26,7 +28,7 @@
   // 只有对方也声明支持时才发送，老版本自己继续用原来的功能，不会因为一边没更新而失效。
   const SYNC_PROTOCOL_VERSION = 2;
   const SYNC_LEGACY_FEATURES = ['message', 'card', 'image', 'image-chunk', 'theme', 'music', 'call', 'history', 'interact-done'];
-  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.slice();
+  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.concat(['ping']);
   let remoteCaps = { pv: 1, features: SYNC_LEGACY_FEATURES.slice(), role: 'pet-legacy' };
   function remoteSupports(feature) {
     if (!remoteCaps || !Array.isArray(remoteCaps.features)) return SYNC_LEGACY_FEATURES.indexOf(feature) >= 0;
@@ -38,6 +40,10 @@
   function handlePeerData(data) {
     if (!data || typeof data !== 'object') return;
     try {
+      if (data.type === 'pong') {
+        lastPongAt = Date.now();
+        return;
+      }
       if (data.type === 'hello') {
         remoteCaps = {
           pv: Number(data.pv) || 1,
@@ -270,8 +276,31 @@
   function scheduleRetry(code) {
     if (!enabled) return;
     if (retryTimer) clearTimeout(retryTimer);
-    retryTimer = setTimeout(() => { if (enabled) connect(code); }, 2500);
+    retryTimer = setTimeout(() => { if (enabled) connect(code); }, 700);
   }
+  let lastReconnectKick = 0;
+  function reconnectNow() {
+    if (!enabled) return;
+    if (conn && conn.open && remoteSupports('ping') && Date.now() - lastPongAt > 5000) {
+      try { conn.close(); } catch (e) {}
+      conn = null;
+    } else if (conn && conn.open) {
+      return;
+    }
+    const now = Date.now();
+    if (now - lastReconnectKick < 600) return;
+    lastReconnectKick = now;
+    let code = '';
+    try { code = (input && input.value ? input.value.trim() : '') || localStorage.getItem(CODE_KEY) || ''; } catch (e) {}
+    code = String(code || '').trim();
+    if (!code) return;
+    if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+    connect(code);
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reconnectNow(); });
+  window.addEventListener('focus', reconnectNow);
+  window.addEventListener('online', reconnectNow);
+  window.addEventListener('pageshow', reconnectNow);
 
   function connect(code) {
     disconnect(false);
@@ -299,13 +328,27 @@
           setStatus('连接超时，重试中…', '#d6ad55');
           try { c.close(); } catch (e) {}
           scheduleRetry(code);
-        }, 9000);
+        }, 4500);
         c.on('open', () => {
           opened = true;
           clearTimeout(watchdog);
           setStatus('已连接', '#6fbf73');
           lastMsgId = lastId();
           lastMusicKey = '';
+          lastPongAt = Date.now();
+          if (heartbeatTimer) clearInterval(heartbeatTimer);
+          heartbeatTimer = setInterval(() => {
+            if (!enabled || conn !== c || !c.open) return;
+            if (!remoteSupports('ping')) return;
+            if (Date.now() - lastPongAt > 6500) {
+              setStatus('连接超时，重连中…', '#d6ad55');
+              try { c.close(); } catch (e) {}
+              if (conn === c) conn = null;
+              scheduleRetry(code);
+              return;
+            }
+            send({ type: 'ping', t: Date.now() });
+          }, 2000);
           // 先握手声明能力；旧版小霏会直接忽略 hello，不影响后续旧消息
           try {
             const appVersion = (typeof APP_VERSION_LABEL !== 'undefined') ? APP_VERSION_LABEL : '';
@@ -356,6 +399,7 @@
     enabled = false;
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
     if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
     if (conn) { try { conn.close(); } catch (e) {} conn = null; }
     if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
     if (clearSaved) { try { localStorage.removeItem(CODE_KEY); } catch (e) {} }
