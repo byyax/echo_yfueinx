@@ -234,8 +234,9 @@ function recoverPendingInteractReply() {
     if (!m || !m.role) continue;
     scanned++;
     if (m.role !== 'me' || m.type !== 'interact' || !m.content) continue;
-    // 没被接受，或者显示了“已接受”却没有后续回复，都算没处理完。
-    const stale = !m.content.isOpened || (!m.content.__interactReplied && Date.now() - (m.time || 0) < 3 * 86400000);
+    // 只补发“还没接受且还没回应”的卡；已接受/已回应的卡不重复触发，避免每20秒又抽一堆字卡
+    const age = Date.now() - (m.time || 0);
+    const stale = !m.content.isOpened && !m.content.__interactReplied && age > 6000 && age < 3 * 86400000;
     if (stale) targets.push(m);
     if (targets.length >= 4) break;
   }
@@ -244,7 +245,7 @@ function recoverPendingInteractReply() {
       .find(x => x && x.name === target.content.name)
       || { name: target.content.name || '互动', icon: '💬', replies: [] };
     setTimeout(() => {
-      if (target.content.__interactReplied) return;
+      if (target.content.__interactReplied || target.content.isOpened) return;
       const run = () => finishMyInteraction(target, it, true);
       if (typeof enqueueOnlineReply === 'function') enqueueOnlineReply(run);
       else run();

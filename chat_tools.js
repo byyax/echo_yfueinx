@@ -139,6 +139,9 @@ function markMyInteractAccepted(msg) {
 }
 
 function finishMyInteraction(msg, it, force) {
+  if (!msg || !msg.content) return;
+  // 同一张互动卡只回应一次；恢复补发、24秒兜底和排队队列可能同时触发，不能重复抽卡
+  if (msg.content.__interactReplied) return;
   // 他还在抽普通回复时，互动回复先排队，不能把正在进行的回复吞掉。
   if (!force && typeof pendingReplyCount !== 'undefined' && pendingReplyCount > 0 &&
       typeof waitForPendingReplies === 'function') {
@@ -151,9 +154,12 @@ function finishMyInteraction(msg, it, force) {
     return;
   }
   if (!it) return;
+  msg.content.__interactReplied = true;
+  saveAllData();
   if (Math.random() < HYBRID_INTERACT_CARD_RATE && typeof sendRandomTextCardReply === 'function'
     && sendRandomTextCardReply({ quoteChance: 0.15 })) {
     try { const lm = chatHistory[chatHistory.length - 1]; if (lm && lm.role === 'other') lm.interactDone = { kind: 'accept', name: it && it.name || '', dir: 'me' }; } catch (e) {}
+    saveAllData();
     return;
   }
   const pool = (it.replies && it.replies.length) ? it.replies : REPLY_FALLBACK[it.name];
@@ -162,7 +168,7 @@ function finishMyInteraction(msg, it, force) {
     : `（接受了你的${it.name}）`;
   sendMessage(text, 'text', false);
   try { const lm = chatHistory[chatHistory.length - 1]; if (lm && lm.role === 'other') lm.interactDone = { kind: 'accept', name: it && it.name || '', dir: 'me' }; } catch (e) {}
-  if (msg && msg.content) { msg.content.__interactReplied = true; saveAllData(); }
+  saveAllData();
 }
 
 function sendInteract(it) {
