@@ -28,7 +28,7 @@
   // 只有对方也声明支持时才发送，老版本自己继续用原来的功能，不会因为一边没更新而失效。
   const SYNC_PROTOCOL_VERSION = 2;
   const SYNC_LEGACY_FEATURES = ['message', 'card', 'image', 'image-chunk', 'theme', 'music', 'call', 'history', 'interact-done'];
-  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.concat(['ping']);
+  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.concat(['ping', 'typing']);
   let remoteCaps = { pv: 1, features: SYNC_LEGACY_FEATURES.slice(), role: 'pet-legacy' };
   function remoteSupports(feature) {
     if (!remoteCaps || !Array.isArray(remoteCaps.features)) return SYNC_LEGACY_FEATURES.indexOf(feature) >= 0;
@@ -225,13 +225,14 @@
         const v = m.content && typeof m.content.val === 'string' ? m.content.val : '';
         if (v) { resolveImage(v).then(url => { if (url) sendImage(url); }); return; }
       }
+      const noLip = !!m.interactDone;
       const card = cardInfoOf(m);
       if (card) {
-        send({ type: 'card', card, text: previewOf(m) });
+        send({ type: 'card', card, text: previewOf(m), noLip });
         return;
       }
       const text = previewOf(m);
-      if (text) send({ type: 'message', text, time: m.time || Date.now() });
+      if (text) send({ type: 'message', text, time: m.time || Date.now(), noLip });
     });
   }
 
@@ -335,6 +336,7 @@
           setStatus('已连接', '#6fbf73');
           lastMsgId = lastId();
           lastMusicKey = '';
+          lastTypingSent = null;
           lastPongAt = Date.now();
           if (heartbeatTimer) clearInterval(heartbeatTimer);
           heartbeatTimer = setInterval(() => {
@@ -431,6 +433,14 @@
   }
 
   window.petSyncDisconnect = () => disconnect(true);
+  // 他在手机上“正在输入 / 思考中”时通知小霏，让小霏从睡觉/打瞌睡里醒来
+  let lastTypingSent = null;
+  window.petSyncTyping = function(on) {
+    on = !!on;
+    if (lastTypingSent === on) return;
+    lastTypingSent = on;
+    if (remoteSupports('typing')) send({ type: 'typing', on });
+  };
   // 手机来电时给桌宠一个提醒（incoming / accepted / ended）
   window.petSyncCallEvent = function(state) {
     send({ type: 'call', state: state || 'incoming', name: (typeof chatSettings !== 'undefined' && chatSettings.otherName) || '陆昀霏' });

@@ -1848,6 +1848,7 @@ function countMyMessageStreak() {
 
 function showTypingIndicator(labelText, thinkingMode) {
   if(!chatEl) return;
+  if (typeof window.petSyncTyping === 'function') window.petSyncTyping(true);
   const isThinkingLabel = text => /思考/.test(String(text || ''));
   const existing = document.getElementById('typingIndicator');
   if (existing) {
@@ -1895,6 +1896,7 @@ function hideTypingIndicator() {
   if (typingLabelTimer) { clearInterval(typingLabelTimer); typingLabelTimer = null; }
   const typing = document.getElementById('typingIndicator');
   if (typing) typing.remove();
+  if (typeof window.petSyncTyping === 'function') window.petSyncTyping(false);
 }
 
 // 有内置回复的场景：抽字卡的比例
