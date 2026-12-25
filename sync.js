@@ -258,8 +258,11 @@
           if (playing && typeof lyricIdx !== 'undefined' && typeof lyricLines !== 'undefined' && lyricIdx >= 0 && lyricLines[lyricIdx]) {
             const cur = lyricLines[lyricIdx];
             const next = lyricLines[lyricIdx + 1];
-            lyric = String(cur.tr || cur.text || '');
-            lyricSub = cur.tr ? String(cur.text || '') : '';
+            const orig = String(cur.text || ''), trans = String(cur.tr || '');
+            // 外文歌（原文是韩文/英文/日文等，不是中文）把原文发给小霏按元音唱，译文只作副行
+            const origForeign = !!orig && (/[぀-ヿ가-힯]/.test(orig) || (!/[一-鿿]/.test(orig) && /[A-Za-zÀ-ɏЀ-ӿ]/.test(orig)));
+            lyric = origForeign ? orig : (trans || orig);
+            lyricSub = origForeign ? trans : (trans ? orig : '');
             lyricStart = Number(cur.t) || 0;
             lyricEnd = next ? (Number(next.t) || (lyricStart + 4.5)) : (lyricStart + 4.5);
           }
