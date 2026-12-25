@@ -22,13 +22,26 @@
   let lastPongAt = 0;
   let enabled = false;
   let lastMsgId = null;
+  let lastMoodData = null;
+  window.petSyncMood = function (data) {
+    if (!data || typeof data !== 'object') return;
+    const payload = {
+      type: 'mood',
+      visible: !!data.visible,
+      tier: String(data.tier || ''),
+      tone: String(data.tone || ''),
+      parts: Array.isArray(data.parts) ? data.parts.slice(0, 3).map(x => String(x || '')).filter(Boolean) : []
+    };
+    lastMoodData = payload;
+    sendFeature('mood', payload);
+  };
 
   // 同步协议兼容：只发能力声明（hello），不做版本拦截。
   // 旧版小霏不发 hello 时，仍照常发送所有旧消息；以后新增功能用 sendFeature()，
   // 只有对方也声明支持时才发送，老版本自己继续用原来的功能，不会因为一边没更新而失效。
   const SYNC_PROTOCOL_VERSION = 2;
   const SYNC_LEGACY_FEATURES = ['message', 'card', 'image', 'image-chunk', 'theme', 'music', 'call', 'history', 'interact-done'];
-  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.concat(['ping', 'typing']);
+  const SYNC_WEBSITE_FEATURES = SYNC_LEGACY_FEATURES.concat(['ping', 'typing', 'mood']);
   let remoteCaps = { pv: 1, features: SYNC_LEGACY_FEATURES.slice(), role: 'pet-legacy' };
   function remoteSupports(feature) {
     if (!remoteCaps || !Array.isArray(remoteCaps.features)) return SYNC_LEGACY_FEATURES.indexOf(feature) >= 0;
@@ -51,6 +64,10 @@
           features: Array.isArray(data.features) ? data.features.filter(x => typeof x === 'string') : SYNC_LEGACY_FEATURES.slice(),
           appVersion: typeof data.appVersion === 'string' ? data.appVersion : ''
         };
+        if (remoteSupports('mood')) {
+          if (typeof window.syncMoodToPetNow === 'function') window.syncMoodToPetNow();
+          else if (lastMoodData) { try { send(Object.assign({}, lastMoodData)); } catch (e) {} }
+        }
       }
     } catch (e) {}
   }

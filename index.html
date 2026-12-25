@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=20261219p">
+    <link rel="stylesheet" href="style.css?v=20261225a">
     <!-- 启动画面：内联样式，保证脚本还没跑起来时就能先画出来 -->
     <style>
       #bootScreen {
@@ -2476,7 +2476,7 @@
     <script src="decor_assets.js?v=20261219a"></script>
     <script src="data.js?v=20261219a"></script>
     <script src="life_library.js?v=20261219e"></script>
-    <script src="version.js?v=20261225d"></script>
+    <script src="version.js?v=20261225f"></script>
     <script src="favorites.js?v=20261219a"></script>
     <script src="memory_box.js?v=20261219a"></script>
     <script src="letters.js?v=20261219a"></script>
@@ -2503,7 +2503,7 @@
     <script src="chat_music.js?v=20261225a"></script>
     <script src="manage_music.js?v=20261219o"></script>
     <script src="mood_pools.js?v=20261219a"></script>
-    <script src="chat_mood.js?v=20261219f"></script>
+    <script src="chat_mood.js?v=20261225a"></script>
     <script src="calendar.js?v=20261220b"></script>
     <script src="memory_store.js?v=20261219a"></script>
     <script src="memory_editor.js?v=20261219a"></script>
@@ -2518,7 +2518,7 @@
     <script src="router.js?v=20261219a"></script>
     <script src="companion.js?v=20261219a"></script>
     <script src="peerjs.min.js?v=20261219a"></script>
-    <script src="sync.js?v=20261225b"></script>
+    <script src="sync.js?v=20261225c"></script>
     <script src="debug_tools.js?v=20261219a"></script>
     <script src="custom_icons.js"></script>
     <script src="pwa.js"></script>
@@ -2592,6 +2592,33 @@
           setStage(84, '正在排版文字…');
         }
 
+        // 网站更新后第一次进入（包括强制刷新）：启动页退场后弹出版本提示，几秒后自动消失
+        function showUpdateNoticeIfNeeded() {
+          try {
+            var label = (typeof APP_VERSION_LABEL !== 'undefined' && APP_VERSION_LABEL) ? String(APP_VERSION_LABEL) : '';
+            if (!label) return;
+            var KEY = 'echo_seen_version';
+            var seen = '';
+            try { seen = localStorage.getItem(KEY) || ''; } catch (e) {}
+            if (seen === label) return;
+            var el = document.createElement('div');
+            el.id = 'updateNotice';
+            el.className = 'update-notice';
+            el.setAttribute('role', 'status');
+            var safe = label.replace(/[&<>"]/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]; });
+            el.innerHTML = '<span class="un-ico">✨</span><span class="un-text">已更新到 “' + safe + '”</span>';
+            document.body.appendChild(el);
+            requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('show'); }); });
+            try { localStorage.setItem(KEY, label); } catch (e) {}
+            var hide = function () {
+              el.classList.remove('show');
+              setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+            };
+            el.addEventListener('click', hide, { once: true });
+            setTimeout(hide, 5600);
+          } catch (e) {}
+        }
+
         var revealed = false;
         function reveal() {
           if (revealed) return;
@@ -2605,6 +2632,7 @@
               // 启动页真正退场后再放行情绪气泡，让首屏能看到出现动画
               window.__appRevealed = true;
               try { window.dispatchEvent(new Event('app-revealed')); } catch (e) {}
+              setTimeout(showUpdateNoticeIfNeeded, 260);
             }, 500);
           }, 180);
         }

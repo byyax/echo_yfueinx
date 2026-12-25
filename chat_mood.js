@@ -717,6 +717,7 @@ function appendMoodPart(part) {
   void b.offsetWidth;
   b.classList.add('mood-upgrade');
   placeMoodSlot(slot);
+  scheduleMoodSync();
   return true;
 }
 
@@ -1196,6 +1197,41 @@ function moodPartHTML(part) {
   return html;
 }
 
+// ===== 同步给桌宠：把当前显示的情绪气泡（显示状态/档位/颜色/文字段）推给电脑端 =====
+let moodSyncTimer = null;
+let lastMoodSyncKey = '';
+function buildMoodSyncPayload() {
+  const slot = moodSlotEl;
+  const enabled = !(typeof chatSettings !== 'undefined' && chatSettings && chatSettings.moodEnabled === false);
+  const visible = !!(enabled && slot && !slot.classList.contains('hide') && moodTier && moodPair && moodPair.length);
+  if (!visible) return { type: 'mood', visible: false };
+  const pool = MOOD_POOLS[moodTier] || MOOD_POOLS.calm;
+  return {
+    type: 'mood',
+    visible: true,
+    tier: moodTier,
+    tone: String(pool.tone || 'mood-calm').replace(/^mood-/, ''),
+    parts: moodPair.slice(0, 3).map(x => String(x || '')).filter(Boolean)
+  };
+}
+function syncMoodToPet(force) {
+  let payload;
+  try { payload = buildMoodSyncPayload(); } catch (e) { return; }
+  const key = payload.visible ? [payload.tier, payload.tone, (payload.parts || []).join('|')].join('~') : 'hidden';
+  if (!force && key === lastMoodSyncKey) return;
+  if (typeof window.petSyncMood !== 'function') return;
+  lastMoodSyncKey = key;
+  try { window.petSyncMood(payload); } catch (e) {}
+}
+function scheduleMoodSync() {
+  if (moodSyncTimer) return;
+  moodSyncTimer = setTimeout(() => {
+    moodSyncTimer = null;
+    syncMoodToPet(false);
+  }, 40);
+}
+window.syncMoodToPetNow = function () { lastMoodSyncKey = ''; syncMoodToPet(true); };
+
 function paintMoodBubble(tier, pair, mode) {
   const pool = MOOD_POOLS[tier] || MOOD_POOLS.calm;
   moodDailyCount(pool === MOOD_POOLS[tier] ? tier : 'calm');
@@ -1223,10 +1259,12 @@ function paintMoodBubble(tier, pair, mode) {
   else b.classList.add('mood-pop');
   slot.classList.remove('hide');
   placeMoodSlot(slot);
+  scheduleMoodSync();
 }
 
 // force=true：有新消息/通话/事件时立刻重抽；false：定期轻刷，同档位不闪
 function refreshMood(force, idle) {
+  scheduleMoodSync();
   if (!moodBootReady) return;
   const slot = ensureMoodSlot();
   if (!slot) return;
